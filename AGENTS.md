@@ -20,11 +20,13 @@ mvn test
 mvn test -Dtest=ControllerTest
 mvn spotless:apply
 mvn package
+mvn test -Dtest=DocumentationImages -Dkvm.capturas=true
 ```
 
 `spotless:apply` formata o código (google-java-format, estilo AOSP); `mvn verify` falha se algo estiver fora do
-formato. O último gera `target/kvm.jar`. Se `mvn` não estiver no PATH, use o do IntelliJ IDEA, em
-`plugins/maven-plugin/lib/maven3/bin/mvn.cmd`, dentro da pasta de instalação.
+formato. `package` gera `target/kvm.jar`. O último refaz as imagens de `docs/imagens` usadas no README (veja a seção
+Código dele); rode-o quando a interface mudar, depois do commit. Se `mvn` não estiver no PATH, use o do IntelliJ
+IDEA, em `plugins/maven-plugin/lib/maven3/bin/mvn.cmd`, dentro da pasta de instalação.
 
 ## Estrutura
 

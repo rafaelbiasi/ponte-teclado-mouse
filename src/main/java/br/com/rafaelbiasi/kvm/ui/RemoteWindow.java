@@ -79,6 +79,11 @@ public final class RemoteWindow {
         }
     }
 
+    /** A janela, para as imagens da documentação ({@code DocumentationImages}). */
+    JFrame frame() {
+        return frame;
+    }
+
     private void build() {
         state.setFont(state.getFont().deriveFont(Font.BOLD, state.getFont().getSize() * 1.4f));
         Font mono = new Font(Font.MONOSPACED, Font.PLAIN, log.getFont().getSize());

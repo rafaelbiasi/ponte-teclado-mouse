@@ -275,7 +275,18 @@ Em `src/main/java/br/com/rafaelbiasi/kvm`:
 - `config` e `ui`: configurações e interface
 
 O protocolo do adaptador está no Anexo A da [especificação](docs/especificacao-funcional.md), e o do canal, no
-Anexo B. Orientações para agentes de código estão em [AGENTS.md](AGENTS.md).
+Anexo B.
+
+As imagens das janelas e dos ícones, em `docs/imagens`, são refeitas por um comando, depois de commitar a mudança
+na interface, para que a versão no título não apareça "com alterações":
+
+```
+mvn test -Dtest=DocumentationImages -Dkvm.capturas=true
+```
+
+Ele monta só as janelas, com as configurações padrão e uma pasta temporária: não usa o adaptador, não captura teclado
+e mouse e pode rodar com a Ponte aberta. As janelas aparecem por alguns segundos, e o registro delas mostra os
+monitores do computador em que o comando roda. `ligacao.png` e `demonstracao.gif` são feitas à mão. Orientações para agentes de código estão em [AGENTS.md](AGENTS.md).
 
 ## Licença
 

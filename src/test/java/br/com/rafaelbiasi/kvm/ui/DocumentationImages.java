@@ -1,0 +1,340 @@
+package br.com.rafaelbiasi.kvm.ui;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import br.com.rafaelbiasi.kvm.Application;
+import br.com.rafaelbiasi.kvm.Version;
+import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.core.Box;
+import br.com.rafaelbiasi.kvm.core.ControlState;
+import br.com.rafaelbiasi.kvm.core.Monitor;
+import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
+import br.com.rafaelbiasi.kvm.remote.RemoteApplication;
+import br.com.rafaelbiasi.kvm.windows.WindowsClipboard;
+import br.com.rafaelbiasi.kvm.windows.WindowsRemoteDesktop;
+import br.com.rafaelbiasi.kvm.windows.WindowsVault;
+import com.sun.jna.Library;
+import com.sun.jna.Memory;
+import com.sun.jna.Native;
+import com.sun.jna.platform.win32.GDI32;
+import com.sun.jna.platform.win32.User32;
+import com.sun.jna.platform.win32.WinDef;
+import com.sun.jna.platform.win32.WinGDI;
+import com.sun.jna.platform.win32.WinNT;
+import com.sun.jna.platform.win32.WinUser;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Window;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import javax.imageio.ImageIO;
+import javax.swing.JDialog;
+import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * Refaz as imagens das janelas e dos ícones usadas no README, em {@code docs/imagens}. Só roda
+ * quando pedida:
+ *
+ * <pre>mvn test -Dtest=DocumentationImages -Dkvm.capturas=true</pre>
+ *
+ * <p>Não abre a aplicação: monta só as janelas, com uma pasta de configurações temporária e os
+ * valores padrão. Não captura teclado e mouse, não usa a porta nem o adaptador e pode rodar com a
+ * Ponte aberta. No papel de computador remoto, uma porta simulada responde que o adaptador não foi
+ * encontrado. O Windows desenha cada janela em uma imagem, sem copiar a tela: nada de outras
+ * janelas entra nela. As janelas aparecem por alguns segundos.
+ */
+@EnabledIfSystemProperty(named = "kvm.capturas", matches = "true")
+class DocumentationImages {
+    /** Abas das configurações e o arquivo de cada uma, como o README as cita. */
+    private static final Map<String, String> TABS = new LinkedHashMap<>();
+
+    static {
+        TABS.put("Conexão", "configuracoes-conexao");
+        TABS.put("Tela e portais", "configuracoes-tela-e-portais");
+        TABS.put("Mouse, teclado e atalhos", "configuracoes-mouse-teclado-atalhos");
+        TABS.put("Aplicação", "configuracoes-aplicacao");
+        TABS.put("Programa remoto", "configuracoes-programa-remoto");
+        TABS.put("Avançadas", "configuracoes-avancadas");
+    }
+
+    /** Folga abaixo da última linha de cada aba, a mesma das imagens anteriores. */
+    private static final int TAB_MARGIN = 6;
+
+    /** Tempo para a janela se desenhar e preencher o registro. */
+    private static final long SETTLE_MILLIS = 2500;
+
+    private final Path output = Path.of(System.getProperty("kvm.capturas.pasta", "docs/imagens"));
+
+    @TempDir Path local;
+    @TempDir Path remote;
+
+    @Test
+    void regenerate() throws Exception {
+        if (Version.FULL.contains("com alterações")) {
+            System.out.println(
+                    "Aviso: a versão é "
+                            + Version.FULL
+                            + "; o registro das janelas vai mostrá-la assim. Commite antes, se não"
+                            + " quiser isso nas imagens.");
+        }
+        Files.createDirectories(output);
+        UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        icons();
+        Application app = localApplication();
+        MainWindow main = onEdt(() -> new MainWindow(app));
+        save(capture(main.frame()), "tela-principal");
+        for (Map.Entry<String, String> tab : TABS.entrySet()) {
+            save(settings(main, app, tab.getKey()), tab.getValue());
+        }
+        RemoteWindow window = onEdt(() -> new RemoteWindow(remoteApplication(), false));
+        save(capture(window.frame()), "tela-computador-remoto");
+    }
+
+    // ---------------------------------------------------------------- janelas
+
+    private void icons() throws IOException {
+        save(StateIcon.draw(ControlState.DISCONNECTED, false, 64), "icone-desconectado");
+        save(StateIcon.draw(ControlState.LOCAL, false, 64), "icone-local");
+        save(StateIcon.draw(ControlState.LOCAL, true, 64), "icone-local-armado");
+        save(StateIcon.draw(ControlState.REMOTE, false, 64), "icone-remoto");
+        save(StateIcon.draw(ControlState.FAILED, false, 64), "icone-falha");
+    }
+
+    /** Sem conectar ao iniciar e sem a captura: só o construtor, sem {@code start}. */
+    private Application localApplication() throws IOException {
+        Files.writeString(local.resolve("configuracoes.properties"), "conectar.ao.iniciar=false\n");
+        Application app = new Application(local);
+        app.controller.monitorsChanged(monitors());
+        return app;
+    }
+
+    private RemoteApplication remoteApplication() {
+        Settings settings = new Settings(remote.resolve("configuracoes.properties"));
+        RemoteApplication app =
+                new RemoteApplication(
+                        remote,
+                        settings,
+                        new AbsentPort(),
+                        new WindowsRemoteDesktop(),
+                        new WindowsClipboard(),
+                        new WindowsVault(remote.resolve(Application.VAULT)),
+                        () -> {});
+        app.start();
+        return app;
+    }
+
+    /** A aba aberta, com a altura justa para o conteúdo dela. */
+    private BufferedImage settings(MainWindow main, Application app, String tab) throws Exception {
+        JDialog dialog =
+                onEdt(() -> {
+                    JDialog d = new SettingsDialog(main.frame(), app).dialog();
+                    JTabbedPane tabs = find(d.getContentPane(), JTabbedPane.class);
+                    int index = tabs.indexOfTab(tab);
+                    assertTrue(index >= 0, "aba não encontrada: " + tab);
+                    tabs.setSelectedIndex(index);
+                    d.addNotify();
+                    d.validate();
+                    JScrollPane scroll = (JScrollPane) tabs.getSelectedComponent();
+                    int content = scroll.getViewport().getView().getPreferredSize().height;
+                    int extra = content - scroll.getViewport().getHeight() + TAB_MARGIN;
+                    d.setSize(d.getWidth(), d.getHeight() + extra);
+                    d.setLocationRelativeTo(main.frame());
+                    return d;
+                });
+        SwingUtilities.invokeLater(() -> dialog.setVisible(true)); // modal: não volta até fechar
+        try {
+            return capture(dialog);
+        } finally {
+            SwingUtilities.invokeAndWait(dialog::dispose);
+        }
+    }
+
+    private static <T extends Component> T find(Container in, Class<T> type) {
+        for (Component c : in.getComponents()) {
+            if (type.isInstance(c)) {
+                return type.cast(c);
+            }
+            if (c instanceof Container k) {
+                T found = find(k, type);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Monitores locais, lidos como a aplicação os lê. */
+    private static List<Monitor> monitors() {
+        List<Monitor> found = new ArrayList<>();
+        User32.INSTANCE.EnumDisplayMonitors(
+                null,
+                null,
+                (handle, dc, rect, data) -> {
+                    WinUser.MONITORINFOEX info = new WinUser.MONITORINFOEX();
+                    if (User32.INSTANCE.GetMonitorInfo(handle, info).booleanValue()) {
+                        var r = info.rcMonitor;
+                        found.add(
+                                new Monitor(
+                                        Native.toString(info.szDevice),
+                                        new Box(
+                                                r.left,
+                                                r.top,
+                                                r.right - r.left,
+                                                r.bottom - r.top)));
+                    }
+                    return 1;
+                },
+                new WinDef.LPARAM(0));
+        return found;
+    }
+
+    /** Nunca encontra o adaptador, com a mesma mensagem da porta real: nada é aberto. */
+    private static final class AbsentPort implements RemoteAgent.Port {
+        @Override
+        public void open() throws IOException {
+            throw new IOException(
+                    "O canal do adaptador não foi encontrado. Confira se o cabo USB do adaptador está "
+                            + "ligado a este computador e se o Gerenciador de Dispositivos mostra"
+                            + " VID_1A86&PID_E129&MI_03.");
+        }
+
+        @Override
+        public byte[] read() throws IOException {
+            throw new IOException("adaptador ausente");
+        }
+
+        @Override
+        public void write(byte[] data) throws IOException {
+            throw new IOException("adaptador ausente");
+        }
+
+        @Override
+        public void close() {}
+
+        @Override
+        public String description() {
+            return "";
+        }
+    }
+
+    // ---------------------------------------------------------------- captura
+
+    interface Dwm extends Library {
+        Dwm INSTANCE = Native.load("dwmapi", Dwm.class);
+
+        int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+
+        int DwmGetWindowAttribute(WinDef.HWND window, int attribute, WinDef.RECT rect, int size);
+    }
+
+    private static final int WM_NCACTIVATE = 0x0086;
+    private static final int PW_RENDERFULLCONTENT = 2;
+
+    /**
+     * A janela desenhada por ela mesma, sem as bordas invisíveis de redimensionamento e com a barra
+     * de título de uma janela ativa, sem tirar o foco de outra janela.
+     */
+    private static BufferedImage capture(Window window) throws Exception {
+        Thread.sleep(SETTLE_MILLIS);
+        WinDef.HWND h = new WinDef.HWND(Native.getWindowPointer(window));
+        User32.INSTANCE.SendMessage(h, WM_NCACTIVATE, new WinDef.WPARAM(1), new WinDef.LPARAM(0));
+        Thread.sleep(300);
+
+        WinDef.RECT outer = new WinDef.RECT();
+        User32.INSTANCE.GetWindowRect(h, outer);
+        WinDef.RECT visible = new WinDef.RECT();
+        Dwm.INSTANCE.DwmGetWindowAttribute(
+                h, Dwm.DWMWA_EXTENDED_FRAME_BOUNDS, visible, visible.size());
+        int width = outer.right - outer.left;
+        int height = outer.bottom - outer.top;
+
+        WinDef.HDC screen = User32.INSTANCE.GetDC(null);
+        WinDef.HDC memory = GDI32.INSTANCE.CreateCompatibleDC(screen);
+        WinDef.HBITMAP bitmap = GDI32.INSTANCE.CreateCompatibleBitmap(screen, width, height);
+        WinNT.HANDLE previous = GDI32.INSTANCE.SelectObject(memory, bitmap);
+        Memory pixels = new Memory((long) width * height * 4);
+        try {
+            assertTrue(
+                    User32.INSTANCE.PrintWindow(h, memory, PW_RENDERFULLCONTENT),
+                    "o Windows não desenhou a janela");
+            GDI32.INSTANCE.SelectObject(memory, previous);
+            WinGDI.BITMAPINFO info = new WinGDI.BITMAPINFO();
+            info.bmiHeader.biWidth = width;
+            info.bmiHeader.biHeight = -height; // de cima para baixo
+            info.bmiHeader.biPlanes = 1;
+            info.bmiHeader.biBitCount = 32;
+            info.bmiHeader.biCompression = WinGDI.BI_RGB;
+            GDI32.INSTANCE.GetDIBits(
+                    screen, bitmap, 0, height, pixels, info, WinGDI.DIB_RGB_COLORS);
+        } finally {
+            GDI32.INSTANCE.DeleteObject(bitmap);
+            GDI32.INSTANCE.DeleteDC(memory);
+            User32.INSTANCE.ReleaseDC(null, screen);
+        }
+        BufferedImage full = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        full.setRGB(0, 0, width, height, pixels.getIntArray(0, width * height), 0, width);
+
+        int w = visible.right - visible.left;
+        int hh = visible.bottom - visible.top;
+        BufferedImage image = new BufferedImage(w, hh, BufferedImage.TYPE_INT_RGB);
+        image.createGraphics()
+                .drawImage(
+                        full.getSubimage(visible.left - outer.left, visible.top - outer.top, w, hh),
+                        0,
+                        0,
+                        null);
+        // A borda de 1 pixel, que o Windows só pinta na cor da barra de título se a janela estiver
+        // ativa de fato.
+        int accent = image.getRGB(w / 2, 2);
+        for (int x = 0; x < w; x++) {
+            image.setRGB(x, 0, accent);
+            image.setRGB(x, hh - 1, accent);
+        }
+        for (int y = 0; y < hh; y++) {
+            image.setRGB(0, y, accent);
+            image.setRGB(w - 1, y, accent);
+        }
+        return image;
+    }
+
+    private void save(BufferedImage image, String name) throws IOException {
+        Path file = output.resolve(name + ".png");
+        ImageIO.write(image, "png", file.toFile());
+        System.out.println(file + ": " + image.getWidth() + " × " + image.getHeight());
+    }
+
+    private interface Builder<T> {
+        T build() throws Exception;
+    }
+
+    private static <T> T onEdt(Builder<T> builder) throws Exception {
+        Object[] result = new Object[1];
+        Exception[] error = new Exception[1];
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                result[0] = builder.build();
+            } catch (Exception e) {
+                error[0] = e;
+            }
+        });
+        if (error[0] != null) {
+            throw error[0];
+        }
+        @SuppressWarnings("unchecked")
+        T t = (T) result[0];
+        return t;
+    }
+}

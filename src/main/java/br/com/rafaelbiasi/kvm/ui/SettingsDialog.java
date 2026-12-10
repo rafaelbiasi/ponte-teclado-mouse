@@ -118,6 +118,11 @@ final class SettingsDialog {
         dialog.setLocationRelativeTo(owner);
     }
 
+    /** A janela, para as imagens da documentação ({@code DocumentationImages}). */
+    JDialog dialog() {
+        return dialog;
+    }
+
     void open() {
         dialog.setVisible(true);
     }

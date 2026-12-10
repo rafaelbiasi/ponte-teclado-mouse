@@ -118,6 +118,11 @@ public final class MainWindow {
         }
     }
 
+    /** A janela, para as imagens da documentação ({@code DocumentationImages}). */
+    JFrame frame() {
+        return frame;
+    }
+
     // ---------------------------------------------------------------- construção
 
     private void buildContent() {
