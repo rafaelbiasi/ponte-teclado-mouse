@@ -67,6 +67,28 @@ public record PortalEdges(Side side, List<Edge> edges) {
         return false;
     }
 
+    /**
+     * Ponto da borda do monitor em que encosta o movimento de {@code from} a {@code (x, y)}, se ele
+     * chegar à borda dentro de um portal; senão, nulo. Um movimento rápido pode passar da borda:
+     * vale o ponto em que a trajetória a cruza.
+     */
+    public Point crossing(Monitor monitor, Point from, int x, int y) {
+        Box box = monitor.box();
+        int distance = box.distanceToEdge(side, from.x(), from.y());
+        int advance = side.along(x - from.x(), y - from.y());
+        if (advance <= 0 || distance - advance > 1) {
+            return null;
+        }
+        double t = Math.min(1, distance / (double) advance);
+        int along =
+                (int)
+                        Math.round(
+                                side.horizontal()
+                                        ? from.y() + (y - from.y()) * t
+                                        : from.x() + (x - from.x()) * t);
+        return contains(monitor, along) ? box.nearEdge(side, 0, along) : null;
+    }
+
     private static boolean touches(Box m, Box other, Side side) {
         return switch (side) {
             case LEFT -> other.right() == m.x();

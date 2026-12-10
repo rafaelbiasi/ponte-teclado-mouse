@@ -8,7 +8,8 @@ import java.util.function.Consumer;
 /**
  * Regras de travessia, retorno, sessão e falha. O teclado no computador remoto ({@link
  * RemoteKeyboard}), as travas ({@link LockSync}), o programa do computador remoto ({@link
- * RemoteProgram}) e os testes ({@link Diagnostics}) ficam em partes próprias, usadas só por aqui.
+ * RemoteProgram}), as fontes de posição ({@link PositionSource}) e os testes ({@link Diagnostics})
+ * ficam em partes próprias, usadas só por aqui.
  *
  * <p>Todos os métodos são chamados pela thread de captura, exceto os de consulta e {@link #fail},
  * que podem ser chamados de qualquer thread e nunca esperam por outra. Métodos {@code on...} que
@@ -75,6 +76,7 @@ public final class Controller {
     private final LockSync locks;
     private final RemoteProgram program;
     private final Diagnostics diagnostics;
+    private final PositionSource source;
 
     // Botões e rodas durante o controle do computador remoto.
     private int physicalButtons;
@@ -85,25 +87,9 @@ public final class Controller {
     private final Map<Integer, Long> drainKeys = new HashMap<>();
     private int drainButtons;
 
-    // Fonte de posição (RF-52).
-    private final Map<Long, Boolean> sourceFollows = new HashMap<>();
-    private boolean sourceActive;
-    private long sourceId;
-    private Point sourceLast;
-    private Point warpTarget;
-    private boolean warpPending;
+    private final LateMoves lateMoves = new LateMoves();
 
-    // Último reposicionamento feito ao devolver o controle.
-    private Point handedFrom;
-    private Point handedTo;
-    private long handedTime;
-
-    /** Quantos movimentos atrasados ainda podem chegar: um por dispositivo em uso. */
-    private int handedMoves;
-
-    private int warpEvents;
-    private long warpTime;
-    private boolean warpOdd;
+    /** No modo Proporcional, o ponteiro já se afastou da borda de volta. */
     private boolean leftReturnEdge;
 
     private long sessionEventTime;
@@ -118,6 +104,7 @@ public final class Controller {
         locks = new LockSync(desktop, settings);
         program = new RemoteProgram(settings, log);
         diagnostics = new Diagnostics(settings);
+        source = new PositionSource(desktop, settings, log);
         buildGeometry();
     }
 
@@ -522,7 +509,7 @@ public final class Controller {
         sessionEverResumed = true;
         sessionResumeTime = desktop.nanoTime();
         portalReady = false;
-        sourceFollows.clear();
+        source.forget();
         forgetPressed();
         if (!settings.get(Settings.RESTORE_ON_SESSION)) {
             armed = false;
@@ -600,7 +587,7 @@ public final class Controller {
 
     /** Movimento do ponteiro local, antes de acontecer; o destino pode estar fora das telas. */
     public boolean onMouseMove(int x, int y) {
-        if (capturing || lateMove(new Point(x, y))) {
+        if (capturing || lateMoves.late(new Point(x, y), desktop::cursor, desktop.nanoTime())) {
             return true;
         }
         if (!armed || suspended || state != ControlState.LOCAL) {
@@ -620,19 +607,8 @@ public final class Controller {
                 hint = "";
             }
         }
-        int advance = side.along(x - from.x(), y - from.y());
-        if (!portalReady || advance <= 0 || distance - advance > 1) {
-            return false;
-        }
-        // Ponto em que a trajetória encosta na borda.
-        double t = Math.min(1, distance / (double) advance);
-        int along =
-                (int)
-                        Math.round(
-                                side.horizontal()
-                                        ? from.y() + (y - from.y()) * t
-                                        : from.x() + (x - from.x()) * t);
-        if (!portals.contains(m, along)) {
+        Point touch = portalReady ? portals.crossing(m, from, x, y) : null;
+        if (touch == null) {
             return false;
         }
         if (!nothingPressed()) {
@@ -643,7 +619,6 @@ public final class Controller {
             }
             return false;
         }
-        Point touch = m.box().nearEdge(side, 0, along);
         // Qualquer monitor serve de saída, mas a chegada é sempre na tela principal do computador
         // remoto. Com a
         // posição real, é na tela voltada para o portal (RF-127).
@@ -653,25 +628,6 @@ public final class Controller {
             destination = pointer.layout().primary().box().atFraction(side.opposite(), 0, fraction);
         }
         return enterRemote(m, from, touch, destination);
-    }
-
-    /**
-     * Quando o controle volta, costuma haver movimentos já em trânsito, calculados pelo Windows a
-     * partir de onde o ponteiro oculto estava. Aceitos, eles desfariam o reposicionamento (RF-59).
-     */
-    private boolean lateMove(Point p) {
-        if (handedMoves == 0
-                || p.equals(handedTo)
-                || desktop.nanoTime() - handedTime > 100 * MILLI) {
-            return false;
-        }
-        Point now = desktop.cursor();
-        boolean late =
-                2 * p.distance(handedFrom) < p.distance(now.equals(handedFrom) ? handedTo : now);
-        if (late) {
-            handedMoves--;
-        }
-        return late;
     }
 
     /** {@code touch} é a posição informada pela fonte no momento da ida. */
@@ -705,8 +661,7 @@ public final class Controller {
         restY = 0;
         wheelRest = 0;
         horizontalRest = 0;
-        sourceActive = false;
-        sourceLast = touch;
+        source.start(touch);
         leftReturnEdge = false;
         hint = "";
         diagnostics.stopTour();
@@ -750,8 +705,8 @@ public final class Controller {
 
     private void returnLocal(boolean toggled) {
         Point target = toggled && monitorAt(lastLocal) != null ? lastLocal : returnPoint();
-        if (!toggled && sourceActive && Boolean.FALSE.equals(sourceFollows.get(sourceId))) {
-            target = sourceLast; // a fonte não aceita reposicionamento (RF-53)
+        if (!toggled && source.refusesWarp()) {
+            target = source.last(); // a fonte não aceita reposicionamento (RF-53)
         }
         handBack(target);
         Monitor m = monitorAt(target);
@@ -775,10 +730,7 @@ public final class Controller {
         followLocks();
         leaveCapture();
         if (target != null) {
-            handedFrom = desktop.cursor();
-            handedTo = target;
-            handedTime = desktop.nanoTime();
-            handedMoves = 4;
+            lateMoves.handedBack(desktop.cursor(), target, desktop.nanoTime());
             desktop.moveCursor(target);
         }
         send(release);
@@ -912,18 +864,7 @@ public final class Controller {
                                 > (pointer.needsExtraPush()
                                         ? settings.get(Settings.EXTRA_PUSH)
                                         : 0);
-        returnAtEdge(back && !evaluatingSource(), atEdge);
-    }
-
-    /**
-     * Ainda não se sabe se a fonte acompanha o ponteiro. Encostada no limite da própria tela, ela
-     * só consegue se mover no sentido da volta; retornar agora impediria o uso do computador remoto
-     * (RF-54).
-     */
-    private boolean evaluatingSource() {
-        return sourceActive
-                && settings.get(Settings.MOTION_MODE) == MotionMode.AUTO
-                && !sourceFollows.containsKey(sourceId);
+        returnAtEdge(back && !source.evaluating(), atEdge);
     }
 
     private void returnAtEdge(boolean back, boolean atEdge) {
@@ -940,69 +881,20 @@ public final class Controller {
     }
 
     /** Posição informada por uma fonte de posição, em pixels locais (RF-52). */
-    public void onPosition(long source, int x, int y) {
+    public void onPosition(long id, int x, int y) {
         if (!capturing) {
             return;
         }
         Point p = new Point(x, y);
-        if (!sourceActive || source != sourceId) {
-            if (sourceActive) {
-                sourceLast = p;
-            }
-            sourceActive = true;
-            sourceId = source;
-            warpPending = false;
-        }
-        MotionMode mode = settings.get(Settings.MOTION_MODE);
-        Boolean follows = sourceFollows.get(source);
-        if (mode == MotionMode.PROPORTIONAL
-                || mode == MotionMode.AUTO && Boolean.FALSE.equals(follows)) {
+        PositionSource.Motion m = source.next(id, p);
+        if (m == null) {
             followSource(p);
             return;
         }
-        if (warpPending) {
-            double before = sourceLast.distance(warpTarget);
-            if (p.distance(warpTarget) < before / 2 && p.distance(sourceLast) > before / 2) {
-                // Salto até perto do novo lugar: a fonte acompanhou o reposicionamento.
-                warpPending = false;
-                sourceFollows.put(source, true);
-                sourceLast = warpTarget;
-            } else if (++warpEvents >= 8
-                    && desktop.nanoTime() - warpTime
-                            > (Boolean.TRUE.equals(follows) ? 2_000 : 600) * MILLI) {
-                warpPending = false;
-                if (mode == MotionMode.AUTO) {
-                    sourceFollows.put(source, false);
-                    log.info(
-                            "A fonte de posição não acompanha o ponteiro; em uso o modo Proporcional.");
-                    followSource(p);
-                    return;
-                }
-            }
+        onMotion(m.dx(), m.dy());
+        if (capturing) {
+            source.keepRoom(p, origin.box());
         }
-        int dx = p.x() - sourceLast.x();
-        int dy = p.y() - sourceLast.y();
-        sourceLast = p;
-        onMotion(dx, dy);
-        if (capturing && !warpPending) {
-            keepRoom(p);
-        }
-    }
-
-    /** Recoloca o ponteiro oculto no centro do monitor de origem, para que nunca falte espaço. */
-    private void keepRoom(Point p) {
-        Box b = origin.box();
-        Point c = b.center();
-        if (Math.abs(p.x() - c.x()) <= b.w() / 4 && Math.abs(p.y() - c.y()) <= b.h() / 4) {
-            return;
-        }
-        // Alterna um pixel para que o sistema sempre propague o reposicionamento à fonte.
-        warpOdd = !warpOdd;
-        warpTarget = new Point(c.x() + (warpOdd ? 1 : 0), c.y());
-        warpPending = true;
-        warpEvents = 0;
-        warpTime = desktop.nanoTime();
-        desktop.moveCursor(warpTarget);
     }
 
     /** Modo Proporcional: a área do monitor de origem representa o conjunto das telas (RF-53). */
@@ -1013,7 +905,7 @@ public final class Controller {
         Box from = origin.box();
         Box to = pointer.layout().bounds();
         Point inside = from.clamp(p.x(), p.y());
-        sourceLast = inside;
+        source.moveTo(inside);
         if (pointer.movesRelatively() && sink.relativeBacklog() > MAX_RELATIVE_BACKLOG) {
             return;
         }
