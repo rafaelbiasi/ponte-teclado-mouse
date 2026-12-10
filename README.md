@@ -104,6 +104,38 @@ As configurações ficam em `%APPDATA%\PonteTecladoMouse`. Para usar outra pasta
 Com uma janela de administrador em primeiro plano, o Windows não permite reter as entradas, e o controle volta
 ao computador local. Para usar o computador remoto nessa situação, execute a aplicação como administrador.
 
+## Linha de comando
+
+```
+javaw -jar kvm.jar [opções]
+```
+
+Sem opções, a aplicação abre no papel memorizado, que na primeira execução é o de computador local. As opções que
+escrevem no console, como `--versao` e `--teste-canal`, precisam de `java` no lugar de `javaw`.
+
+| Opção | Efeito |
+|---|---|
+| `--papel=local` ou `--papel=remoto` | Escolhe o papel deste computador, memoriza-o e abre a aplicação nele |
+| `--teste-canal[=segundos]` | Testa o canal do adaptador no papel memorizado, mostra o resultado no console e encerra, sem abrir a aplicação. Dura 20 segundos, ou o tempo indicado, entre 1 e 3600 |
+| `--porta=COM3` | No teste do canal, no computador local, usa esta porta no lugar da memorizada |
+| `--velocidade=115200` | No teste do canal, no computador local, usa esta velocidade no lugar da memorizada |
+| `--versao` | Mostra a versão e o commit de origem e encerra, sem abrir a aplicação |
+
+- `--papel` pode ser combinado com `--teste-canal`: o papel é memorizado e o teste usa o novo papel.
+- `--porta` e `--velocidade` não mudam as configurações e são ignoradas fora do teste do canal.
+- O teste do canal usa a porta: no computador local, só com a Ponte fechada. Ele não envia teclas nem movimentos e
+  não grava nada no adaptador.
+
+A pasta das configurações é uma propriedade do Java, indicada antes de `-jar`:
+
+```
+javaw -Dkvm.home=C:\caminho\da\pasta -jar kvm.jar
+```
+
+**Códigos de saída:** 0 em caso de sucesso; 1 se o teste do canal falhar ou receber um valor inválido, ou se a
+aplicação não puder ser aberta; 2 para uma opção desconhecida ou um papel inválido. Nos erros de opção, a lista das
+opções é mostrada.
+
 ## Telas
 
 As imagens mostram a aplicação sem conexão com o adaptador. Conectada, a situação e os botões de ação passam a
