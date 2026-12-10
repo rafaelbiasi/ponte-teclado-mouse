@@ -27,6 +27,8 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
         REJECTED(
                 "Pareamento recusado; reinicie o programa do computador remoto para tentar de novo"),
         INCOMPATIBLE("Versão incompatível"),
+        BLOCKED(
+                "Desativado por dados com marca inválida; reconecte o adaptador para tentar de novo"),
         REFUSED("Recusado pelo adaptador"),
         CLOSED("Sem conexão");
 
@@ -179,6 +181,11 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                 log.warn(
                         "Pareamento recusado: o canal não será usado com o programa que se "
                                 + "apresentou. Teclado e mouse continuam funcionando.");
+                lose();
+            }
+            case BLOCKED -> {
+                // O aviso vem do próprio canal (RF-145).
+                status = Status.BLOCKED;
                 lose();
             }
             case INCOMPATIBLE -> {

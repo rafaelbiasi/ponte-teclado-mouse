@@ -360,7 +360,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 - **RF-112.** Os dois lados se reconhecem sozinhos, em qualquer ordem de início e após reinícios de qualquer um deles, e trocam a versão do protocolo e os recursos que suportam. Um recurso só é usado se os dois lados o suportarem.
 - **RF-113.** Versões incompatíveis desativam o canal, com um aviso nos dois lados. Teclado e mouse continuam funcionando.
 - **RF-114.** A ausência do programa é percebida em até 3 segundos ⚙. Durante o uso da posição real, vale o limite do RF-129.
-- **RF-115.** A janela principal mostra a situação do programa do computador remoto: desligado, sem conexão, ausente, aguardando, pareamento, pareamento recusado, conectado (com sistema, telas e velocidade do ponteiro), incompatível ou recusado pelo adaptador. O uso do programa pode ser desligado ⚙.
+- **RF-115.** A janela principal mostra a situação do programa do computador remoto: desligado, sem conexão, ausente, aguardando, pareamento, pareamento recusado, conectado (com sistema, telas e velocidade do ponteiro), incompatível, recusado pelo adaptador ou desativado por dados com marca inválida (RF-145). O uso do programa pode ser desligado ⚙.
 
 **Segurança do canal**
 
@@ -368,7 +368,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 - **RF-142.** Na primeira conexão entre dois computadores, ou quando um deles se apresenta com outra identidade, os dois mostram o mesmo código de 6 dígitos, e o usuário confirma, em cada um, que o código é igual. O canal só é usado depois das duas confirmações. Uma recusa, ou fechar a pergunta, mantém o canal sem uso até o programa de um dos lados ser reiniciado. Quando um lado já estava pareado com outra identidade, a pergunta avisa disso. O computador remoto se compromete com as suas chaves antes de ver as do computador local, para que ninguém no meio escolha chaves que repitam o código.
 - **RF-143.** Cada computador tem uma identidade própria, criada na primeira execução e guardada na pasta de configurações, protegida pelo Windows para o usuário. Ela guarda também a identidade do computador pareado. Se o arquivo não puder ser lido, ele é mantido com outro nome, sem ser apagado, e uma identidade nova é criada, com um aviso que informa esse nome; o pareamento é pedido de novo. Se nem isso for possível, o arquivo não é alterado, e a identidade nova vale só para aquela execução. Apagar o arquivo também refaz o pareamento.
 - **RF-144.** As mensagens são comprimidas antes da cifra, quando isso as reduz. A descompressão para no tamanho máximo da mensagem, para que dados preparados não ocupem a memória.
-- **RF-145.** As posições e as confirmações levam uma marca de autenticidade de 4 bytes, para caber nos blocos de 16 bytes do RF-119; as demais mensagens levam a marca completa, de 16 bytes. Depois de 1.000 marcas inválidas em uma conexão, o canal recomeça com chaves novas, com um aviso no registro. Assim, a chance de uma posição forjada ser aceita fica abaixo de 1 em 4 milhões por conexão, e uma posição nunca transfere o controle (RF-131).
+- **RF-145.** As posições e as confirmações levam uma marca de autenticidade de 4 bytes, para caber nos blocos de 16 bytes do RF-119; as demais mensagens levam a marca completa, de 16 bytes. Depois de 1.000 marcas inválidas em uma conexão, o canal recomeça com chaves novas, com um aviso no registro. Na terceira vez, o canal fica desativado, também com um aviso: no computador local, até a próxima conexão ao adaptador; no computador remoto, até o programa ser reaberto. Teclado e mouse continuam funcionando. Assim, a chance de uma posição forjada ser aceita fica abaixo de 1 em 1 milhão em todo esse período, e uma posição nunca transfere o controle (RF-131).
 
 **Canal**
 
@@ -655,6 +655,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-63 | Copiar e colar permitido nos dois sentidos | Um texto de 4 MB é copiado | A janela mostra o tamanho comprimido e o tempo estimado; com **Enviar cópia**, o texto chega idêntico |
 | CA-64 | Computadores pareados | O arquivo da identidade fica ilegível e a aplicação é reaberta | O arquivo é mantido como `canal.chave.invalida`, o aviso informa esse nome, e o pareamento é pedido de novo |
 | CA-65 | `kvm.jar` gerado por `mvn package` em um repositório Git | A aplicação é aberta, ou executada com `--versao` | O título mostra a versão; o registro e o console mostram a versão e o commit |
+| CA-66 | Canal conectado | Blocos com marca de autenticidade inválida chegam sem parar | O canal recomeça com chaves novas duas vezes e, na terceira, fica desativado, com um aviso; teclado e mouse continuam funcionando |
 
 ## 10. Riscos a validar primeiro
 

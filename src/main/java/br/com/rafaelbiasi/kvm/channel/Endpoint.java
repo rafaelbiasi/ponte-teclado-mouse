@@ -48,7 +48,12 @@ public final class Endpoint {
         /** O usuário recusou o código; vale até uma nova sessão. */
         REJECTED,
         CONNECTED,
-        INCOMPATIBLE
+        INCOMPATIBLE,
+        /**
+         * Desativado por marcas de autenticidade inválidas demais (RF-145); vale até o fim desta
+         * ponta.
+         */
+        BLOCKED
     }
 
     public interface Listener {
@@ -114,6 +119,12 @@ public final class Endpoint {
 
     /** Marcas inválidas aceitas por sessão antes de recomeçar com chaves novas (RF-145). */
     static final int FORGERY_LIMIT = 1000;
+
+    /**
+     * Reinícios por marcas inválidas que desativam o canal (RF-145): sem esse limite, cada reinício
+     * daria mais {@link #FORGERY_LIMIT} tentativas de forjar uma marca curta.
+     */
+    static final int FORGERY_RESTARTS = 3;
 
     /** Marca, tipo, número e verificação. */
     private static final int DATA_OVERHEAD = Segment.OVERHEAD + 1;
@@ -337,6 +348,7 @@ public final class Endpoint {
     private boolean peerFinished;
     private boolean replacing;
     private int forgeries;
+    private int forgeryRestarts;
 
     private final Stream main = new Stream(Segment.DATA, Message.MAX_SIZE + 1 + ENVELOPE_OVERHEAD);
     private final Stream bulk =
@@ -547,7 +559,7 @@ public final class Endpoint {
 
     /** Há algo para enviar agora. */
     public synchronized boolean pending(long now) {
-        return now >= nextHello
+        return state != State.BLOCKED && now >= nextHello
                 || linked
                         && (main.pending()
                                 || state == State.CONNECTED
@@ -564,6 +576,9 @@ public final class Endpoint {
         List<Runnable> events = new ArrayList<>();
         byte[] out;
         synchronized (this) {
+            if (state == State.BLOCKED) {
+                return null;
+            }
             if ((linked || state != State.ABSENT) && now - lastHeard > absenceNanos) {
                 peerSession = 0;
                 unlink(events);
@@ -646,6 +661,9 @@ public final class Endpoint {
     public void receive(byte[] data, long now) {
         List<Runnable> events = new ArrayList<>();
         synchronized (this) {
+            if (state == State.BLOCKED) {
+                return;
+            }
             Segment s = Segment.decode(data);
             if (s == null || !handle(s, now, events)) {
                 invalid++;
@@ -767,17 +785,32 @@ public final class Endpoint {
     /** Marca inválida: depois de muitas, recomeça com chaves novas (RF-145). */
     private void forgery(List<Runnable> events) {
         forged++;
-        if (++forgeries >= FORGERY_LIMIT) {
-            session = newSession(); // a outra ponta percebe a sessão nova e também recomeça
-            unlink(events);
-            nextHello = Long.MIN_VALUE;
+        if (++forgeries < FORGERY_LIMIT) {
+            return;
+        }
+        unlink(events);
+        if (++forgeryRestarts >= FORGERY_RESTARTS) {
+            // A outra ponta deixa de ouvir esta e passa a ausente.
+            state = State.BLOCKED;
+            events.add(() -> listener.stateChanged(State.BLOCKED, 0));
             events.add(() ->
                     listener.warning(
                             "O canal recebeu "
                                     + FORGERY_LIMIT
-                                    + " blocos com marca de autenticidade inválida e recomeçou "
-                                    + "com chaves novas."));
+                                    + " blocos com marca de autenticidade inválida pela "
+                                    + FORGERY_RESTARTS
+                                    + "ª vez e foi desativado. Teclado e mouse continuam "
+                                    + "funcionando."));
+            return;
         }
+        session = newSession(); // a outra ponta percebe a sessão nova e também recomeça
+        nextHello = Long.MIN_VALUE;
+        events.add(() ->
+                listener.warning(
+                        "O canal recebeu "
+                                + FORGERY_LIMIT
+                                + " blocos com marca de autenticidade inválida e recomeçou "
+                                + "com chaves novas."));
     }
 
     private boolean hello(byte[] body, long now, List<Runnable> events) {

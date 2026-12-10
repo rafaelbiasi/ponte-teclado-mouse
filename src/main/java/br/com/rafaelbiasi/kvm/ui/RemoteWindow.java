@@ -218,7 +218,7 @@ public final class RemoteWindow {
             case NO_ADAPTER -> StateIcon.GRAY;
             case WAITING, PAIRING -> new Color(0xB45309);
             case CONNECTED -> StateIcon.GREEN;
-            case INCOMPATIBLE, REJECTED -> StateIcon.RED;
+            case INCOMPATIBLE, REJECTED, BLOCKED -> StateIcon.RED;
         };
     }
 

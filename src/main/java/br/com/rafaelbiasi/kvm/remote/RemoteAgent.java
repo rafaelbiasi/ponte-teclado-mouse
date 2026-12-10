@@ -52,7 +52,9 @@ public final class RemoteAgent {
         CONNECTED("Conectado ao computador local"),
         PAIRING("Pareamento: confira o código nos dois computadores"),
         REJECTED("Pareamento recusado; reinicie este programa para tentar de novo"),
-        INCOMPATIBLE("Versão incompatível com a do computador local");
+        INCOMPATIBLE("Versão incompatível com a do computador local"),
+        BLOCKED(
+                "Desativado por dados com marca inválida; reinicie este programa para tentar de novo");
 
         public final String label;
 
@@ -320,6 +322,11 @@ public final class RemoteAgent {
             case REJECTED -> {
                 state = State.REJECTED;
                 log.warn("Pareamento recusado: o canal não será usado com o computador local.");
+            }
+            case BLOCKED -> {
+                // O aviso vem do próprio canal (RF-145).
+                control = IDLE;
+                state = State.BLOCKED;
             }
             case INCOMPATIBLE -> {
                 state = State.INCOMPATIBLE;

@@ -479,6 +479,37 @@ class EndpointTest {
         assertEquals(Endpoint.State.CONNECTED, remote.endpoint.state());
     }
 
+    private void forgeUntilRestart(Side side) {
+        for (int i = 0; i < Endpoint.FORGERY_LIMIT; i++) {
+            byte[] body = {(byte) i, 1, 2, 3, 4, 5};
+            side.endpoint.receive(new Segment(Segment.SEALED_ACK, 0, body).encode(), now);
+        }
+    }
+
+    @Test
+    void forgedBlocksAgainAndAgainDisableTheChannel() { // RF-145
+        run(1500);
+        for (int i = 1; i < Endpoint.FORGERY_RESTARTS; i++) {
+            forgeUntilRestart(local);
+            run(2000);
+            assertEquals(Endpoint.State.CONNECTED, local.endpoint.state(), "recomeço " + i);
+        }
+        forgeUntilRestart(local);
+        assertEquals(Endpoint.State.BLOCKED, local.endpoint.state());
+        assertEquals(Endpoint.FORGERY_RESTARTS, local.warnings.size());
+        assertTrue(local.warnings.getLast().contains("foi desativado"), local.warnings.getLast());
+
+        long forged = local.endpoint.forged();
+        run(5000);
+        assertEquals(Endpoint.State.BLOCKED, local.endpoint.state(), "vale até o fim da ponta");
+        assertEquals(
+                Endpoint.State.ABSENT, remote.endpoint.state(), "a outra ponta deixa de ouvir");
+        assertNull(local.endpoint.next(now, 63), "nada mais é enviado");
+        forgeUntilRestart(local);
+        assertEquals(forged, local.endpoint.forged(), "nada mais é recebido");
+        assertFalse(local.endpoint.send(screens(1)));
+    }
+
     @Test
     void repetitiveTextIsCompressed() { // RF-144
         run(1500);

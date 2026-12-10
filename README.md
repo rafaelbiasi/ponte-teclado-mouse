@@ -230,8 +230,9 @@ portais desarmados.
 
 Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela não a encerra; ela continua na bandeja.
 
-- **Situação:** "Adaptador não encontrado", "Aguardando o computador local", "Conectado ao computador local" ou
-  "Versão incompatível com a do computador local", com o motivo quando há um problema.
+- **Situação:** "Adaptador não encontrado", "Aguardando o computador local", "Conectado ao computador local",
+  "Versão incompatível com a do computador local" ou "Desativado por dados com marca inválida", com o motivo
+  quando há um problema.
 - **Telas informadas ao computador local:** posição, tamanho e escala de cada tela deste computador.
 - **Área de transferência:** escolhe o sentido de copiar e colar neste computador.
 - **Ações:** **Usar como computador local** reabre a aplicação no papel normal; **Encerrar** a fecha.
