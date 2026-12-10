@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Situação** | Etapas 0 a 3 concluídas e validadas com o computador remoto (Anexos A.6 a A.9). Etapa 5 implementada, **sem validação com o computador remoto**. Etapa 4 adiada, a pedido. Etapas 6 e 7 propostas |
+| **Situação** | Etapas 0 a 3 e 5 concluídas e validadas com o computador remoto (Anexos A.6 a A.10). Etapa 4 adiada, a pedido. Etapas 6 e 7 propostas |
 | **Data** | 07/12/2026 |
 | **Base** | [Especificação funcional](especificacao-funcional.md), que continua valendo até cada etapa ser implementada |
 
@@ -286,7 +286,7 @@ Preparação: o mesmo `kvm.jar` nos dois computadores, com o programa do computa
 | # | Risco | Como tratar |
 |---|---|---|
 | 1 | O canal não estar acessível no computador remoto | **Afastado** pela etapa 0 (Anexo A.6) |
-| 2 | Cada computador pode ter regras próprias de compartilhamento | Confirmar com o responsável antes de ligar os recursos das etapas 5 e 6. Eles vêm desligados e precisam ser permitidos nos dois lados (EV-23 e EV-28) |
+| 2 | Cada computador pode ter regras próprias de compartilhamento | Confirmar com o responsável antes de ligar os recursos das etapas 5 e 6. Eles vêm desligados e precisam ser permitidos nos dois lados (RF-134 e EV-28) |
 | 3 | Atraso da captura HDMI na janela de vídeo, ainda não medido | Medir antes da etapa 4. O ponteiro local ajuda a apontar, mas não a arrastar ou digitar |
 | 4 | Posicionar o ponteiro pelo programa durante um arraste | **Afastado** pela etapa 3 (CE-10, Anexo A.9) |
 | 5 | Travamento do sentido serial → USB, visto uma vez (Anexo A.4) | Repetir a mudança de velocidade em outra controladora USB. Na dúvida, desligar as duas pontas do cabo após a mudança |
@@ -388,3 +388,7 @@ Em 09/12/2026: CE-05 e CE-06 atendidos, segundo o usuário.
 ### A.9 Validação da etapa 3
 
 Em 09/12/2026, a 115200, com duas telas no computador remoto: chegada na tela voltada para o portal, CE-07 a CE-10 e reposicionamento atendidos, segundo o usuário.
+
+### A.10 Validação da etapa 5
+
+Em 10/12/2026, pelo roteiro da seção 6: CE-15 e CE-16 (CA-53 e CA-54), CA-55, CA-56 e a fluidez com texto em envio atendidos, segundo o usuário. A gravação na área de transferência, não testada antes no equipamento, foi conferida nos dois computadores.
