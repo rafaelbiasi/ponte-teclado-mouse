@@ -6,7 +6,9 @@ import java.util.*;
 import java.util.function.Consumer;
 
 /**
- * Regras de travessia, retorno, teclado, sessão e falha.
+ * Regras de travessia, retorno, sessão e falha. O teclado no computador remoto ({@link
+ * RemoteKeyboard}), as travas ({@link LockSync}), o programa do computador remoto ({@link
+ * RemoteProgram}) e os testes ({@link Diagnostics}) ficam em partes próprias, usadas só por aqui.
  *
  * <p>Todos os métodos são chamados pela thread de captura, exceto os de consulta e {@link #fail},
  * que podem ser chamados de qualquer thread e nunca esperam por outra. Métodos {@code on...} que
@@ -28,7 +30,6 @@ public final class Controller {
 
     private static final long SESSION_SETTLE = 700 * MILLI;
     private static final long SESSION_MONITOR_GRACE = 5_000 * MILLI;
-    private static final KeyMap.Target IGNORED = new KeyMap.Target(KeyMap.Kind.KEY, 0);
 
     /** Situação dos portais a restaurar depois de uma falha ou suspensão (RF-15). */
     private record Saved(boolean mapping, boolean armed) {}
@@ -70,16 +71,15 @@ public final class Controller {
     private double restX;
     private double restY;
 
-    // Entradas mantidas durante o controle do computador remoto.
-    private final Map<Integer, KeyMap.Target> held = new HashMap<>();
-    private final LinkedHashMap<Integer, Integer> keys = new LinkedHashMap<>();
-    private int modifiers;
-    private int mediaKeys;
-    private int sideButtonMedia;
+    private final RemoteKeyboard keyboard;
+    private final LockSync locks;
+    private final RemoteProgram program;
+    private final Diagnostics diagnostics;
+
+    // Botões e rodas durante o controle do computador remoto.
     private int physicalButtons;
     private int wheelRest;
     private int horizontalRest;
-    private boolean mediaUsed;
 
     // Teclas e botões retidos até a soltura: já não pertencem a nenhum dos computadores.
     private final Map<Integer, Long> drainKeys = new HashMap<>();
@@ -92,11 +92,6 @@ public final class Controller {
     private Point sourceLast;
     private Point warpTarget;
     private boolean warpPending;
-
-    // Sincronização de Num, Caps e Scroll Lock.
-    private int seenLocks;
-    private int sentLocks;
-    private long sentLocksTime;
 
     // Último reposicionamento feito ao devolver o controle.
     private Point handedFrom;
@@ -111,30 +106,18 @@ public final class Controller {
     private boolean warpOdd;
     private boolean leftReturnEdge;
 
-    // Programa do computador remoto (seção 4.18). Usados pela thread de captura, exceto as
-    // consultas.
-    private RemoteChannel channel;
-    private volatile RemoteInfo remote;
-    private Point realPosition;
-    private boolean realAvailable;
-    private long positionTime;
-    private boolean placePending;
-    private int placeId;
-    private long placeTime;
-
-    /** Fonte de posição no modo Proporcional: usa as regras da seção 4.17. */
-    private boolean proportionalSource;
-
     private long sessionEventTime;
     private boolean sessionEverResumed;
     private long sessionResumeTime;
-    private final ArrayDeque<Point> tour = new ArrayDeque<>();
-    private long tourNext;
 
     public Controller(LocalDesktop desktop, Settings settings, EventLog log) {
         this.desktop = desktop;
         this.settings = settings;
         this.log = log;
+        keyboard = new RemoteKeyboard(settings, log, this::send);
+        locks = new LockSync(desktop, settings);
+        program = new RemoteProgram(settings, log);
+        diagnostics = new Diagnostics(settings);
         buildGeometry();
     }
 
@@ -180,7 +163,7 @@ public final class Controller {
 
     /** Informações do programa do computador remoto; nulo sem ele. */
     public RemoteInfo remoteInfo() {
-        return remote;
+        return program.info();
     }
 
     /** Os testes exigem conexão saudável, portais desarmados e controle local. */
@@ -215,7 +198,7 @@ public final class Controller {
         sink = null;
         buildGeometry();
         sink = newSink;
-        mediaUsed = false;
+        keyboard.takeMediaUsed(); // o estado neutro inicial já soltou as teclas multimídia
         Saved previous = saved;
         saved = null;
         failed = false;
@@ -238,7 +221,7 @@ public final class Controller {
         Saved before = saved != null ? saved : sink != null ? new Saved(mapping, armed) : null;
         releaseControl();
         sink = null;
-        forgetChannel();
+        program.forget();
         saved = remember ? before : null;
         armed = false;
         mapping = false;
@@ -282,10 +265,10 @@ public final class Controller {
         if (failed) {
             leaveCapture();
             sink = null;
-            forgetChannel();
+            program.forget();
             togglePending = false;
             recenterPending = false;
-            tour.clear();
+            diagnostics.stopTour();
         }
     }
 
@@ -314,7 +297,7 @@ public final class Controller {
         }
         armed = true;
         portalReady = false;
-        tour.clear();
+        diagnostics.stopTour();
         log.info("Portais armados. Lado do computador remoto: " + side.label().toLowerCase() + ".");
     }
 
@@ -348,22 +331,7 @@ public final class Controller {
             log.warn("Ctrl+Alt+Del não enviado: é preciso uma conexão saudável.");
             return;
         }
-        List<Report> out = new ArrayList<>();
-        int media = mediaKeys | sideButtonMedia;
-        if (media != 0) {
-            out.add(Report.Media.NEUTRAL);
-        }
-        out.add(Report.Keyboard.NEUTRAL);
-        out.add(new Report.Keyboard(0x05, List.of()));
-        out.add(new Report.Keyboard(0x05, List.of(0x4C)));
-        out.add(Report.Keyboard.NEUTRAL);
-        if (modifiers != 0 || !keys.isEmpty()) {
-            out.add(keyboard());
-        }
-        if (media != 0) {
-            out.add(new Report.Media(media));
-        }
-        if (send(out)) {
+        if (send(keyboard.ctrlAltDel())) {
             log.info("Ctrl+Alt+Del enviado ao computador remoto.");
         }
     }
@@ -384,7 +352,7 @@ public final class Controller {
         recenterPending = false;
         returnPending = false;
         pushed = 0;
-        tour.clear();
+        diagnostics.stopTour();
         hint = "";
         Point center = pointer.layout().primary().box().center();
         if (pointer.tracking()) {
@@ -423,7 +391,7 @@ public final class Controller {
         if (oldSide != side) {
             portalReady = false;
         }
-        if (oldPointer != pointer && healthy() && !positionsAvailable()) {
+        if (oldPointer != pointer && healthy() && !program.positionsAvailable()) {
             send(pointer.placeAt(pointer.position()));
         }
         if (pointer.tracking()) {
@@ -450,28 +418,18 @@ public final class Controller {
     }
 
     private String pointerKey() {
-        return layout().format() + side + absoluteReachesAll() + settings.get(Settings.BUTTON_MODE);
+        return program.layout().format()
+                + side
+                + program.absoluteReachesAll()
+                + settings.get(Settings.BUTTON_MODE);
     }
 
     private RemotePointer newPointer() {
         return new RemotePointer(
-                layout(), side, absoluteReachesAll(), settings.get(Settings.BUTTON_MODE));
-    }
-
-    /**
-     * Telas em vigor: as informadas pelo computador remoto ou, sem o canal, as configuradas
-     * (RF-124).
-     */
-    private ScreenLayout layout() {
-        RemoteInfo r = remote;
-        return r != null && r.layout() != null ? r.layout() : settings.get(Settings.SCREENS);
-    }
-
-    private boolean absoluteReachesAll() {
-        RemoteInfo r = remote;
-        return r != null && r.layout() != null
-                ? r.absoluteAll()
-                : settings.get(Settings.ABSOLUTE_REACH) == Settings.Reach.ALL;
+                program.layout(),
+                side,
+                program.absoluteReachesAll(),
+                settings.get(Settings.BUTTON_MODE));
     }
 
     // ---------------------------------------------------------------- programa do computador
@@ -483,36 +441,10 @@ public final class Controller {
      * estimada.
      */
     public void channelChanged(RemoteChannel ch, RemoteInfo info) {
-        if (info == null && ch != channel) {
-            return;
+        if (program.changed(ch, info, desktop.nanoTime(), capturing)) {
+            applyRemoteGeometry();
+            updateTracking();
         }
-        RemoteInfo before = remote;
-        channel = info == null ? null : ch;
-        remote = info;
-        if (info == null) {
-            realPosition = null;
-            realAvailable = false;
-            placePending = false;
-        } else if (before == null) {
-            positionTime = desktop.nanoTime();
-            if (capturing) {
-                ch.controlActive(true);
-            }
-        }
-        if (info != null && info.layout() == null && (before == null || before.layout() != null)) {
-            log.warn(
-                    "As telas informadas pelo computador remoto não formam um conjunto válido; valem as configuradas.");
-        }
-        applyRemoteGeometry();
-        updateTracking();
-    }
-
-    private void forgetChannel() {
-        channel = null;
-        remote = null;
-        realPosition = null;
-        realAvailable = false;
-        placePending = false;
     }
 
     /**
@@ -530,83 +462,24 @@ public final class Controller {
         if (capturing) {
             pointer.continueFrom(old);
             log.info("As telas do computador remoto mudaram; o controle continua.");
-        } else if (healthy() && !positionsAvailable()) {
+        } else if (healthy() && !program.positionsAvailable()) {
             send(pointer.placeAt(pointer.position()));
         }
     }
 
-    private boolean positionsAvailable() {
-        RemoteInfo r = remote;
-        return r != null && r.positions() && r.layout() != null;
-    }
-
-    /**
-     * Posição real do ponteiro, informada pelo programa do computador remoto (RF-127). Apenas
-     * corrige a estimativa: nenhuma posição transfere o controle (RF-131).
-     */
+    /** Posição real do ponteiro, informada pelo programa do computador remoto (RF-127). */
     public void remotePosition(RemoteChannel ch, Point p, int placeEcho, boolean available) {
-        if (ch != channel || remote == null) {
-            return;
+        if (program.position(ch, p, placeEcho, available, desktop.nanoTime(), pointer)) {
+            updateTracking();
         }
-        long now = desktop.nanoTime();
-        positionTime = now;
-        realAvailable = available;
-        if (available && placePending && placeEcho != placeId && now - placeTime < positionWait()) {
-            return; // anterior ao posicionamento pedido
-        }
-        placePending = false;
-        if (available) {
-            realPosition = p;
-            if (pointer.tracking()) {
-                pointer.real(p);
-            }
-        }
-        updateTracking();
     }
 
-    private long positionWait() {
-        return settings.get(Settings.CHANNEL_POSITION_WAIT) * MILLI;
-    }
-
-    /**
-     * Usa a posição real enquanto ela chega. Se deixar de chegar durante o controle, inclusive na
-     * tela de bloqueio, volta às regras da seção 4.17 sem interromper o controle (RF-129).
-     */
     private void updateTracking() {
-        RemoteInfo r = remote;
-        boolean fresh = !capturing || desktop.nanoTime() - positionTime <= positionWait();
-        boolean wanted =
-                positionsAvailable()
-                        && !r.locked()
-                        && realAvailable
-                        && realPosition != null
-                        && fresh
-                        && !proportionalSource;
-        if (wanted == pointer.tracking()) {
-            return;
-        }
-        if (!wanted) {
-            pointer.untrack();
-            if (capturing) {
-                log.info("A posição real do ponteiro deixou de chegar; em uso a posição estimada.");
-            }
-        } else if (pointer.buttons() == 0) {
-            pointer.track(
-                    r.pixelsPerUnit(),
-                    settings.get(Settings.CHANNEL_SPEED) == Settings.PointerSpeed.ONE_TO_ONE);
-            pointer.real(realPosition);
-            if (capturing) {
-                log.info("Posição real do ponteiro em uso.");
-            }
-        }
+        program.track(pointer, capturing, desktop.nanoTime());
     }
 
-    /** Coloca o ponteiro pelo programa do computador remoto (RF-130). */
     private void place(Point p) {
-        placeId = channel.place(p);
-        placePending = true;
-        placeTime = desktop.nanoTime();
-        pointer.placed(p);
+        program.place(p, pointer, desktop.nanoTime());
     }
 
     /** Monitores identificados novamente (RF-72). */
@@ -683,16 +556,13 @@ public final class Controller {
             resumeSession();
         }
         drainKeys.values().removeIf(t -> now - t > DRAIN_LIMIT);
-        if (placePending && now - placeTime > positionWait()) {
-            placePending = false; // o pedido não foi atendido: vale a posição informada
-        }
+        program.expirePlace(now);
         updateTracking();
-        if (!tour.isEmpty() && now >= tourNext) {
+        if (diagnostics.tourDue(now)) {
             if (testsAllowed()) {
-                send(pointer.placeAt(tour.remove()));
-                tourNext = now + 1_000 * MILLI;
+                send(pointer.placeAt(diagnostics.nextStop(now)));
             } else {
-                tour.clear();
+                diagnostics.stopTour();
             }
         }
         settle();
@@ -806,9 +676,7 @@ public final class Controller {
 
     /** {@code touch} é a posição informada pela fonte no momento da ida. */
     private boolean enterRemote(Monitor monitor, Point cursor, Point touch, Point destination) {
-        proportionalSource = false;
-        positionTime =
-                desktop.nanoTime(); // as posições passam a chegar com frequência a partir de agora
+        program.entering(desktop.nanoTime());
         updateTracking();
         boolean viaChannel = pointer.tracking();
         List<Report> out = neutral();
@@ -841,7 +709,7 @@ public final class Controller {
         sourceLast = touch;
         leftReturnEdge = false;
         hint = "";
-        tour.clear();
+        diagnostics.stopTour();
         synchronized (failureLock) {
             if (failed) {
                 return false;
@@ -850,9 +718,7 @@ public final class Controller {
         }
         capturing = true;
         motionCaptured = true;
-        if (channel != null) {
-            channel.controlActive(true);
-        }
+        program.controlActive(true);
         desktop.captureMotion(true);
         desktop.hideCursor();
         int along = side.horizontal() ? touch.y() : touch.x();
@@ -870,49 +736,13 @@ public final class Controller {
     // ---------------------------------------------------------------- Num, Caps e Scroll Lock
     // (RF-107)
 
-    /** Toques que deixam as travas do computador remoto iguais às do computador local. */
     private List<Report> matchLocks() {
-        seenLocks = sink == null ? 0 : sink.leds();
-        if (sink == null || !settings.get(Settings.SYNC_LOCKS)) {
-            return List.of();
-        }
-        long now = desktop.nanoTime();
-        // Logo após um envio, o computador remoto pode ainda não ter informado o resultado.
-        boolean recent = sentLocksTime != 0 && now - sentLocksTime < 500 * MILLI;
-        int wanted = desktop.locks();
-        int different = wanted ^ (recent ? sentLocks : seenLocks);
-        List<Report> out = new ArrayList<>();
-        for (int i = 0; i < KeyMap.LOCKS.length; i++) {
-            if ((different >> i & 1) != 0) {
-                out.add(new Report.Keyboard(0, List.of(KeyMap.LOCKS[i])));
-                out.add(Report.Keyboard.NEUTRAL);
-            }
-        }
-        if (different != 0) {
-            sentLocks = wanted;
-            sentLocksTime = now;
-        }
-        return out;
+        return locks.match(sink);
     }
 
-    /**
-     * Repete no computador local as mudanças ocorridas no computador remoto durante o controle
-     * dele. Só as mudanças contam: uma trava que o computador remoto não aceita não altera a do
-     * computador local.
-     */
     private void followLocks() {
-        if (!capturing || sink == null) {
-            return;
-        }
-        int now = sink.leds();
-        int changed = now ^ seenLocks;
-        seenLocks = now;
-        if (changed != 0 && settings.get(Settings.SYNC_LOCKS)) {
-            int different = changed & (now ^ desktop.locks());
-            if (different != 0) {
-                desktop.toggleLocks(different);
-                sentLocksTime = 0;
-            }
+        if (capturing) {
+            locks.follow(sink);
         }
     }
 
@@ -933,7 +763,7 @@ public final class Controller {
     private void releaseControl() {
         togglePending = false;
         recenterPending = false;
-        tour.clear();
+        diagnostics.stopTour();
         if (capturing) {
             handBack(returnPoint());
             log.info("Controle devolvido ao computador local.");
@@ -970,7 +800,7 @@ public final class Controller {
                             m.count(),
                             m.p99Millis(),
                             m.maxMillis(),
-                            channel != null ? ", com o programa do computador remoto" : ""));
+                            program.present() ? ", com o programa do computador remoto" : ""));
         }
     }
 
@@ -1001,18 +831,11 @@ public final class Controller {
         motionCaptured = false;
         desktop.showCursor();
         desktop.captureMotion(false);
-        if (channel != null) {
-            channel.controlActive(false);
-        }
+        program.controlActive(false);
         long now = desktop.nanoTime();
-        held.keySet().forEach(id -> drainKeys.putIfAbsent(id, now));
+        keyboard.clear().forEach(id -> drainKeys.putIfAbsent(id, now));
         drainButtons |= physicalButtons;
         physicalButtons = 0;
-        held.clear();
-        keys.clear();
-        modifiers = 0;
-        mediaKeys = 0;
-        sideButtonMedia = 0;
         returnPending = false;
         pushed = 0;
         portalReady = false;
@@ -1027,9 +850,8 @@ public final class Controller {
     private List<Report> neutral() {
         List<Report> out = new ArrayList<>();
         out.add(Report.Keyboard.NEUTRAL);
-        if (mediaUsed) {
+        if (keyboard.takeMediaUsed()) {
             out.add(Report.Media.NEUTRAL);
-            mediaUsed = false;
         }
         out.addAll(pointer.neutral());
         return out;
@@ -1039,7 +861,7 @@ public final class Controller {
         return drainKeys.isEmpty()
                 && drainButtons == 0
                 && (capturing
-                        ? held.isEmpty() && physicalButtons == 0
+                        ? keyboard.idle() && physicalButtons == 0
                         : !desktop.anythingPressed());
     }
 
@@ -1185,8 +1007,7 @@ public final class Controller {
 
     /** Modo Proporcional: a área do monitor de origem representa o conjunto das telas (RF-53). */
     private void followSource(Point p) {
-        if (!proportionalSource) {
-            proportionalSource = true;
+        if (program.startProportional()) {
             updateTracking();
         }
         Box from = origin.box();
@@ -1238,13 +1059,7 @@ public final class Controller {
         if (mask <= 4) {
             send(pointer.button(mask, down));
         } else {
-            int media = mask == 8 ? KeyMap.MEDIA_BACK : KeyMap.MEDIA_FORWARD;
-            boolean equivalent = settings.get(Settings.SIDE_BUTTONS) == Settings.Extra.EQUIVALENT;
-            int next = down && equivalent ? sideButtonMedia | media : sideButtonMedia & ~media;
-            if (next != sideButtonMedia) {
-                sideButtonMedia = next;
-                sendMedia();
-            }
+            keyboard.sideButton(mask, down);
         }
         if (!down) {
             afterRelease();
@@ -1280,7 +1095,7 @@ public final class Controller {
         int steps = horizontalRest / 120;
         horizontalRest %= 120;
         if (steps != 0) {
-            Report.Keyboard current = keyboard();
+            Report.Keyboard current = keyboard.current();
             send(
                     List.of(
                             new Report.Keyboard(current.modifiers() | 0x02, current.keys()),
@@ -1299,7 +1114,7 @@ public final class Controller {
         if (e.vk() == KeyInput.VK_PACKET) {
             boolean swallow = capturing;
             if (swallow && e.down()) {
-                type((char) e.scan());
+                keyboard.type(desktop.strokesFor((char) e.scan()));
             }
             return swallow;
         }
@@ -1318,14 +1133,14 @@ public final class Controller {
             }
             drainKeys.remove(id); // a soltura se perdeu: este é um novo toque
         }
-        if (e.down() && !held.containsKey(id) && hotkey(e)) {
+        if (e.down() && !keyboard.holds(id) && hotkey(e)) {
             drainKeys.put(id, desktop.nanoTime());
             return true;
         }
         if (!capturing) {
             return false;
         }
-        return e.down() ? keyDown(e, id) : keyUp(e, id);
+        return e.down() ? keyboard.press(e, id) : keyUp(e, id);
     }
 
     private boolean hotkey(KeyInput e) {
@@ -1341,7 +1156,9 @@ public final class Controller {
             return false;
         }
         Hotkey pressed =
-                new Hotkey(capturing ? Hotkey.fromHid(modifiers) : desktop.modifiersDown(), vk);
+                new Hotkey(
+                        capturing ? Hotkey.fromHid(keyboard.modifiers()) : desktop.modifiersDown(),
+                        vk);
         Runnable action =
                 pressed.equals(toggle)
                         ? this::requestToggle
@@ -1365,100 +1182,12 @@ public final class Controller {
         return false;
     }
 
-    private boolean keyDown(KeyInput e, int id) {
-        if (held.containsKey(id)) {
-            return true; // a repetição é feita pelo computador remoto (RF-44)
-        }
-        KeyMap.Target target = KeyMap.lookup(e.vk(), e.scan(), e.extended());
-        if (target == null) {
-            held.put(id, IGNORED);
-            log.warn(
-                    String.format(
-                            "Tecla sem correspondência: código virtual %02X, físico %02X%s.",
-                            e.vk(), e.scan(), e.extended() ? " estendido" : ""));
-            return true;
-        }
-        switch (target.kind()) {
-            case MEDIA -> {
-                if (settings.get(Settings.MEDIA_TARGET) == Settings.MediaTarget.LOCAL) {
-                    return false;
-                }
-                held.put(id, target);
-                mediaKeys |= target.code();
-                sendMedia();
-            }
-            case MODIFIER -> {
-                held.put(id, target);
-                modifiers |= target.code();
-                send(List.of(keyboard()));
-            }
-            case KEY -> {
-                if (keys.size() >= 6) {
-                    held.put(id, IGNORED);
-                    log.warn(
-                            "Limite de 6 teclas simultâneas do adaptador; a excedente foi ignorada.");
-                } else {
-                    held.put(id, target);
-                    keys.put(id, target.code());
-                    send(List.of(keyboard()));
-                }
-            }
-        }
-        return true;
-    }
-
     private boolean keyUp(KeyInput e, int id) {
-        KeyMap.Target target = held.remove(id);
-        if (target == null) {
-            KeyMap.Target other = KeyMap.lookup(e.vk(), e.scan(), e.extended());
-            return other == null
-                    || other.kind() != KeyMap.Kind.MEDIA
-                    || settings.get(Settings.MEDIA_TARGET) != Settings.MediaTarget.LOCAL;
-        }
-        switch (target.kind()) {
-            case MEDIA -> {
-                mediaKeys &= ~target.code();
-                sendMedia();
-            }
-            case MODIFIER -> {
-                modifiers &= ~target.code();
-                send(List.of(keyboard()));
-            }
-            case KEY -> {
-                if (keys.remove(id) != null) {
-                    send(List.of(keyboard()));
-                }
-            }
+        if (!keyboard.release(id)) {
+            return keyboard.retainsUnheldRelease(e);
         }
         afterRelease();
         return true;
-    }
-
-    /** Caractere enviado por outro programa (RF-55). O caractere não é registrado (RF-91). */
-    private void type(char c) {
-        List<LocalDesktop.Stroke> strokes = desktop.strokesFor(c);
-        if (strokes.isEmpty()) {
-            log.warn("Um caractere recebido não tem tecla correspondente no layout local.");
-            return;
-        }
-        List<Report> out = new ArrayList<>();
-        for (LocalDesktop.Stroke s : strokes) {
-            out.add(new Report.Keyboard(s.modifiers(), List.of(s.usage())));
-            out.add(Report.Keyboard.NEUTRAL);
-        }
-        if (modifiers != 0 || !keys.isEmpty()) {
-            out.add(keyboard());
-        }
-        send(out);
-    }
-
-    private Report.Keyboard keyboard() {
-        return new Report.Keyboard(modifiers, keys.values().stream().distinct().toList());
-    }
-
-    private void sendMedia() {
-        mediaUsed = true;
-        send(List.of(new Report.Media(mediaKeys | sideButtonMedia)));
     }
 
     // ---------------------------------------------------------------- diagnóstico
@@ -1468,75 +1197,17 @@ public final class Controller {
             log.warn("Os testes exigem conexão saudável, portais desarmados e controle local.");
             return;
         }
-        tour.clear();
-        Box p = pointer.layout().primary().box();
-        int right = p.w() - 1;
-        int bottom = p.h() - 1;
-        Side direction = settings.get(Settings.TEST_DIRECTION);
-        Point edge =
-                new Box(0, 0, p.w(), p.h())
-                        .nearEdge(direction, 0, direction.horizontal() ? p.h() / 2 : p.w() / 2);
-        boolean sent =
-                send(
-                        switch (test) {
-                            case TOP_LEFT -> at(0, 0);
-                            case TOP_RIGHT -> at(right, 0);
-                            case BOTTOM_LEFT -> at(0, bottom);
-                            case BOTTOM_RIGHT -> at(right, bottom);
-                            case LAST_ROW -> at(p.w() / 2, bottom);
-                            case BEYOND_LAST_ROW -> {
-                                at(
-                                        p.w() / 2,
-                                        bottom); // o limite esperado passa a ser a posição virtual
-                                yield List.of(pointer.probe(p.w() / 2, p.h()));
-                            }
-                            case KEY_A ->
-                                    List.of(
-                                            new Report.Keyboard(0, List.of(0x04)),
-                                            Report.Keyboard.NEUTRAL);
-                            case LEFT_BUTTON -> click(1);
-                            case RIGHT_BUTTON -> click(2);
-                            case MIDDLE_BUTTON -> click(4);
-                            case WHEEL -> List.of(pointer.wheel(1));
-                            case RELEASE_ALL -> {
-                                mediaUsed = true;
-                                yield neutral();
-                            }
-                            case HYBRID_ABSOLUTE, HYBRID_RETURN -> at(edge.x(), edge.y());
-                            case HYBRID_RELATIVE -> {
-                                int units = settings.get(Settings.TEST_UNITS);
-                                yield List.of(
-                                        new Report.Relative(
-                                                direction.dx * units,
-                                                direction.dy * units,
-                                                0,
-                                                0,
-                                                false));
-                            }
-                            case TOUR -> {
-                                Screen primary = pointer.layout().primary();
-                                pointer.layout().screens().stream()
-                                        .filter(s -> s != primary)
-                                        .forEach(s -> tour.add(s.box().center()));
-                                tour.add(primary.box().center());
-                                tourNext = desktop.nanoTime();
-                                yield List.of();
-                            }
-                        });
-        if (sent) {
+        diagnostics.stopTour();
+        List<Report> out;
+        if (test == DiagnosticTest.RELEASE_ALL) {
+            keyboard.markMediaUsed();
+            out = neutral();
+        } else {
+            out = diagnostics.reports(test, pointer, desktop.nanoTime());
+        }
+        if (send(out)) {
             log.info("Teste " + test + " enviado. Confira o efeito no computador remoto.");
         }
-    }
-
-    private List<Report> at(int x, int y) {
-        Box p = pointer.layout().primary().box();
-        return pointer.placeAt(new Point(p.x() + x, p.y() + y));
-    }
-
-    private List<Report> click(int mask) {
-        List<Report> out = new ArrayList<>(pointer.button(mask, true));
-        out.addAll(pointer.button(mask, false));
-        return out;
     }
 
     /** Leva o ponteiro à borda inicial da tela e o desloca em direção à oposta (RF-102). */
@@ -1545,13 +1216,7 @@ public final class Controller {
             log.warn("A calibração exige conexão saudável, portais desarmados e controle local.");
             return;
         }
-        // Usa as relações já obtidas nas telas anteriores, ainda não gravadas.
-        RemotePointer probe = new RemotePointer(c.layout(), side, false, ButtonMode.RELATIVE);
-        List<Report> out = new ArrayList<>(probe.placeAt(c.start()));
-        out.add(
-                new Report.Relative(
-                        c.direction().dx * units, c.direction().dy * units, 0, 0, false));
-        send(out);
+        send(Diagnostics.calibration(c, side, units));
     }
 
     /** Devolve o ponteiro remoto a um ponto conhecido, depois da calibração. */
