@@ -25,7 +25,8 @@ antes de alterar uma regra.
 
 `spotless:apply` formata o código (google-java-format, estilo AOSP); `./mvnw verify` falha se algo estiver fora do
 formato. `package` gera `target/kvm.jar`. O último refaz as imagens de `docs/imagens` usadas no README (veja a seção
-Código dele); rode-o quando a interface mudar, depois do commit. O `mvnw` é o Maven Wrapper: usa o Maven 3.9.16,
+Código dele); rode-o quando a interface mudar, depois do commit; o hook e o CI avisam se as imagens ficarem
+desatualizadas (`DocumentationImagesCurrentTest`). O `mvnw` é o Maven Wrapper: usa o Maven 3.9.16,
 baixado na primeira vez para `~/.m2/wrapper`, e precisa só do Java.
 
 ## Estrutura

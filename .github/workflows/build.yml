@@ -18,3 +18,11 @@ jobs:
           java-version: 21
           cache: maven
       - run: ./mvnw --batch-mode verify
+      - name: Imagens do README
+        shell: pwsh
+        run: |
+          $aviso = "target/imagens-desatualizadas.txt"
+          if (Test-Path $aviso) {
+            Get-Content $aviso
+            Write-Output "::warning title=Imagens do README::As imagens de docs/imagens estão desatualizadas; veja o passo Imagens do README."
+          }

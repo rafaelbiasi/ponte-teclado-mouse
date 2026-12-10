@@ -48,6 +48,14 @@ if ! (cd "$snapshot" && "$mvn_cmd" -q test); then
 - compilação ou testes: falharam (detalhes acima)."
 fi
 
+# Imagens do README desatualizadas: só um aviso, porque elas são refeitas depois do commit, para mostrarem a versão
+# sem alterações.
+if [ -f "$snapshot/target/imagens-desatualizadas.txt" ]; then
+    echo "" >&2
+    echo "pre-commit: aviso, sem impedir o commit:" >&2
+    cat "$snapshot/target/imagens-desatualizadas.txt" >&2
+fi
+
 if [ -n "$problems" ]; then
     echo "" >&2
     echo "pre-commit: o commit não foi feito.$problems" >&2

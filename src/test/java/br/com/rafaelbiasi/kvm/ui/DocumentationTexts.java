@@ -1,0 +1,122 @@
+package br.com.rafaelbiasi.kvm.ui;
+
+import br.com.rafaelbiasi.kvm.Main;
+import br.com.rafaelbiasi.kvm.Version;
+import br.com.rafaelbiasi.kvm.config.Setting;
+import br.com.rafaelbiasi.kvm.config.Settings;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Textos que as imagens de {@code docs/imagens} mostram, sem abrir nenhuma janela: o título, as
+ * configurações de cada aba, com padrão e limites, e os textos escritos no código das janelas. O
+ * gerador ({@link DocumentationImages}) os grava em {@link #FILE} junto com as imagens, e {@code
+ * DocumentationImagesCurrentTest} avisa quando eles mudam sem as imagens.
+ *
+ * <p>Só o que vem do código entra aqui: o registro, os monitores e as portas, que dependem do
+ * computador e do momento, ficam de fora.
+ */
+final class DocumentationTexts {
+    static final String FILE = "textos.txt";
+
+    /** Janelas cujos textos aparecem nas imagens. */
+    private static final List<String> SOURCES =
+            List.of("MainWindow", "RemoteWindow", "SettingsDialog", "LayoutEditor");
+
+    private static final Path SOURCE_DIR = Path.of("src/main/java/br/com/rafaelbiasi/kvm/ui");
+
+    private static final String HEADER =
+            """
+            # Textos mostrados nas imagens desta pasta, gravados junto com elas pelo gerador:
+            #   ./mvnw test -Dtest=DocumentationImages -Dkvm.capturas=true
+            # Se o código passar a mostrar outros, os testes avisam que as imagens estão desatualizadas.
+            """;
+
+    private DocumentationTexts() {}
+
+    static List<String> current() throws IOException {
+        List<String> out = new ArrayList<>();
+        out.add("Título: " + Main.TITLE + " " + Version.NUMBER);
+        String group = null;
+        for (Setting<?> s : Settings.ALL) {
+            if (!s.group.equals(group)) {
+                group = s.group;
+                out.add("");
+                out.add("[Configurações: " + group + "]");
+            }
+            out.add(
+                    (s.kind == Setting.Kind.SCREENS ? "" : s.label + " | ")
+                            + SettingsDialog.hintText(s));
+        }
+        for (String name : SOURCES) {
+            out.add("");
+            out.add("[" + name + "]");
+            out.addAll(literals(Files.readString(SOURCE_DIR.resolve(name + ".java"))));
+        }
+        return out;
+    }
+
+    /** Textos entre aspas, na ordem e sem repetição, fora dos comentários. */
+    static List<String> literals(String source) {
+        Set<String> found = new LinkedHashSet<>();
+        for (String line : source.split("\\R")) {
+            String code = line.strip();
+            if (code.startsWith("//")
+                    || code.startsWith("*")
+                    || code.startsWith("/*")
+                    || code.startsWith("@")) {
+                continue;
+            }
+            int i = 0;
+            while (i < code.length()) {
+                char c = code.charAt(i);
+                if (c == '/' && code.startsWith("//", i)) {
+                    break; // comentário no fim da linha
+                }
+                if (c == '\'') {
+                    i += code.startsWith("\\", i + 1) ? 4 : 3; // caractere, como '"'
+                    continue;
+                }
+                if (c != '"') {
+                    i++;
+                    continue;
+                }
+                int end = i + 1;
+                while (end < code.length() && code.charAt(end) != '"') {
+                    end += code.charAt(end) == '\\' ? 2 : 1;
+                }
+                // Sem os espaços das pontas, que um editor poderia apagar do arquivo gravado.
+                String text = code.substring(i + 1, Math.min(end, code.length())).strip();
+                if (text.replaceAll("\\\\.", "").codePoints().anyMatch(Character::isLetter)) {
+                    found.add(text);
+                }
+                i = end + 1;
+            }
+        }
+        return List.copyOf(found);
+    }
+
+    static void write(Path directory) throws IOException {
+        Files.writeString(
+                directory.resolve(FILE),
+                HEADER + String.join("\n", current()) + "\n",
+                StandardCharsets.UTF_8);
+    }
+
+    /** Os textos gravados, sem os comentários; vazio se o arquivo não existir. */
+    static List<String> recorded(Path directory) throws IOException {
+        Path file = directory.resolve(FILE);
+        if (!Files.exists(file)) {
+            return List.of();
+        }
+        return Files.readAllLines(file, StandardCharsets.UTF_8).stream()
+                .filter(l -> !l.startsWith("#"))
+                .toList();
+    }
+}

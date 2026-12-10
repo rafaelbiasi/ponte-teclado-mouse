@@ -276,7 +276,7 @@ Em `src/main/java/br/com/rafaelbiasi/kvm`:
 - `config` e `ui`: configurações e interface
 
 O protocolo do adaptador está no Anexo A da [especificação](docs/especificacao-funcional.md), e o do canal, no
-Anexo B.
+Anexo B. Orientações para agentes de código estão em [AGENTS.md](AGENTS.md).
 
 As imagens das janelas e dos ícones, em `docs/imagens`, são refeitas por um comando, depois de commitar a mudança
 na interface, para que a versão no título não apareça "com alterações":
@@ -287,7 +287,11 @@ na interface, para que a versão no título não apareça "com alterações":
 
 Ele monta só as janelas, com as configurações padrão e uma pasta temporária: não usa o adaptador, não captura teclado
 e mouse e pode rodar com a Ponte aberta. As janelas aparecem por alguns segundos, e o registro delas mostra os
-monitores do computador em que o comando roda. `ligacao.png` e `demonstracao.gif` são feitas à mão. Orientações para agentes de código estão em [AGENTS.md](AGENTS.md).
+monitores do computador em que o comando roda. `ligacao.png` e `demonstracao.gif` são feitas à mão.
+
+O comando também grava em `docs/imagens/textos.txt` os textos que as imagens mostram. Quando a interface passa a
+mostrar outros, ou um ícone muda, os testes avisam no commit e no CI que as imagens estão desatualizadas, sem impedir
+o commit.
 
 ## Licença
 

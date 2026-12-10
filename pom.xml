@@ -102,6 +102,10 @@
                 <version>3.5.5</version>
                 <configuration>
                     <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+                    <systemPropertyVariables>
+                        <!-- Onde os testes deixam avisos para o hook e o CI. -->
+                        <kvm.saida>${project.build.directory}</kvm.saida>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
             <plugin>

@@ -53,7 +53,8 @@ import org.junit.jupiter.api.io.TempDir;
  * valores padrão. Não captura teclado e mouse, não usa a porta nem o adaptador e pode rodar com a
  * Ponte aberta. No papel de computador remoto, uma porta simulada responde que o adaptador não foi
  * encontrado. O Windows desenha cada janela em uma imagem, sem copiar a tela: nada de outras
- * janelas entra nela. As janelas aparecem por alguns segundos.
+ * janelas entra nela. As janelas aparecem por alguns segundos. Os textos que as imagens mostram vão
+ * para {@code textos.txt}, conferido por {@link DocumentationImagesCurrentTest}.
  */
 @EnabledIfSystemProperty(named = "kvm.capturas", matches = "true")
 class DocumentationImages {
@@ -90,6 +91,7 @@ class DocumentationImages {
                             + " quiser isso nas imagens.");
         }
         Files.createDirectories(output);
+        DocumentationTexts.write(output);
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         icons();
         Application app = localApplication();

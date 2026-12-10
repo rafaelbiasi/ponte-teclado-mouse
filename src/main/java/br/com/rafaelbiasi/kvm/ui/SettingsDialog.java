@@ -143,7 +143,7 @@ final class SettingsDialog {
             JPanel box = new JPanel(new BorderLayout());
             box.add(component, BorderLayout.CENTER);
             JPanel line = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 2));
-            line.add(hint("Padrão: uma tela de 1920 × 1080. Limites: " + s.limits + ".  "));
+            line.add(hint(hintText(s) + ".  "));
             line.add(reset);
             box.add(line, BorderLayout.SOUTH);
             panel.add(box, c);
@@ -154,18 +154,27 @@ final class SettingsDialog {
         panel.add(label, c);
         panel.add(component, c);
         c.weightx = 1;
-        String def = s.kind == Setting.Kind.MONITORS ? "Todos" : s.display(s.defaultValue);
-        JLabel limits =
-                hint(
-                        "Padrão: "
-                                + (def.isEmpty() ? "Nenhuma" : def)
-                                + (s.kind == Setting.Kind.TOGGLE || s.kind == Setting.Kind.CHOICE
-                                        ? ""
-                                        : ". Limites: " + s.limits));
+        JLabel limits = hint(hintText(s));
         panel.add(limits, c);
         c.weightx = 0;
         panel.add(reset, c);
         rows.put(s, List.of(label, component, limits, reset));
+    }
+
+    /**
+     * Padrão e limites mostrados ao lado da configuração. Também conferido com as imagens da
+     * documentação ({@code DocumentationImagesCurrentTest}).
+     */
+    static String hintText(Setting<?> s) {
+        if (s.kind == Setting.Kind.SCREENS) {
+            return "Padrão: uma tela de 1920 × 1080. Limites: " + s.limits;
+        }
+        String def = s.kind == Setting.Kind.MONITORS ? "Todos" : s.display(s.defaultValue);
+        return "Padrão: "
+                + (def.isEmpty() ? "Nenhuma" : def)
+                + (s.kind == Setting.Kind.TOGGLE || s.kind == Setting.Kind.CHOICE
+                        ? ""
+                        : ". Limites: " + s.limits);
     }
 
     private static JLabel hint(String text) {

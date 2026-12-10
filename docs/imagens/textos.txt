@@ -1,0 +1,218 @@
+# Textos mostrados nas imagens desta pasta, gravados junto com elas pelo gerador:
+#   ./mvnw test -Dtest=DocumentationImages -Dkvm.capturas=true
+# Se o código passar a mostrar outros, os testes avisam que as imagens estão desatualizadas.
+Título: Ponte de Teclado e Mouse 1.0.0
+
+[Configurações: Conexão]
+Porta | Padrão: COM3. Limites: portas disponíveis
+Velocidade | Padrão: 115200. Limites: valor da lista ou outro número positivo
+Endereço do adaptador | Padrão: 0. Limites: 0 a 254
+Conectar ao iniciar | Padrão: Ligado
+Localizar o adaptador automaticamente | Padrão: Ligado
+Portas excluídas da busca | Padrão: Nenhuma. Limites: portas separadas por vírgula
+Reconectar automaticamente | Padrão: Ligado
+Intervalo entre reconexões | Padrão: 5. Limites: 1 a 300 s
+
+[Configurações: Tela e portais]
+Padrão: uma tela de 1920 × 1080. Limites: 1 a 16 telas, de 320 × 200 a 15360 × 8640
+Alcance do posicionamento exato | Padrão: Tela principal
+Empurrão adicional para voltar, fora da tela principal | Padrão: 50. Limites: 0 a 1000 px
+Lado do computador remoto | Padrão: Esquerda
+Bordas que funcionam como portal | Padrão: Todas
+Monitores participantes | Padrão: Todos. Limites: todos ou seleção
+Confirmar mapeamento ao conectar | Padrão: Ligado
+Armar portais ao conectar | Padrão: Ligado
+Desarmar portais quando os monitores mudarem | Padrão: Ligado
+Restaurar portais quando a sessão voltar | Padrão: Ligado
+Extremidades excluídas do portal | Padrão: 8. Limites: 0 a 200 px
+Afastamento para o portal ficar pronto | Padrão: 32. Limites: 2 a 500 px
+Distância do ponteiro à borda no retorno | Padrão: 12. Limites: 1 a 499 px
+
+[Configurações: Mouse, teclado e atalhos]
+Sensibilidade do ponteiro remoto | Padrão: 1,0. Limites: 0,1 a 10,0
+Passos da roda por passo físico | Padrão: 1. Limites: 1 a 10
+Sentido da roda | Padrão: Normal
+Botões laterais | Padrão: Ação equivalente
+Roda horizontal | Padrão: Ação equivalente
+Movimento de fontes de posição | Padrão: Automático
+Destino das teclas multimídia | Padrão: Computador remoto
+Sincronizar Num, Caps e Scroll Lock | Padrão: Ligado
+Atalho de emergência | Padrão: Ctrl + Alt + Shift + F12. Limites: combinação válida
+Atalho para alternar controle | Padrão: Ctrl + Alt + Shift + F11. Limites: combinação válida ou nenhum
+Atalho para enviar Ctrl+Alt+Del | Padrão: Ctrl + Alt + Shift + F10. Limites: combinação válida ou nenhum
+Atalho para reposicionar o ponteiro | Padrão: Ctrl + Alt + Shift + F9. Limites: combinação válida ou nenhum
+
+[Configurações: Aplicação]
+Iniciar com o Windows | Padrão: Desligado
+Iniciar minimizada na bandeja | Padrão: Desligado
+Ao minimizar | Padrão: Ir para a bandeja
+Ao fechar a janela | Padrão: Encerrar
+Notificações do Windows | Padrão: Somente falhas
+Atualizações da janela por segundo | Padrão: 10. Limites: 1 a 60
+Tamanho do registro | Padrão: 24000. Limites: 1000 a 1000000 caracteres
+Gravar o registro em arquivo | Padrão: Desligado
+Tamanho de cada arquivo do registro | Padrão: 1024. Limites: 16 a 102400 KB
+Arquivos anteriores do registro mantidos | Padrão: 3. Limites: 0 a 10
+Papel deste computador (vale ao reabrir) | Padrão: Computador local
+
+[Configurações: Programa remoto]
+Usar o programa do computador remoto, se houver | Padrão: Ligado
+Velocidade do ponteiro com a posição real | Padrão: Do computador remoto
+Tempo para perceber a ausência do programa | Padrão: 3. Limites: 1 a 30 s
+Tempo sem a posição real até usar a estimada | Padrão: 300. Limites: 100 a 3000 ms
+Tamanho máximo dos blocos durante o controle | Padrão: 16. Limites: 16 a 63 bytes
+Copiar e colar com o outro computador | Padrão: Desligado
+Enviar sem pedir confirmação até (comprimido) | Padrão: 64. Limites: 1 a 4096 KB
+
+[Configurações: Avançadas]
+Duração máxima da tentativa de conexão | Padrão: 5. Limites: 1 a 30 s
+Espera pela resposta do adaptador | Padrão: 500. Limites: 100 a 2000 ms
+Intervalo da verificação de saúde | Padrão: 250. Limites: 100 a 5000 ms
+Máximo de comandos acumulados | Padrão: 128. Limites: 16 a 1024
+Tempo sem reação da captura | Padrão: 1,5. Limites: 0,5 a 5,0 s
+Espera pelo início da captura | Padrão: 10. Limites: 1 a 60 s
+Espera pelo adaptador ao encerrar | Padrão: 3. Limites: 0 a 10 s
+Deslocamento máximo por mensagem | Padrão: 127. Limites: 1 a 127 unidades
+Envio dos botões do mouse | Padrão: Automático
+Deslocamento do teste híbrido | Padrão: 64. Limites: 1 a 127 unidades
+Direção do teste híbrido | Padrão: Abaixo
+
+[MainWindow]
+Conectar
+Desconectar
+Localizar
+Mapeamento confirmado
+Ativar portais automáticos
+Enviar Ctrl+Alt+Del
+Reposicionar ponteiro
+Calibrar telas
+Velocidade do adaptador
+Enviar cópia
+Cancelar cópia
+Enviar teste
+computador remoto
+COM100
+Liberar controle
+Configurações
+Conexão
+Porta
+Velocidade
+Endereço
+Segurança
+Situação
+Ações
+A confirmação do adaptador indica comando aceito;
+observe o efeito no computador remoto.
+Diagnóstico
+Monitores
+Registro
+Monitor de origem
+Comandos
+Tela remota
+Teclado remoto
+Posição virtual
+Programa remoto
+Área de transferência
+Última mensagem
+Controle liberado; portais desarmados.
+Mais de um adaptador foi encontrado. Qual deles usar?
+Não foi possível consultar a velocidade do adaptador.
+Velocidade gravada no adaptador:
+.\n\nAo alterar, o adaptador é reiniciado e a conexão é refeita.\n
+115200 não é suportada se o adaptador for alimentado com 3,3 V.\n\nNova velocidade:
+Gravar a velocidade
+no adaptador?
+Emergência:
+, portais armados
+, portais desarmados
+Nenhum
+Nenhuma
+(real)
+(exata)
+(estimada)
+Desconhecida
+confirmados,
+pendentes
+Desconhecido
+Num
+, Caps
+, Scroll
+Desligado
+Sem conexão
+Pareamento: aguardando a confirmação no computador remoto
+ligado
+desligado
+(principal)
+
+[RemoteWindow]
+(computador remoto)
+Enviar cópia
+Cancelar cópia
+computador local
+Este computador não envia teclado e mouse; ele os recebe pelo adaptador.
+Usar como computador local
+Reabrir a aplicação no papel de computador local?\n
+Nesse papel, ela captura teclado e mouse e usa a porta serial do adaptador.
+Encerrar
+A configuração não pôde ser gravada:
+Copiar e colar com o computador local
+Situação
+Telas informadas ao computador local
+Área de transferência
+Ações
+Registro
+Abrir
+Pareamento: aguardando a confirmação no computador local
+Procurando o adaptador…
+Adaptador:
+Teclado e mouse do computador local em uso aqui.
+Controle no computador local.
+(principal)
+: posição (
+, escala
+
+[SettingsDialog]
+Configurações
+Restaurar todos os padrões
+Salvar
+Cancelar
+Padrão
+Restaurar o padrão de:
+Padrão: uma tela de 1920 × 1080. Limites:
+Todos
+Padrão:
+Nenhuma
+. Limites:
+Ligado
+Ctrl
+Alt
+Shift
+Nenhum
+Ctrl+
+Alt+
+Shift+
+DISPLAY
+Monitor
+Monitores participantes: escolha ao menos um ou marque Todos.
+As alterações valem agora, mas não puderam ser gravadas:
+Aumentar a precisão do ponteiro
+Facilitar o movimento do cursor entre telas
+Deslocamento máximo por mensagem
+Calibrar telas
+Várias telas
+Com o envio absoluto dos botões, não é possível arrastar itens entre as telas do computador remoto.
+O papel vale ao reabrir a aplicação. Reabrir agora como
+
+[LayoutEditor]
+Adicionar tela
+Remover
+Tornar principal
+Posição: arraste o computador remoto para um dos lados
+Telas: reproduza a disposição do computador remoto
+Tela selecionada
+Telas: informadas pelo computador remoto, automaticamente
+DISPLAY
+Monitor
+Remoto
+Tela
+, principal
