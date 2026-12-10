@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Situação** | Etapa 0 concluída (Anexo A.6). Etapas 1 a 3 implementadas, **sem teste com o computador remoto**. Etapas 4 a 7 propostas |
+| **Situação** | Etapas 0 a 3 concluídas e validadas com o computador remoto (Anexos A.6 a A.9). Etapas 4 a 7 propostas |
 | **Data** | 07/12/2026 |
 | **Base** | [Especificação funcional](especificacao-funcional.md), que continua valendo até cada etapa ser implementada |
 
@@ -210,7 +210,7 @@ As etapas 0 a 3 foram implementadas juntas, a pedido, antes da validação da et
 | Medida da fluidez, para o CE-04 | RF-133 |
 | CE-01 a CE-10 | CA-43 a CA-52 |
 
-Testadas apenas com simulações (adaptador, canal com perdas e corrupção, e sistema do computador remoto). A etapa 0 foi concluída com o computador remoto (Anexo A.6).
+Testadas primeiro com simulações (adaptador, canal com perdas e corrupção, e sistema do computador remoto) e depois validadas com o computador remoto (Anexos A.6 a A.9).
 
 | # | Etapa | Requisitos | Concluída quando |
 |---|---|---|---|
@@ -274,7 +274,7 @@ Preparação: o mesmo `kvm.jar` nos dois computadores, o adaptador a 115200 e, n
 | 1 | O canal não estar acessível no computador remoto | **Afastado** pela etapa 0 (Anexo A.6) |
 | 2 | Cada computador pode ter regras próprias de compartilhamento | Confirmar com o responsável antes de ligar os recursos das etapas 5 e 6. Eles vêm desligados e precisam ser permitidos nos dois lados (EV-23 e EV-28) |
 | 3 | Atraso da captura HDMI na janela de vídeo, ainda não medido | Medir antes da etapa 4. O ponteiro local ajuda a apontar, mas não a arrastar ou digitar |
-| 4 | Posicionar o ponteiro pelo programa durante um arraste | Protótipo na etapa 3 |
+| 4 | Posicionar o ponteiro pelo programa durante um arraste | **Afastado** pela etapa 3 (CE-10, Anexo A.9) |
 | 5 | Travamento do sentido serial → USB, visto uma vez (Anexo A.4) | Repetir a mudança de velocidade em outra controladora USB. Na dúvida, desligar as duas pontas do cabo após a mudança |
 | 6 | Linux sem o canal, ou com limites do Wayland | Seção 5 |
 
@@ -362,3 +362,15 @@ Teste do canal (`--teste-canal`) em 09/12/2026, com o adaptador ligado aos dois 
 - O canal funciona nos dois sentidos com o computador remoto, com mensagens de 8 e 63 bytes.
 - 9600 não foi testado com o computador remoto, e o teste não é necessário: a velocidade só afeta o trecho serial, já medido a 9600 no Anexo A.3, e o computador remoto usa o USB do mesmo modo nas duas. Mudar a velocidade só para testar exigiria a gravação e o reinício do adaptador, ligados ao defeito 2 do Anexo A.4.
 - Ainda não testado: o canal com o mouse em uso entre computadores diferentes e o uso por mais tempo, cobertos pela etapa 1 (CE-04).
+
+### A.7 Validação da etapa 1
+
+Em 09/12/2026, a 115200, pelo roteiro da seção 6: CE-01 a CE-04 atendidos, segundo o usuário. Os valores medidos (RF-133) não foram registrados.
+
+### A.8 Validação da etapa 2
+
+Em 09/12/2026: CE-05 e CE-06 atendidos, segundo o usuário.
+
+### A.9 Validação da etapa 3
+
+Em 09/12/2026, a 115200, com duas telas no computador remoto: chegada na tela voltada para o portal, CE-07 a CE-10 e reposicionamento atendidos, segundo o usuário.
