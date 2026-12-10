@@ -38,7 +38,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 | `core` | Regras. `Controller` decide; `RemotePointer` e `ScreenLayout` cuidam do ponteiro e das telas remotas |
 | `adapter` | `Ch9329` e `Exchange` (protocolo), `AdapterLink` (fila de envio), `ConnectionManager` (conexão, busca e reconexão) |
 | `windows` | `WindowsInput` (ganchos, Raw Input e eventos do sistema), `SystemCursor`, `SingleInstance`, `Guard`, `WindowsClipboard` e `WindowsVault` (nos dois papéis); no papel de computador remoto, `WindowsHidPort` e `WindowsRemoteDesktop` |
-| `channel` | Canal com o programa do computador remoto: `Segment` e `Message` (formato), `Endpoint` (apresentação, troca de chaves, confirmação e reenvio), `Pairing` (identidade e pareamento), `SessionKeys` (cifra), `LocalChannel` (lado local) |
+| `channel` | Canal com o programa do computador remoto: `Segment` e `Message` (formato), `Endpoint` (apresentação, confirmação e reenvio), `Handshake` (troca de chaves), `Pairing` (identidade e pareamento), `SessionKeys` (cifra), `LocalChannel` (lado local) |
 | `remote` | Papel de computador remoto: `RemoteAgent` e `RemoteApplication`, sem dependência do Windows |
 | `clipboard` | `ClipboardSync`: copiar e colar pelo canal, igual nos dois papéis e sem dependência do Windows |
 | `config` | `Settings`: todas as configurações, com padrão, limites e conflitos |

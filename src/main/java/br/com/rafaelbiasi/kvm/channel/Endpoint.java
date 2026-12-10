@@ -2,11 +2,6 @@ package br.com.rafaelbiasi.kvm.channel;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.security.GeneralSecurityException;
-import java.security.KeyPair;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -139,10 +134,6 @@ public final class Endpoint {
     private static final int FINISH = 0;
     private static final int PLAIN = 1;
     private static final int DEFLATED = 2;
-
-    // Troca de chaves.
-    private static final int COMMIT = 'C';
-    private static final int KEYS = 'K';
 
     private record Fragment(int seq, byte[] segment) {
         int payload() {
@@ -338,15 +329,15 @@ public final class Endpoint {
     /** As sessões se reconheceram: troca de chaves em andamento ou concluída. */
     private boolean linked;
 
-    // Troca de chaves da sessão atual.
-    private KeyPair ephemeral;
-    private byte[] ephemeralKey;
-    private byte[] commitment;
-    private byte[] peerIdentity;
+    /** Troca de chaves da sessão atual; nula antes de as sessões se reconhecerem. */
+    private Handshake handshake;
+
+    /** Chaves da sessão atual, ao fim da troca. */
     private SessionKeys keys;
-    private boolean trustedHere;
+
+    /** A outra ponta confirmou, cifrada, que confia nesta. */
     private boolean peerFinished;
-    private boolean replacing;
+
     private int forgeries;
     private int forgeryRestarts;
 
@@ -403,7 +394,7 @@ public final class Endpoint {
     /** Pareamento em andamento, ou nulo. */
     public synchronized PairingRequest pairingRequest() {
         return state == State.PAIRING
-                ? new PairingRequest(keys.code, replacing, trustedHere)
+                ? new PairingRequest(keys.code, handshake.replacing(), handshake.trusted())
                 : null;
     }
 
@@ -415,14 +406,14 @@ public final class Endpoint {
         List<Runnable> events = new ArrayList<>();
         byte[] identity;
         synchronized (this) {
-            if (state != State.PAIRING || trustedHere || !keys.code.equals(code)) {
+            if (state != State.PAIRING || handshake.trusted() || !keys.code.equals(code)) {
                 return;
             }
             if (!accept) {
                 state = State.REJECTED;
                 events.add(() -> listener.stateChanged(State.REJECTED, 0));
             }
-            identity = peerIdentity.clone();
+            identity = handshake.peerIdentity();
         }
         if (accept) {
             try {
@@ -436,10 +427,10 @@ public final class Endpoint {
             }
             synchronized (this) {
                 if (state == State.PAIRING
-                        && !trustedHere
+                        && !handshake.trusted()
                         && keys.code.equals(code)
-                        && Arrays.equals(peerIdentity, identity)) {
-                    trustedHere = true;
+                        && Arrays.equals(handshake.peerIdentity(), identity)) {
+                    handshake.trust();
                     main.outgoing.add(envelope(SessionKeys.MAIN, new byte[] {FINISH}));
                     connectIfReady(events);
                 }
@@ -854,10 +845,10 @@ public final class Endpoint {
     private void link() {
         linked = true;
         reset();
-        ephemeral = Pairing.generate();
-        ephemeralKey = Pairing.raw(ephemeral.getPublic());
-        if (role == ROLE_REMOTE) {
-            main.outgoing.add(prefix(COMMIT, sha256(pairing.publicKey(), ephemeralKey)));
+        handshake = new Handshake(role, pairing, session, peerSession);
+        byte[] first = handshake.start();
+        if (first != null) {
+            main.outgoing.add(first);
         }
     }
 
@@ -875,88 +866,26 @@ public final class Endpoint {
         main.reset();
         bulk.reset();
         position = null;
-        ephemeral = null;
-        ephemeralKey = null;
-        commitment = null;
-        peerIdentity = null;
+        handshake = null;
         keys = null;
-        trustedHere = false;
         peerFinished = false;
-        replacing = false;
         forgeries = 0;
     }
 
-    /**
-     * O computador local recebe o compromisso e mostra suas chaves; o remoto as recebe e mostra as
-     * suas; o local confere o compromisso. Fora dessa ordem, nada é aceito.
-     */
+    /** Mensagem da troca de chaves (Anexo B.3). Ao fim, envia a confirmação ou pede o código. */
     private boolean keyExchange(byte[] m, List<Runnable> events) {
-        boolean keysMessage = m.length == 1 + 2 * Pairing.KEY && m[0] == KEYS;
-        if (role == ROLE_LOCAL) {
-            if (m.length == 1 + 32 && m[0] == COMMIT && commitment == null) {
-                commitment = Arrays.copyOfRange(m, 1, m.length);
-                main.outgoing.add(keysMessage());
-                return true;
-            }
-            if (!keysMessage || commitment == null) {
-                return false;
-            }
-            byte[] identity = Arrays.copyOfRange(m, 1, 1 + Pairing.KEY);
-            byte[] temporary = Arrays.copyOfRange(m, 1 + Pairing.KEY, m.length);
-            if (!MessageDigest.isEqual(commitment, sha256(identity, temporary))) {
-                return false;
-            }
-            return derive(identity, temporary, events);
-        }
-        if (!keysMessage || peerIdentity != null) {
+        List<byte[]> replies = new ArrayList<>();
+        if (!handshake.receive(m, replies)) {
             return false;
         }
-        main.outgoing.add(keysMessage());
-        return derive(
-                Arrays.copyOfRange(m, 1, 1 + Pairing.KEY),
-                Arrays.copyOfRange(m, 1 + Pairing.KEY, m.length),
-                events);
-    }
-
-    private byte[] keysMessage() {
-        byte[] out = new byte[1 + 2 * Pairing.KEY];
-        out[0] = KEYS;
-        System.arraycopy(pairing.publicKey(), 0, out, 1, Pairing.KEY);
-        System.arraycopy(ephemeralKey, 0, out, 1 + Pairing.KEY, Pairing.KEY);
-        return out;
-    }
-
-    /**
-     * Chaves da sessão a partir dos acordos entre as temporárias e entre cada temporária e a
-     * identidade do outro lado: só quem tem a identidade apresentada chega às mesmas chaves.
-     */
-    private boolean derive(byte[] identity, byte[] temporary, List<Runnable> events) {
-        boolean local = role == ROLE_LOCAL;
-        byte[] own = pairing.publicKey();
-        byte[][] dh;
-        try {
-            byte[] shared = Pairing.agree(ephemeral.getPrivate(), temporary);
-            byte[] withPeerIdentity = Pairing.agree(ephemeral.getPrivate(), identity);
-            byte[] withOwnIdentity = pairing.agree(temporary);
-            dh =
-                    local
-                            ? new byte[][] {shared, withOwnIdentity, withPeerIdentity}
-                            : new byte[][] {shared, withPeerIdentity, withOwnIdentity};
-        } catch (GeneralSecurityException e) {
-            return false;
+        main.outgoing.addAll(replies);
+        keys = handshake.keys();
+        if (keys == null) {
+            return true;
         }
-        ByteBuffer transcript = ByteBuffer.allocate(8 + 4 * Pairing.KEY);
-        transcript.putInt(local ? session : peerSession).putInt(local ? peerSession : session);
-        transcript.put(local ? own : identity).put(local ? ephemeralKey : temporary);
-        transcript.put(local ? identity : own).put(local ? temporary : ephemeralKey);
-        keys = SessionKeys.derive(role, transcript.array(), dh);
-        ephemeral = null;
-        peerIdentity = identity;
-        trustedHere = pairing.trusts(identity);
-        if (trustedHere) {
+        if (handshake.trusted()) {
             main.outgoing.add(envelope(SessionKeys.MAIN, new byte[] {FINISH}));
         } else {
-            replacing = pairing.paired();
             state = State.PAIRING;
             events.add(() -> listener.stateChanged(State.PAIRING, 0));
         }
@@ -964,22 +893,10 @@ public final class Endpoint {
     }
 
     private void connectIfReady(List<Runnable> events) {
-        if (trustedHere && peerFinished && state != State.CONNECTED) {
+        if (handshake.trusted() && peerFinished && state != State.CONNECTED) {
             state = State.CONNECTED;
             int both = features & peerFeatures;
             events.add(() -> listener.stateChanged(State.CONNECTED, both));
-        }
-    }
-
-    private static byte[] sha256(byte[]... parts) {
-        try {
-            MessageDigest d = MessageDigest.getInstance("SHA-256");
-            for (byte[] p : parts) {
-                d.update(p);
-            }
-            return d.digest();
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
         }
     }
 
