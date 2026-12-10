@@ -61,6 +61,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 | `conexao` | Conectar, buscar, reconectar e mudar a velocidade |
 | `vigia` | A cada 100 ms, verifica a captura e aciona `Controller.tick` na thread de captura |
 | `canal`, `canal-leitura` | Somente no papel de computador remoto: envio e leitura do canal pelo HID do adaptador |
+| `registro` | Nos dois papéis: grava o registro em arquivo, se ativado. Ninguém espera por ela |
 | `area-transferencia` | Nos dois papéis: lê e grava a área de transferência. As threads do canal só entregam o que chega e nunca esperam por ela |
 | EDT | Interface |
 

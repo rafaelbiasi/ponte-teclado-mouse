@@ -40,6 +40,9 @@ public final class Application {
     private final Path directory;
     private final ActiveLinkFile marker;
 
+    /** Cópia do registro em arquivo, se ativada (RF-147). */
+    private final LogFile logFile;
+
     /** Identidade deste computador no canal e a do computador remoto pareado (RF-142). */
     private final Pairing pairing;
 
@@ -52,6 +55,10 @@ public final class Application {
     public Application(Path directory) {
         this.directory = directory;
         settings = new Settings(directory.resolve("configuracoes.properties"));
+        // Antes de tudo, para que os avisos da inicialização também cheguem ao arquivo.
+        logFile = new LogFile(directory, log);
+        logFile.apply(settings);
+        log.info("Versão " + Version.FULL + ".");
         marker = new ActiveLinkFile(directory);
         input = new WindowsInput(new SystemEvents());
         controller = new Controller(input, settings, log);
@@ -118,7 +125,6 @@ public final class Application {
 
     public void start() throws Exception {
         log.limit(settings.get(Settings.LOG_SIZE));
-        log.info("Versão " + Version.FULL + ".");
         settings.warnings().forEach(log::warn);
         boolean unclean = marker.exists();
         if (unclean) {
@@ -155,6 +161,7 @@ public final class Application {
     private void settingsChanged() {
         input.post(controller::settingsChanged);
         log.limit(settings.get(Settings.LOG_SIZE));
+        logFile.apply(settings);
         boolean wanted = settings.get(Settings.START_WITH_WINDOWS);
         if (wanted != startWithWindows) {
             startWithWindows = wanted;
@@ -210,6 +217,7 @@ public final class Application {
         connection.shutdown();
         input.stop();
         SingleInstance.release();
+        logFile.close();
     }
 
     private final class SystemEvents implements WindowsInput.Events {

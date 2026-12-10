@@ -1,11 +1,13 @@
 package br.com.rafaelbiasi.kvm.remote;
 
 import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.LogFile;
 import br.com.rafaelbiasi.kvm.Version;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.io.IOException;
+import java.nio.file.Path;
 
 /**
  * A aplicação no papel de computador remoto (EV-01 e EV-02). Não captura teclado e mouse, não usa
@@ -21,11 +23,16 @@ public final class RemoteApplication {
 
     private final Runnable restart;
 
+    /** Cópia do registro em arquivo, se ativada (RF-147). */
+    private final LogFile logFile;
+
     /**
-     * {@code vault}: onde fica a identidade deste computador no canal (RF-143). {@code restart}
-     * reabre a aplicação, que passa a usar o papel memorizado.
+     * {@code directory}: pasta das configurações, onde fica o registro em arquivo. {@code vault}:
+     * onde fica a identidade deste computador no canal (RF-143). {@code restart} reabre a
+     * aplicação, que passa a usar o papel memorizado.
      */
     public RemoteApplication(
+            Path directory,
             Settings settings,
             RemoteAgent.Port port,
             RemoteAgent.Desktop desktop,
@@ -34,6 +41,10 @@ public final class RemoteApplication {
             Runnable restart) {
         this.settings = settings;
         this.restart = restart;
+        // Antes de tudo, para que os avisos da inicialização também cheguem ao arquivo.
+        logFile = new LogFile(directory, log);
+        logFile.apply(settings);
+        log.info("Versão " + Version.FULL + ".");
         clipboard = new ClipboardSync(settings, log, systemClipboard);
         agent =
                 new RemoteAgent(
@@ -47,12 +58,16 @@ public final class RemoteApplication {
 
     public void start() {
         log.limit(settings.get(Settings.LOG_SIZE));
-        log.info("Versão " + Version.FULL + ".");
         settings.warnings().forEach(log::warn);
         log.info("Papel: computador remoto. Teclado e mouse deste computador não são capturados.");
         clipboard.start();
         agent.start();
-        Runtime.getRuntime().addShutdownHook(new Thread(agent::stop, "encerramento"));
+        Runtime.getRuntime().addShutdownHook(new Thread(this::stop, "encerramento"));
+    }
+
+    private void stop() {
+        agent.stop();
+        logFile.close();
     }
 
     /** Passa ao papel de computador local e reabre a aplicação. */

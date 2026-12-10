@@ -32,6 +32,19 @@ class EventLogTest {
     }
 
     @Test
+    void copyReceivesTheSameLineWithTheDate() { // RF-147
+        EventLog log = new EventLog();
+        List<String> copied = new ArrayList<>();
+        log.copyTo(copied::add);
+        log.warn("lento");
+        assertEquals(1, copied.size());
+        assertTrue(
+                copied.getFirst()
+                        .matches("\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d  Aviso: lento\n"));
+        assertTrue(copied.getFirst().endsWith(log.text()), "a mesma linha da janela");
+    }
+
+    @Test
     void oldestLinesLeaveWhenTheLimitIsReached() { // RF-90
         EventLog log = new EventLog();
         log.info("aaaa");

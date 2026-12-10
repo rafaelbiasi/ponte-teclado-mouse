@@ -96,6 +96,7 @@ public final class Main {
             if (settings.get(Settings.ROLE) == Settings.Role.REMOTE) {
                 RemoteApplication app =
                         new RemoteApplication(
+                                directory,
                                 settings,
                                 new WindowsHidPort(),
                                 new WindowsRemoteDesktop(),

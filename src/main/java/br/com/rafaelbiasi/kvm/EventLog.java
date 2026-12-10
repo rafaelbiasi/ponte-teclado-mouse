@@ -1,9 +1,10 @@
 package br.com.rafaelbiasi.kvm;
 
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /** Registro de eventos com tamanho limitado (RF-90). Nunca recebe o conteúdo digitado (RF-91). */
 public final class EventLog {
@@ -14,9 +15,11 @@ public final class EventLog {
     }
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd ");
 
     private final ArrayDeque<String> lines = new ArrayDeque<>();
     private volatile BiConsumer<Level, String> listener = (l, m) -> {};
+    private volatile Consumer<String> copy = line -> {};
     private volatile String last = "";
     private int size;
     private int limit = 24_000;
@@ -37,7 +40,8 @@ public final class EventLog {
     private void add(Level level, String message) {
         String prefix =
                 level == Level.FAILURE ? "FALHA: " : level == Level.WARNING ? "Aviso: " : "";
-        String line = LocalTime.now().format(TIME) + "  " + prefix + message + "\n";
+        LocalDateTime now = LocalDateTime.now();
+        String line = now.format(TIME) + "  " + prefix + message + "\n";
         synchronized (this) {
             lines.add(line);
             size += line.length();
@@ -45,6 +49,7 @@ public final class EventLog {
             version++;
         }
         last = prefix + message;
+        copy.accept(now.format(DATE) + line);
         listener.accept(level, message);
     }
 
@@ -70,6 +75,14 @@ public final class EventLog {
 
     public String last() {
         return last;
+    }
+
+    /**
+     * Recebe cada linha, com a data na frente, para o registro em arquivo (RF-147). Como o ouvinte,
+     * não pode bloquear.
+     */
+    public void copyTo(Consumer<String> c) {
+        copy = c;
     }
 
     /** O ouvinte não pode bloquear: é chamado pelas threads de captura e de comunicação. */

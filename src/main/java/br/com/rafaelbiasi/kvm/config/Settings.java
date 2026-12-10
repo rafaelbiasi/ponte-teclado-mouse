@@ -419,6 +419,26 @@ public final class Settings {
                     24_000,
                     1_000,
                     1_000_000);
+    public static final Setting<Boolean> LOG_FILE =
+            Setting.toggle("app.registro.arquivo", APP, "Gravar o registro em arquivo", false);
+    public static final Setting<Integer> LOG_FILE_SIZE =
+            Setting.integer(
+                    "app.registro.arquivo.tamanho",
+                    APP,
+                    "Tamanho de cada arquivo do registro",
+                    "KB",
+                    1_024,
+                    16,
+                    102_400);
+    public static final Setting<Integer> LOG_FILE_KEEP =
+            Setting.integer(
+                    "app.registro.arquivo.anteriores",
+                    APP,
+                    "Arquivos anteriores do registro mantidos",
+                    "",
+                    3,
+                    0,
+                    10);
 
     public static final Setting<Role> ROLE =
             Setting.choice(
@@ -608,6 +628,9 @@ public final class Settings {
                     NOTIFICATIONS,
                     REFRESH_RATE,
                     LOG_SIZE,
+                    LOG_FILE,
+                    LOG_FILE_SIZE,
+                    LOG_FILE_KEEP,
                     ROLE,
                     CHANNEL_ENABLED,
                     CHANNEL_SPEED,

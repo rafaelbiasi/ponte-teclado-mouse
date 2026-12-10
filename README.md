@@ -202,8 +202,8 @@ Num, Caps e Scroll Lock e os quatro atalhos.
 
 ![Aba Mouse, teclado e atalhos das configurações](docs/imagens/configuracoes-mouse-teclado-atalhos.png)
 
-**Aplicação:** iniciar com o Windows, comportamento ao minimizar e ao fechar, notificações, tamanho do registro e o
-papel deste computador.
+**Aplicação:** iniciar com o Windows, comportamento ao minimizar e ao fechar, notificações, tamanho do registro,
+gravação do registro em arquivo e o papel deste computador.
 
 ![Aba Aplicação das configurações](docs/imagens/configuracoes-aplicacao.png)
 
@@ -240,7 +240,9 @@ Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela 
 
 ## Privacidade e segurança
 
-- **O que é digitado não é armazenado**, e a aplicação não usa a rede. O registro de eventos fica só na memória.
+- **O que é digitado não é armazenado**, e a aplicação não usa a rede. O registro de eventos fica na memória e, se
+  ativado em **Configurações → Aplicação**, também em `registro.txt`, na pasta de configurações, com o mesmo
+  conteúdo.
 - **Copiar e colar** só funciona se permitido nos dois computadores. O texto vai pelo cabo do adaptador, e o registro
   mostra só o tamanho, nunca o conteúdo.
 - **O canal entre os computadores é cifrado e autenticado** (ChaCha20-Poly1305), com chaves novas a cada conexão, e

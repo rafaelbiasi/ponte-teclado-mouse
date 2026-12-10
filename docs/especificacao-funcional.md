@@ -480,6 +480,9 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Notificações do Windows | Somente falhas | Nenhuma, somente falhas, todas |
 | Atualizações da janela por segundo | 10 | 1 a 60 |
 | Tamanho do registro | 24.000 caracteres | 1.000 a 1.000.000 |
+| Gravar o registro em arquivo | Desligado | Ligado, desligado (RF-147) |
+| Tamanho de cada arquivo do registro | 1.024 KB | 16 a 102.400 KB |
+| Arquivos anteriores do registro mantidos | 3 | 0 a 10 |
 | Papel deste computador (vale ao reabrir) | Computador local | Computador local, computador remoto |
 
 ### 5.5 Avançadas
@@ -549,6 +552,7 @@ A janela **Configurações** reúne os itens da seção 5 e o editor visual do R
 - **RF-89.** O menu do ícone permite abrir a janela, conectar ou desconectar, armar ou desarmar os portais, liberar o controle, enviar Ctrl+Alt+Del e encerrar.
 - **RF-90.** O registro tem tamanho limitado ⚙ e descarta as entradas mais antigas.
 - **RF-91.** O registro inclui conexões, buscas, trocas de controle, emergências, falhas, testes, mudanças de monitores e eventos de sessão. Ele **não** inclui o conteúdo digitado.
+- **RF-147.** Opcionalmente ⚙, o registro também é gravado em `registro.txt`, na pasta de configurações, com data e hora em cada linha e uma linha em branco entre as execuções. Ao passar do tamanho ⚙, o arquivo passa a `registro.1.txt`, os anteriores avançam (`registro.2.txt`, ...) e os além do número mantido ⚙ são apagados. A gravação acontece em segundo plano e nunca faz a captura esperar (RQ-02): se o disco não acompanhar, as linhas em excesso são descartadas, e o arquivo informa quantas. Se a gravação falhar, um aviso aparece uma vez, e ela fica suspensa até as configurações serem salvas de novo ou a aplicação ser reaberta. Como o registro na memória, o arquivo nunca contém o conteúdo digitado nem o copiado (RF-91, RF-138). No papel de computador remoto, as configurações do arquivo valem ao abrir a aplicação.
 - **RF-146.** A versão da aplicação aparece no título da janela principal e da janela do computador remoto. O registro começa por ela, acompanhada do commit de origem, quando conhecido, e da indicação de alterações ainda não commitadas no momento do build; a mensagem de versão incompatível do canal também a informa. `--versao` mostra a mesma informação no console e encerra, sem abrir a aplicação.
 
 ## 7. Diagnóstico
@@ -656,6 +660,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-64 | Computadores pareados | O arquivo da identidade fica ilegível e a aplicação é reaberta | O arquivo é mantido como `canal.chave.invalida`, o aviso informa esse nome, e o pareamento é pedido de novo |
 | CA-65 | `kvm.jar` gerado por `mvn package` em um repositório Git | A aplicação é aberta, ou executada com `--versao` | O título mostra a versão; o registro e o console mostram a versão e o commit |
 | CA-66 | Canal conectado | Blocos com marca de autenticidade inválida chegam sem parar | O canal recomeça com chaves novas duas vezes e, na terceira, fica desativado, com um aviso; teclado e mouse continuam funcionando |
+| CA-67 | Gravar o registro em arquivo ligado, com 16 KB por arquivo e 2 anteriores | A aplicação é usada até gerar muitos eventos e depois encerrada à força | `registro.txt`, `registro.1.txt` e `registro.2.txt` existem, nenhum passa de 16 KB, e o arquivo atual tem os eventos até pouco antes do encerramento |
 
 ## 10. Riscos a validar primeiro
 
