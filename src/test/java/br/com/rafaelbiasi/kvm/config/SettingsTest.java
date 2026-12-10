@@ -1,0 +1,94 @@
+package br.com.rafaelbiasi.kvm.config;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import br.com.rafaelbiasi.kvm.core.Hotkey;
+import br.com.rafaelbiasi.kvm.core.ScreenLayout;
+import br.com.rafaelbiasi.kvm.core.Side;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class SettingsTest {
+    @TempDir Path dir;
+
+    @Test
+    void everyDefaultSurvivesTheRoundTrip() {
+        for (Setting<?> s : Settings.ALL) {
+            assertEquals(s.defaultValue, s.parse(s.formatObject(s.defaultValue)), s.key);
+        }
+    }
+
+    @Test
+    void firstConnectionUses115200() throws IOException { // RF-01, RF-02
+        assertEquals(115200, new Settings(dir.resolve("config.properties")).get(Settings.BAUD));
+    }
+
+    @Test
+    void valuesAreKeptBetweenRuns() throws IOException { // CA-30
+        Path file = dir.resolve("config.properties");
+        ScreenLayout layout = ScreenLayout.parse("0,0,2560,1440,1.25,principal;0,1440,1920,1080,1");
+        new Settings(file)
+                .update(
+                        Map.of(
+                                Settings.SIDE,
+                                Side.UP,
+                                Settings.SENSITIVITY,
+                                1.5,
+                                Settings.SCREENS,
+                                layout,
+                                Settings.HOTKEY_CAD,
+                                Hotkey.NONE,
+                                Settings.EXCLUDED_PORTS,
+                                List.of("COM10", "COM11")));
+        Settings again = new Settings(file);
+        assertTrue(again.warnings().isEmpty());
+        assertEquals(Side.UP, again.get(Settings.SIDE));
+        assertEquals(1.5, again.get(Settings.SENSITIVITY));
+        assertEquals(layout, again.get(Settings.SCREENS));
+        assertTrue(again.get(Settings.HOTKEY_CAD).none());
+        assertEquals(List.of("COM10", "COM11"), again.get(Settings.EXCLUDED_PORTS));
+    }
+
+    @Test
+    void knownAdapterIsKeptButNotShown() throws IOException { // RF-109
+        Path file = dir.resolve("config.properties");
+        assertFalse(new Settings(file).get(Settings.ADAPTER_SEEN));
+        new Settings(file).set(Settings.ADAPTER_SEEN, true);
+        assertTrue(new Settings(file).get(Settings.ADAPTER_SEEN));
+        assertFalse(Settings.ALL.contains(Settings.ADAPTER_SEEN));
+    }
+
+    @Test
+    void invalidFileFallsBackToDefaults() throws IOException { // RF-83
+        Path file = dir.resolve("config.properties");
+        Files.writeString(file, "endereco=999\nremoto.lado=RIGHT\n");
+        Settings s = new Settings(file);
+        assertEquals(0, s.get(Settings.ADDRESS));
+        assertEquals(Side.RIGHT, s.get(Settings.SIDE));
+        assertEquals(1, s.warnings().size());
+        Files.write(file, new byte[] {(byte) 0xFF, (byte) 0xFE, 0, 1});
+        assertEquals(1, new Settings(file).warnings().size());
+    }
+
+    @Test
+    void refusesInvalidValues() { // RF-65, RF-85
+        assertThrows(IllegalArgumentException.class, () -> Settings.ADDRESS.parse("255"));
+        assertThrows(
+                IllegalArgumentException.class, () -> Settings.HOTKEY_EMERGENCY.parse("Nenhum"));
+        assertThrows(IllegalArgumentException.class, () -> Settings.HOTKEY_TOGGLE.parse("F11"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Settings.HOTKEY_TOGGLE.parse("Ctrl+Alt+Delete"));
+        assertNotNull(Settings.conflict(Map.of(Settings.RETURN_INSET, 32), List.of()));
+        assertNotNull(
+                Settings.conflict(
+                        Map.of(Settings.HOTKEY_TOGGLE, Settings.HOTKEY_CAD.defaultValue),
+                        List.of()));
+        assertNull(Settings.conflict(Map.of(), List.of()));
+    }
+}

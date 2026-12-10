@@ -1,0 +1,75 @@
+#!/bin/sh
+# Antes de cada commit, confere exatamente o que vai ser commitado: a formatação dos arquivos Java incluídos
+# (google-java-format, estilo AOSP), a compilação e os testes. Se encontrar algo, o commit não é feito: a formatação
+# é corrigida nos arquivos, para revisar e incluir de novo, e o resto é informado.
+# Ativação, uma vez por cópia do repositório: git config core.hooksPath .githooks
+# Para commitar mesmo assim: git commit --no-verify (no IntelliJ IDEA, desmarque "Run Git hooks").
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+# Maven: o indicado em MAVEN_CMD, o do PATH ou o que acompanha o IntelliJ IDEA.
+mvn_cmd=${MAVEN_CMD:-}
+if [ -z "$mvn_cmd" ] && command -v mvn >/dev/null 2>&1; then
+    mvn_cmd=mvn
+fi
+if [ -z "$mvn_cmd" ]; then
+    for candidate in "$LOCALAPPDATA"/Programs/IntelliJ*/plugins/maven-plugin/lib/maven3/bin/mvn.cmd \
+                     "$PROGRAMFILES"/JetBrains/IntelliJ*/plugins/maven-plugin/lib/maven3/bin/mvn.cmd; do
+        if [ -f "$candidate" ]; then
+            mvn_cmd=$candidate
+            break
+        fi
+    done
+fi
+if [ -z "$mvn_cmd" ]; then
+    # Sem Maven não há como conferir; o commit segue e a conferência fica para o build.
+    echo "pre-commit: Maven não encontrado; o commit segue sem conferência. Coloque o mvn no PATH ou indique-o em MAVEN_CMD." >&2
+    exit 0
+fi
+
+# Cópia do que está incluído no commit, sem as alterações de fora dele. Fica dentro de target, para não mexer na
+# saída usada pela IDE ou por uma execução aberta.
+snapshot=target/pre-commit
+rm -rf "$snapshot"
+mkdir -p "$snapshot"
+git checkout-index -a -f --prefix="$snapshot/"
+root=$(pwd)
+log="$root/$snapshot.log"
+
+problems=""
+staged=$(git diff --cached --name-only --diff-filter=ACMR -- '*.java')
+if [ -n "$staged" ]; then
+    echo "pre-commit: conferindo a formatação..."
+    files=$(echo "$staged" | sed -e 's/\./\\./g' -e 's#/#[\\\\/]#g' -e 's/^/.*/' -e 's/$/$/' | paste -sd, -)
+    if ! (cd "$snapshot" && "$mvn_cmd" -q spotless:check "-DspotlessFiles=$files") >"$log" 2>&1; then
+        # Corrige nos arquivos de trabalho e deixa a inclusão para quem commita, depois de revisar.
+        hashes="$root/$snapshot.hashes"
+        for f in $staged; do echo "$(git hash-object -- "$f") $f"; done >"$hashes"
+        if "$mvn_cmd" -q "-Dkvm.build.directory=$snapshot/target" spotless:apply "-DspotlessFiles=$files" >"$log" 2>&1; then
+            changed=$(for f in $staged; do
+                grep -qxF "$(git hash-object -- "$f") $f" "$hashes" || echo "  $f"
+            done)
+            problems="$problems
+- formatação: corrigida nos arquivos abaixo; revise (git diff), inclua (git add) e commite de novo.
+${changed:-  (os arquivos do commit)}"
+        else
+            problems="$problems
+- formatação: não foi possível formatar, provavelmente por erro de sintaxe. Detalhes em $snapshot.log."
+        fi
+    fi
+fi
+
+echo "pre-commit: compilando e testando..."
+if ! (cd "$snapshot" && "$mvn_cmd" -q test); then
+    problems="$problems
+- compilação ou testes: falharam (detalhes acima)."
+fi
+
+if [ -n "$problems" ]; then
+    echo "" >&2
+    echo "pre-commit: o commit não foi feito.$problems" >&2
+    echo "" >&2
+    echo "Para commitar mesmo assim: git commit --no-verify (no IntelliJ IDEA, desmarque \"Run Git hooks\")." >&2
+    exit 1
+fi
+echo "pre-commit: tudo certo."

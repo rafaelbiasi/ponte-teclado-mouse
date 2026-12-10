@@ -1,0 +1,359 @@
+package br.com.rafaelbiasi.kvm.remote;
+
+import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.channel.Endpoint;
+import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.core.Point;
+import java.io.IOException;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Papel de computador remoto (EV-01 e EV-02): informa telas, configurações e a posição do ponteiro
+ * e atende aos pedidos de posicionamento. Não captura teclado e mouse nem usa portas seriais. Não
+ * depende do Windows: o acesso ao adaptador e ao sistema vem de fora.
+ */
+public final class RemoteAgent {
+    /** Acesso ao canal pelo HID personalizado do adaptador. */
+    public interface Port {
+        /** Lança {@link IOException}, com a explicação, se o adaptador não for encontrado. */
+        void open() throws IOException;
+
+        /** Espera o próximo bloco; lança {@link IOException} se o adaptador for removido. */
+        byte[] read() throws IOException;
+
+        void write(byte[] data) throws IOException;
+
+        void close();
+
+        /** Identificação do dispositivo aberto. */
+        String description();
+    }
+
+    /** O que o programa precisa do sistema do computador remoto. */
+    public interface Desktop {
+        /** Telas atuais; vazio se não for possível obtê-las. */
+        List<Message.ScreenInfo> screens();
+
+        Message.Status status();
+
+        /** Posição do ponteiro; nulo se indisponível, como na tela de bloqueio. */
+        Point cursor();
+
+        void moveCursor(Point p);
+    }
+
+    public enum State {
+        NO_ADAPTER("Adaptador não encontrado"),
+        WAITING("Aguardando o computador local"),
+        CONNECTED("Conectado ao computador local"),
+        INCOMPATIBLE("Versão incompatível com a do computador local");
+
+        public final String label;
+
+        State(String label) {
+            this.label = label;
+        }
+    }
+
+    private static final long MILLI = 1_000_000L;
+    private static final long REOPEN = 2_000 * MILLI;
+    private static final long REFRESH = 1_000 * MILLI;
+    private static final int BLOCK = 63;
+    private static final Message.Control IDLE = new Message.Control(false, false, 16);
+
+    private final Port port;
+    private final Desktop desktop;
+    private final EventLog log;
+    private final Endpoint endpoint;
+
+    private volatile State state = State.NO_ADAPTER;
+    private volatile Message.Control control = IDLE;
+    private volatile boolean stopped;
+    private volatile boolean open;
+    private volatile String openProblem = "";
+    private volatile List<Message.ScreenInfo> screens = List.of();
+    private volatile int placed;
+    private volatile boolean positionDue;
+    private Thread loop;
+
+    /** Muda a cada abertura, para que a leitura de uma abertura anterior não feche a atual. */
+    private volatile int generation;
+
+    private volatile boolean resend;
+    private long nextOpen;
+    private long nextRefresh;
+    private Message.Status sentStatus;
+    private List<Message.ScreenInfo> sentScreens;
+    private long nextSample;
+    private long lastPositionSent;
+    private Point lastPosition;
+    private boolean lastAvailable;
+
+    public RemoteAgent(Port port, Desktop desktop, EventLog log, long absenceNanos) {
+        this.port = port;
+        this.desktop = desktop;
+        this.log = log;
+        endpoint =
+                new Endpoint(
+                        Endpoint.ROLE_REMOTE,
+                        Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_POSITION,
+                        absenceNanos,
+                        new Endpoint.Listener() {
+                            @Override
+                            public void stateChanged(Endpoint.State s, int features) {
+                                peerChanged(s);
+                            }
+
+                            @Override
+                            public void received(Message m) {
+                                handle(m);
+                            }
+                        });
+    }
+
+    public RemoteAgent start() {
+        loop = Thread.ofPlatform().daemon().name("canal").start(this::run);
+        return this;
+    }
+
+    public void stop() {
+        stopped = true;
+        if (loop != null) {
+            loop.interrupt();
+        }
+        closePort();
+    }
+
+    public State state() {
+        return state;
+    }
+
+    /** Explicação de por que o adaptador não foi aberto. */
+    public String problem() {
+        return openProblem;
+    }
+
+    public boolean controlActive() {
+        return control.active();
+    }
+
+    public List<Message.ScreenInfo> screens() {
+        return screens;
+    }
+
+    public String device() {
+        return open ? port.description() : "";
+    }
+
+    // ---------------------------------------------------------------- execução
+
+    private void run() {
+        while (!stopped) {
+            long now = System.nanoTime();
+            try {
+                if (!open) {
+                    if (now >= nextOpen) {
+                        openPort(now);
+                    }
+                } else {
+                    step(now);
+                }
+            } catch (IOException e) {
+                if (!stopped) {
+                    log.warn("O adaptador deixou de responder: " + e.getMessage());
+                }
+                closePort();
+            } catch (RuntimeException e) {
+                log.failure("Erro inesperado no canal: " + e);
+            }
+            try {
+                Thread.sleep(open ? 2 : 100);
+            } catch (InterruptedException e) {
+                return;
+            }
+        }
+    }
+
+    /** Um passo: informações do sistema, posição e envio do que estiver pronto. */
+    void step(long now) throws IOException {
+        if (now >= nextRefresh || resend) {
+            nextRefresh = now + REFRESH;
+            refresh();
+        }
+        samplePosition(now);
+        Message.Control c = control;
+        // Os dados enviados também atrasam o mouse: durante o controle, blocos pequenos (EV-10 e
+        // EV-11).
+        int max = c.active() ? c.block() : BLOCK;
+        byte[] segment;
+        for (int i = 0; i < 8 && (segment = endpoint.next(now, max)) != null; i++) {
+            port.write(segment);
+        }
+    }
+
+    private void openPort(long now) {
+        nextOpen = now + REOPEN;
+        try {
+            port.open();
+        } catch (IOException e) {
+            if (!e.getMessage().equals(openProblem)) {
+                openProblem = e.getMessage();
+                log.warn(openProblem);
+            }
+            return;
+        }
+        openProblem = "";
+        int g = ++generation;
+        open = true;
+        state = State.WAITING;
+        log.info("Adaptador encontrado: " + port.description() + ".");
+        Thread.ofPlatform().daemon().name("canal-leitura").start(() -> read(g));
+    }
+
+    private void read(int g) {
+        while (open && !stopped && g == generation) {
+            try {
+                byte[] data = port.read();
+                if (data != null && g == generation) {
+                    endpoint.receive(data, System.nanoTime());
+                }
+            } catch (IOException e) {
+                synchronized (this) {
+                    if (g != generation) {
+                        return;
+                    }
+                    if (open && !stopped) {
+                        log.warn("O adaptador deixou de responder: " + e.getMessage());
+                    }
+                    closePort();
+                }
+            }
+        }
+    }
+
+    private synchronized void closePort() {
+        if (open) {
+            open = false;
+            port.close();
+            state = State.NO_ADAPTER;
+        }
+    }
+
+    // ---------------------------------------------------------------- protocolo
+
+    private void peerChanged(Endpoint.State s) {
+        State before = state;
+        switch (s) {
+            case CONNECTED -> {
+                state = State.CONNECTED;
+                control = IDLE;
+                resend = true;
+                log.info("Conectado ao computador local.");
+            }
+            case ABSENT -> {
+                control = IDLE;
+                if (open) {
+                    state = State.WAITING;
+                }
+                if (before == State.CONNECTED) {
+                    log.info("O computador local deixou de responder.");
+                }
+            }
+            case INCOMPATIBLE -> {
+                state = State.INCOMPATIBLE;
+                log.warn(
+                        "O computador local usa uma versão incompatível desta aplicação; atualize as duas.");
+            }
+        }
+    }
+
+    private void handle(Message m) {
+        switch (m) {
+            case Message.Control c -> {
+                control = c;
+                positionDue = true;
+            }
+            case Message.Place p -> place(p);
+            default -> {
+                // Mensagens do computador remoto não são esperadas daqui.
+            }
+        }
+    }
+
+    /** O pedido é um dado: o ponto é conferido com as telas existentes (EV-21). */
+    private void place(Message.Place p) {
+        List<Message.ScreenInfo> current = screens;
+        if (current.isEmpty()) {
+            return;
+        }
+        Point best = null;
+        double distance = Double.MAX_VALUE;
+        for (Message.ScreenInfo s : current) {
+            Point q =
+                    new Point(
+                            Math.clamp(p.x(), s.x(), s.x() + s.w() - 1),
+                            Math.clamp(p.y(), s.y(), s.y() + s.h() - 1));
+            double d = Math.hypot(q.x() - p.x(), q.y() - p.y());
+            if (d < distance) {
+                best = q;
+                distance = d;
+            }
+        }
+        desktop.moveCursor(best);
+        placed = p.id();
+        positionDue = true;
+    }
+
+    private void refresh() {
+        List<Message.ScreenInfo> found = desktop.screens();
+        if (!found.isEmpty()) {
+            screens = found;
+        }
+        Message.Status status = desktop.status();
+        if (state != State.CONNECTED) {
+            return;
+        }
+        if (resend) {
+            resend = false;
+            sentScreens = null;
+            sentStatus = null;
+        }
+        if (!screens.isEmpty()
+                && !screens.equals(sentScreens)
+                && endpoint.send(new Message.Screens(screens))) {
+            sentScreens = screens;
+        }
+        if (!status.equals(sentStatus) && endpoint.send(status)) {
+            sentStatus = status;
+        }
+    }
+
+    /**
+     * Durante o controle, a posição vai a cada mudança, no máximo a cada 8 ms, e ao menos a cada
+     * 100 ms, para que o silêncio indique um problema (EV-20). Fora dele, só as mudanças, a cada
+     * 100 ms.
+     */
+    private void samplePosition(long now) {
+        Message.Control c = control;
+        if (state != State.CONNECTED || !c.positions() || now < nextSample && !positionDue) {
+            return;
+        }
+        nextSample = now + (c.active() ? 4 : 50) * MILLI;
+        Point p = desktop.cursor();
+        boolean available = p != null;
+        boolean changed = !Objects.equals(p, lastPosition) || available != lastAvailable;
+        long since = now - lastPositionSent;
+        if (positionDue
+                || changed && since >= (c.active() ? 8 : 100) * MILLI
+                || c.active() && since >= 100 * MILLI) {
+            positionDue = false;
+            Point sent = available ? p : new Point(0, 0);
+            if (endpoint.latest(new Message.Position(sent.x(), sent.y(), placed, available))) {
+                lastPositionSent = now;
+                lastPosition = p;
+                lastAvailable = available;
+            }
+        }
+    }
+}

@@ -1,0 +1,236 @@
+package br.com.rafaelbiasi.kvm.ui;
+
+import br.com.rafaelbiasi.kvm.Main;
+import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
+import br.com.rafaelbiasi.kvm.remote.RemoteApplication;
+import java.awt.AWTException;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Frame;
+import java.awt.Graphics2D;
+import java.awt.MenuItem;
+import java.awt.PopupMenu;
+import java.awt.RenderingHints;
+import java.awt.SystemTray;
+import java.awt.TrayIcon;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.awt.geom.Ellipse2D;
+import java.awt.image.BufferedImage;
+import java.util.stream.Collectors;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.Timer;
+import javax.swing.WindowConstants;
+
+/**
+ * Janela e ícone da bandeja no papel de computador remoto: mostra se há conexão com o computador
+ * local (EV-02).
+ */
+public final class RemoteWindow {
+    private final RemoteApplication app;
+    private final JFrame frame = new JFrame(Main.TITLE + " (computador remoto)");
+    private final JLabel state = new JLabel();
+    private final JLabel device = new JLabel();
+    private final JLabel control = new JLabel();
+    private final JTextArea screens = new JTextArea(4, 50);
+    private final JTextArea log = new JTextArea(10, 60);
+    private TrayIcon icon;
+    private RemoteAgent.State shown;
+    private long shownLog = -1;
+
+    public RemoteWindow(RemoteApplication app, boolean minimized) {
+        this.app = app;
+        build();
+        installTray();
+        new Timer(250, e -> refresh()).start();
+        refresh();
+        frame.pack();
+        frame.setLocationRelativeTo(null);
+        if (!minimized || icon == null) {
+            frame.setVisible(true);
+        }
+    }
+
+    private void build() {
+        state.setFont(state.getFont().deriveFont(Font.BOLD, state.getFont().getSize() * 1.4f));
+        Font mono = new Font(Font.MONOSPACED, Font.PLAIN, log.getFont().getSize());
+        screens.setEditable(false);
+        screens.setFont(mono);
+        log.setEditable(false);
+        log.setLineWrap(true);
+        log.setWrapStyleWord(true);
+        log.setFont(mono);
+
+        JPanel situation = new JPanel();
+        situation.setLayout(new BoxLayout(situation, BoxLayout.Y_AXIS));
+        situation.add(state);
+        situation.add(device);
+        situation.add(control);
+        situation.add(
+                new JLabel(
+                        "Este computador não envia teclado e mouse; ele os recebe pelo adaptador."));
+
+        JButton local = new JButton("Usar como computador local");
+        local.addActionListener(e -> {
+            if (JOptionPane.showConfirmDialog(
+                            frame,
+                            "Reabrir a aplicação no papel de computador local?\n"
+                                    + "Nesse papel, ela captura teclado e mouse e usa a porta serial do adaptador.",
+                            Main.TITLE,
+                            JOptionPane.YES_NO_OPTION)
+                    == JOptionPane.YES_OPTION) {
+                app.becomeLocal();
+            }
+        });
+        JButton exit = new JButton("Encerrar");
+        exit.addActionListener(e -> app.exit());
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+        actions.add(local);
+        actions.add(exit);
+
+        JPanel top = new JPanel();
+        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
+        top.add(section("Situação", situation));
+        top.add(section("Telas informadas ao computador local", new JScrollPane(screens)));
+        top.add(section("Ações", actions));
+        JPanel content = new JPanel(new BorderLayout());
+        content.setBorder(BorderFactory.createEmptyBorder(6, 8, 8, 8));
+        content.add(top, BorderLayout.NORTH);
+        content.add(section("Registro", new JScrollPane(log)), BorderLayout.CENTER);
+        frame.setContentPane(content);
+        frame.setMinimumSize(new Dimension(560, 420));
+        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        frame.addWindowListener(
+                new WindowAdapter() {
+                    @Override
+                    public void windowClosing(WindowEvent e) {
+                        frame.setVisible(false);
+                        if (icon == null) {
+                            app.exit();
+                        }
+                    }
+                });
+    }
+
+    private static JPanel section(String title, java.awt.Component content) {
+        JPanel p = new JPanel(new BorderLayout());
+        p.setBorder(BorderFactory.createTitledBorder(title));
+        p.add(content);
+        return p;
+    }
+
+    /** O programa fica na bandeja; fechar a janela não o encerra. */
+    private void installTray() {
+        if (!SystemTray.isSupported()) {
+            return;
+        }
+        MenuItem open = new MenuItem("Abrir");
+        open.addActionListener(e -> open());
+        MenuItem exit = new MenuItem("Encerrar");
+        exit.addActionListener(e -> app.exit());
+        PopupMenu menu = new PopupMenu();
+        menu.add(open);
+        menu.addSeparator();
+        menu.add(exit);
+        icon = new TrayIcon(dot(StateIcon.GRAY), frame.getTitle(), menu);
+        icon.setImageAutoSize(true);
+        icon.addActionListener(e -> open());
+        try {
+            SystemTray.getSystemTray().add(icon);
+        } catch (AWTException e) {
+            icon = null;
+        }
+    }
+
+    private void open() {
+        frame.setExtendedState(frame.getExtendedState() & ~Frame.ICONIFIED);
+        frame.setVisible(true);
+        frame.toFront();
+    }
+
+    private static Color color(RemoteAgent.State s) {
+        return switch (s) {
+            case NO_ADAPTER -> StateIcon.GRAY;
+            case WAITING -> new Color(0xB45309);
+            case CONNECTED -> StateIcon.GREEN;
+            case INCOMPATIBLE -> StateIcon.RED;
+        };
+    }
+
+    private static BufferedImage dot(Color c) {
+        BufferedImage image = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(c);
+        g.fill(new Ellipse2D.Double(4, 4, 24, 24));
+        g.dispose();
+        return image;
+    }
+
+    private void refresh() {
+        RemoteAgent agent = app.agent;
+        RemoteAgent.State s = agent.state();
+        if (s != shown) {
+            shown = s;
+            state.setText(s.label);
+            state.setForeground(color(s));
+            if (icon != null) {
+                icon.setImage(dot(color(s)));
+                icon.setToolTip(frame.getTitle() + "\n" + s.label);
+            }
+        }
+        String problem = agent.problem();
+        device.setText(
+                s == RemoteAgent.State.NO_ADAPTER
+                        ? problem.isEmpty() ? "Procurando o adaptador…" : problem
+                        : "Adaptador: " + agent.device());
+        control.setText(
+                s == RemoteAgent.State.CONNECTED
+                        ? agent.controlActive()
+                                ? "Teclado e mouse do computador local em uso aqui."
+                                : "Controle no computador local."
+                        : " ");
+        String list =
+                agent.screens().stream()
+                        .map(RemoteWindow::describe)
+                        .collect(Collectors.joining("\n"));
+        if (!list.equals(screens.getText())) {
+            screens.setText(list);
+        }
+        long version = app.log.version();
+        if (version != shownLog) {
+            shownLog = version;
+            log.setText(app.log.text());
+            log.setCaretPosition(log.getDocument().getLength());
+        }
+    }
+
+    private static String describe(Message.ScreenInfo i) {
+        return i.name()
+                + (i.primary() ? " (principal)" : "")
+                + ": posição ("
+                + i.x()
+                + ", "
+                + i.y()
+                + "), "
+                + i.w()
+                + " × "
+                + i.h()
+                + ", escala "
+                + i.scale()
+                + "%"
+                + (i.monitor().isEmpty() ? "" : ", " + i.monitor());
+    }
+}

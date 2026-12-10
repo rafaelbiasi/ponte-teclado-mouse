@@ -1,0 +1,248 @@
+package br.com.rafaelbiasi.kvm.channel;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.BufferUnderflowException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Mensagens trocadas pelo canal. Tudo o que chega é dado, validado ao ser lido, e nada é executado
+ * (princípio 4 da evolução). Formato: tipo em 1 byte, seguido do conteúdo; inteiros com o byte mais
+ * significativo primeiro.
+ */
+public sealed interface Message {
+    int CONTROL = 1;
+    int PLACE = 2;
+    int SCREENS = 3;
+    int STATUS = 4;
+    int POSITION = 5;
+
+    /** Maior mensagem aceita, para que dados estranhos não ocupem a memória. */
+    int MAX_SIZE = 4096;
+
+    int type();
+
+    /**
+     * Do computador local: há controle do computador remoto em uso (EV-11), as posições são
+     * desejadas (EV-13) e o maior bloco a usar durante o controle (EV-10).
+     */
+    record Control(boolean active, boolean positions, int block) implements Message {
+        @Override
+        public int type() {
+            return CONTROL;
+        }
+    }
+
+    /**
+     * Do computador local: colocar o ponteiro em um ponto (EV-21). {@code id} volta nas posições
+     * seguintes.
+     */
+    record Place(int id, int x, int y) implements Message {
+        @Override
+        public int type() {
+            return PLACE;
+        }
+    }
+
+    /** Tela do computador remoto, em pixels reais. {@code scale} em porcentagem. */
+    record ScreenInfo(
+            int x, int y, int w, int h, int scale, boolean primary, String name, String monitor) {}
+
+    /** Do computador remoto: suas telas (EV-14). */
+    record Screens(List<ScreenInfo> screens) implements Message {
+        public Screens {
+            screens = List.copyOf(screens);
+        }
+
+        @Override
+        public int type() {
+            return SCREENS;
+        }
+    }
+
+    /**
+     * Do computador remoto: velocidade do ponteiro (1 a 20), aceleração, "Facilitar o movimento do
+     * cursor entre telas", sessão bloqueada e se o posicionamento exato abrange o conjunto das
+     * telas (RF-105).
+     */
+    record Status(
+            String system,
+            int speed,
+            boolean acceleration,
+            boolean ease,
+            boolean locked,
+            boolean absoluteAll)
+            implements Message {
+        @Override
+        public int type() {
+            return STATUS;
+        }
+    }
+
+    /**
+     * Do computador remoto: posição real do ponteiro e o último pedido de posicionamento atendido.
+     */
+    record Position(int x, int y, int placeId, boolean available) implements Message {
+        @Override
+        public int type() {
+            return POSITION;
+        }
+    }
+
+    static byte[] encode(Message m) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write(m.type());
+        switch (m) {
+            case Control c -> {
+                out.write((c.active() ? 1 : 0) | (c.positions() ? 2 : 0));
+                out.write(c.block());
+            }
+            case Place p -> {
+                out.write(p.id());
+                int32(out, p.x());
+                int32(out, p.y());
+            }
+            case Screens s -> {
+                out.write(s.screens().size());
+                for (ScreenInfo i : s.screens()) {
+                    int32(out, i.x());
+                    int32(out, i.y());
+                    int16(out, i.w());
+                    int16(out, i.h());
+                    int16(out, i.scale());
+                    out.write(i.primary() ? 1 : 0);
+                    text(out, i.name(), 32);
+                    text(out, i.monitor(), 64);
+                }
+            }
+            case Status s -> {
+                out.write(s.speed());
+                out.write(
+                        (s.acceleration() ? 1 : 0)
+                                | (s.ease() ? 2 : 0)
+                                | (s.locked() ? 4 : 0)
+                                | (s.absoluteAll() ? 8 : 0));
+                text(out, s.system(), 48);
+            }
+            case Position p -> {
+                int32(out, p.x());
+                int32(out, p.y());
+                out.write(p.placeId());
+                out.write(p.available() ? 1 : 0);
+            }
+        }
+        return out.toByteArray();
+    }
+
+    /**
+     * Lança {@link IllegalArgumentException} se os bytes não formarem uma mensagem válida (EV-12).
+     */
+    static Message decode(byte[] data) {
+        if (data.length == 0 || data.length > MAX_SIZE) {
+            throw new IllegalArgumentException("tamanho inválido");
+        }
+        ByteBuffer b = ByteBuffer.wrap(data);
+        try {
+            Message m =
+                    switch (b.get() & 0xFF) {
+                        case CONTROL -> {
+                            int flags = b.get() & 0xFF;
+                            yield new Control(
+                                    (flags & 1) != 0,
+                                    (flags & 2) != 0,
+                                    range(b.get() & 0xFF, 8, 63));
+                        }
+                        case PLACE ->
+                                new Place(
+                                        b.get() & 0xFF,
+                                        coordinate(b.getInt()),
+                                        coordinate(b.getInt()));
+                        case SCREENS -> {
+                            int count = range(b.get() & 0xFF, 1, 16);
+                            List<ScreenInfo> list = new ArrayList<>();
+                            for (int i = 0; i < count; i++) {
+                                list.add(
+                                        new ScreenInfo(
+                                                coordinate(b.getInt()),
+                                                coordinate(b.getInt()),
+                                                range(b.getShort() & 0xFFFF, 1, 32767),
+                                                range(b.getShort() & 0xFFFF, 1, 32767),
+                                                range(b.getShort() & 0xFFFF, 25, 1000),
+                                                (b.get() & 1) != 0,
+                                                text(b),
+                                                text(b)));
+                            }
+                            yield new Screens(list);
+                        }
+                        case STATUS -> {
+                            int speed = range(b.get() & 0xFF, 1, 20);
+                            int flags = b.get() & 0xFF;
+                            yield new Status(
+                                    text(b),
+                                    speed,
+                                    (flags & 1) != 0,
+                                    (flags & 2) != 0,
+                                    (flags & 4) != 0,
+                                    (flags & 8) != 0);
+                        }
+                        case POSITION ->
+                                new Position(
+                                        coordinate(b.getInt()),
+                                        coordinate(b.getInt()),
+                                        b.get() & 0xFF,
+                                        (b.get() & 1) != 0);
+                        default -> throw new IllegalArgumentException("tipo desconhecido");
+                    };
+            if (b.hasRemaining()) {
+                throw new IllegalArgumentException("sobram bytes");
+            }
+            return m;
+        } catch (BufferUnderflowException e) {
+            throw new IllegalArgumentException("mensagem incompleta");
+        }
+    }
+
+    private static int range(int v, int min, int max) {
+        if (v < min || v > max) {
+            throw new IllegalArgumentException("valor fora dos limites");
+        }
+        return v;
+    }
+
+    private static int coordinate(int v) {
+        return range(v, -1_000_000, 1_000_000);
+    }
+
+    private static void int32(ByteArrayOutputStream out, int v) {
+        out.write(v >> 24);
+        out.write(v >> 16);
+        out.write(v >> 8);
+        out.write(v);
+    }
+
+    private static void int16(ByteArrayOutputStream out, int v) {
+        out.write(v >> 8);
+        out.write(v);
+    }
+
+    /** Texto em UTF-8 com até {@code max} bytes, cortado sem partir caracteres. */
+    private static void text(ByteArrayOutputStream out, String s, int max) {
+        String t = s == null ? "" : s;
+        byte[] bytes = t.getBytes(StandardCharsets.UTF_8);
+        while (bytes.length > max) {
+            t = t.substring(0, t.offsetByCodePoints(0, t.codePointCount(0, t.length()) - 1));
+            bytes = t.getBytes(StandardCharsets.UTF_8);
+        }
+        out.write(bytes.length);
+        out.write(bytes, 0, bytes.length);
+    }
+
+    private static String text(ByteBuffer b) {
+        byte[] bytes = new byte[range(b.get() & 0xFF, 0, 64)];
+        b.get(bytes);
+        // Caracteres de controle não têm uso aqui e poderiam confundir a interface e o registro.
+        return new String(bytes, StandardCharsets.UTF_8).replaceAll("\\p{Cntrl}", "").strip();
+    }
+}

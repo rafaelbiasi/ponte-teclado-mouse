@@ -1,0 +1,95 @@
+package br.com.rafaelbiasi.kvm.core;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
+/** Trechos de borda que funcionam como portal (RF-23 a RF-25 e RF-30). */
+public record PortalEdges(Side side, List<Edge> edges) {
+
+    public enum Scope implements Labeled {
+        ALL("Todas"),
+        OUTER("Somente externas");
+
+        private final String label;
+
+        Scope(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String label() {
+            return label;
+        }
+    }
+
+    /** Trecho [from, to) da borda do monitor, no eixo paralelo a ela. */
+    public record Edge(Monitor monitor, int from, int to) {}
+
+    /** {@code participants} vazio significa todos os monitores. */
+    public static PortalEdges of(
+            List<Monitor> monitors,
+            Side side,
+            Scope scope,
+            Collection<String> participants,
+            int corner) {
+        List<Edge> result = new ArrayList<>();
+        for (Monitor m : monitors) {
+            if (!participants.isEmpty() && !participants.contains(m.id())) {
+                continue;
+            }
+            int start = m.box().alongStart(side);
+            List<int[]> parts = new ArrayList<>();
+            parts.add(new int[] {start, start + m.box().alongLength(side)});
+            if (scope == Scope.OUTER) {
+                for (Monitor other : monitors) {
+                    if (other != m && touches(m.box(), other.box(), side)) {
+                        int from = other.box().alongStart(side);
+                        parts = subtract(parts, from, from + other.box().alongLength(side));
+                    }
+                }
+            }
+            for (int[] p : parts) {
+                if (p[1] - corner > p[0] + corner) {
+                    result.add(new Edge(m, p[0] + corner, p[1] - corner));
+                }
+            }
+        }
+        return new PortalEdges(side, List.copyOf(result));
+    }
+
+    public boolean contains(Monitor monitor, int along) {
+        for (Edge e : edges) {
+            if (e.monitor().equals(monitor) && along >= e.from() && along < e.to()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean touches(Box m, Box other, Side side) {
+        return switch (side) {
+            case LEFT -> other.right() == m.x();
+            case RIGHT -> other.x() == m.right();
+            case UP -> other.bottom() == m.y();
+            case DOWN -> other.y() == m.bottom();
+        };
+    }
+
+    private static List<int[]> subtract(List<int[]> parts, int from, int to) {
+        List<int[]> out = new ArrayList<>();
+        for (int[] p : parts) {
+            if (to <= p[0] || from >= p[1]) {
+                out.add(p);
+                continue;
+            }
+            if (from > p[0]) {
+                out.add(new int[] {p[0], from});
+            }
+            if (to < p[1]) {
+                out.add(new int[] {to, p[1]});
+            }
+        }
+        return out;
+    }
+}

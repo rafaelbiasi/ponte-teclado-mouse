@@ -1,0 +1,102 @@
+# Orientações para agentes
+
+Ponte de Teclado e Mouse: alternativa ao Synergy, em Java 21 com Swing e JNA, que leva o teclado e o mouse a um segundo
+computador por meio de um adaptador CH9329. Só funciona no Windows. O uso está em [README.md](README.md).
+
+## Especificação
+
+[docs/especificacao-funcional.md](docs/especificacao-funcional.md) define o comportamento. Leia a parte relacionada
+antes de alterar uma regra.
+
+- Ao mudar um comportamento, atualize a especificação na mesma alteração, e o README se o uso mudar.
+- Não renumere requisitos (`RF`, `RQ`) nem critérios de aceitação (`CA`). Os novos recebem o próximo número livre.
+- Em conflito entre requisitos, vale a ordem dos princípios da seção 1.1. O primeiro é nunca deixar o usuário sem o
+  controle do computador local.
+
+## Comandos
+
+```
+mvn test
+mvn test -Dtest=ControllerTest
+mvn spotless:apply
+mvn package
+```
+
+`spotless:apply` formata o código (google-java-format, estilo AOSP); `mvn verify` falha se algo estiver fora do
+formato. O último gera `target/kvm.jar`. Se `mvn` não estiver no PATH, use o do IntelliJ IDEA, em
+`plugins/maven-plugin/lib/maven3/bin/mvn.cmd`, dentro da pasta de instalação.
+
+## Estrutura
+
+Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, nos mesmos pacotes.
+
+| Pacote | Conteúdo |
+|---|---|
+| raiz | `Main`, `Application` (liga as partes, vigia a captura e encerra) e `EventLog` |
+| `core` | Regras. `Controller` decide; `RemotePointer` e `ScreenLayout` cuidam do ponteiro e das telas remotas |
+| `adapter` | `Ch9329` e `Exchange` (protocolo), `AdapterLink` (fila de envio), `ConnectionManager` (conexão, busca e reconexão) |
+| `windows` | `WindowsInput` (ganchos, Raw Input e eventos do sistema), `SystemCursor`, `SingleInstance`, `Guard`; no papel de computador remoto, `WindowsHidPort` e `WindowsRemoteDesktop` |
+| `channel` | Canal com o programa do computador remoto: `Segment` e `Message` (formato), `Endpoint` (apresentação, confirmação e reenvio), `LocalChannel` (lado local) |
+| `remote` | Papel de computador remoto: `RemoteAgent` e `RemoteApplication`, sem dependência do Windows |
+| `config` | `Settings`: todas as configurações, com padrão, limites e conflitos |
+| `ui` | Janelas e bandeja |
+
+- `core` não usa Windows nem porta serial. Ele fala com o exterior por `LocalDesktop` e `RemoteSink`, simulados nos
+  testes por `Bench`.
+- Uma configuração nova é uma constante em `Settings`, incluída em `Settings.ALL`. A janela de configurações a mostra
+  sozinha. A exceção é `ADAPTER_SEEN`, gravada pela própria aplicação (RF-109).
+- `tmp/` é uma pasta local, fora do Git e do build. Não a altere.
+- O hook `.githooks/pre-commit` (ativado por `git config core.hooksPath .githooks`) confere, em uma cópia do que está
+  incluído no commit (`target/pre-commit`), a formatação dos arquivos Java, a compilação e os testes. Se encontrar
+  algo, o commit não é feito; a formatação já fica corrigida nos arquivos, para revisar e incluir. Corrija a causa e
+  commite de novo; não use `--no-verify` sem pedido do usuário.
+
+## Threads
+
+| Thread | Papel |
+|---|---|
+| `captura` | Ganchos, mensagens do Windows e regras do `Controller`. **Nunca pode esperar** pelo adaptador, pela porta ou pela interface |
+| `adaptador` | Única que usa a porta durante a conexão |
+| `conexao` | Conectar, buscar, reconectar e mudar a velocidade |
+| `vigia` | A cada 100 ms, verifica a captura e aciona `Controller.tick` na thread de captura |
+| `canal`, `canal-leitura` | Somente no papel de computador remoto: envio e leitura do canal pelo HID do adaptador |
+| EDT | Interface |
+
+- Fora da thread de captura, chame os comandos do `Controller` por `Application.control`. As consultas e
+  `Controller.fail` aceitam qualquer thread.
+- Em uma falha, o controle é devolvido primeiro. Só depois se trata do adaptador.
+
+## Comportamentos que já causaram erros
+
+- **Movimento em trânsito:** ao devolver o controle, o Windows ainda pode entregar movimentos calculados a partir da
+  posição antiga do ponteiro. `Controller.lateMove` os descarta.
+- **Mensagem espontânea:** o CH9329 envia a situação (`81`) sem pedido quando Num, Caps ou Scroll Lock muda. Não é a
+  resposta do comando em andamento. O mesmo vale para os dados do canal (`87`), que podem chegar a qualquer momento.
+- **Quadro sem cabeçalho:** o CH9329 pode perder o `57 AB` de um quadro `87`. `FrameReader` descarta o resto em vez de
+  tratá-lo como resposta inválida, que derrubaria a conexão.
+- **Canal:** nunca é falha (RF-121). O canal é atendido pela thread `adaptador` entre os comandos, e o `Controller`
+  recebe as informações dele pela thread de captura, por `input.post`.
+- **Travas:** o computador local repete só as *mudanças* informadas pelo computador remoto, para não desfazer o
+  que ele ainda não confirmou.
+- **Mensagens absolutas:** fora da tela principal do computador remoto, qualquer uma puxa o ponteiro de volta. Use
+  relativas, inclusive para botões, roda e soltura.
+- **Entradas próprias:** teclas geradas pela aplicação levam a marca `OWN_INPUT`, para que os ganchos as ignorem.
+
+## Cuidados com o equipamento
+
+- Executar a aplicação com as configurações padrão **conecta ao adaptador real e move o ponteiro do computador
+  remoto**. Para testar sem isso, use `-Dkvm.home=<pasta temporária>` com um `configuracoes.properties` que contenha
+  `conectar.ao.iniciar=false`.
+- Antes de usar a porta, simular entradas ou compilar em `target`, verifique se o usuário está com a aplicação aberta.
+  Se estiver, compile em uma cópia do projeto.
+- Não grave configurações no adaptador (`09`) sem pedido explícito.
+- `--teste-canal` usa a porta: só com a Ponte fechada no computador local.
+- O que não foi testado com o computador remoto deve ser informado como não testado.
+
+## Convenções
+
+- Interface, mensagens, comentários e documentação em português do Brasil. Identificadores em inglês.
+- Comentários curtos, que expliquem o motivo, com o requisito quando ajudar, como `(RF-59)`.
+- Sem novas dependências sem necessidade clara.
+- Uma mudança de regra ou correção de erro vem com teste. O nome do teste descreve o comportamento.
+- O registro nunca contém o que o usuário digita, e a aplicação não usa a rede.

@@ -1,0 +1,192 @@
+package br.com.rafaelbiasi.kvm.remote;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.channel.Endpoint;
+import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.core.Point;
+import java.util.List;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * O programa do computador remoto, com o adaptador e o sistema simulados e a ponta local do canal.
+ */
+class RemoteAgentTest {
+    private static final List<Message.ScreenInfo> SCREENS =
+            List.of(
+                    new Message.ScreenInfo(0, 0, 1920, 1080, 100, true, "DISPLAY1", ""),
+                    new Message.ScreenInfo(1920, 0, 2560, 1440, 150, false, "DISPLAY2", ""));
+    private static final Message.Status STATUS =
+            new Message.Status("Windows 11", 10, true, false, false, false);
+
+    private final BlockingQueue<byte[]> toAgent = new LinkedBlockingQueue<>();
+    private final BlockingQueue<byte[]> fromAgent = new LinkedBlockingQueue<>();
+    private final List<Point> moved = new CopyOnWriteArrayList<>();
+    private final List<Message> received = new CopyOnWriteArrayList<>();
+    private volatile Point cursor = new Point(100, 100);
+    private volatile boolean running = true;
+
+    private final RemoteAgent.Port port =
+            new RemoteAgent.Port() {
+                @Override
+                public void open() {}
+
+                @Override
+                public byte[] read() throws java.io.IOException {
+                    try {
+                        return toAgent.poll(20, TimeUnit.MILLISECONDS);
+                    } catch (InterruptedException e) {
+                        throw new java.io.IOException("interrompido");
+                    }
+                }
+
+                @Override
+                public void write(byte[] data) {
+                    fromAgent.add(data);
+                }
+
+                @Override
+                public void close() {}
+
+                @Override
+                public String description() {
+                    return "adaptador simulado";
+                }
+            };
+
+    private final RemoteAgent.Desktop desktop =
+            new RemoteAgent.Desktop() {
+                @Override
+                public List<Message.ScreenInfo> screens() {
+                    return SCREENS;
+                }
+
+                @Override
+                public Message.Status status() {
+                    return STATUS;
+                }
+
+                @Override
+                public Point cursor() {
+                    return cursor;
+                }
+
+                @Override
+                public void moveCursor(Point p) {
+                    moved.add(p);
+                    cursor = p;
+                }
+            };
+
+    private final Endpoint local =
+            new Endpoint(
+                    Endpoint.ROLE_LOCAL,
+                    Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_POSITION,
+                    3_000_000_000L,
+                    new Endpoint.Listener() {
+                        @Override
+                        public void stateChanged(Endpoint.State state, int features) {}
+
+                        @Override
+                        public void received(Message message) {
+                            received.add(message);
+                        }
+                    });
+    private final RemoteAgent agent =
+            new RemoteAgent(port, desktop, new EventLog(), 3_000_000_000L);
+    private Thread pump;
+
+    @BeforeEach
+    void start() {
+        agent.start();
+        pump =
+                Thread.ofPlatform()
+                        .daemon()
+                        .start(() -> {
+                            while (running) {
+                                long now = System.nanoTime();
+                                for (byte[] s; (s = fromAgent.poll()) != null; ) {
+                                    local.receive(s, now);
+                                }
+                                for (byte[] s; (s = local.next(now, 63)) != null; ) {
+                                    toAgent.add(s);
+                                }
+                                try {
+                                    Thread.sleep(1);
+                                } catch (InterruptedException e) {
+                                    return;
+                                }
+                            }
+                        });
+        until(() ->
+                agent.state() == RemoteAgent.State.CONNECTED
+                        && local.state() == Endpoint.State.CONNECTED);
+    }
+
+    @AfterEach
+    void stop() {
+        running = false;
+        agent.stop();
+    }
+
+    private static void until(BooleanSupplier condition) {
+        long end = System.nanoTime() + 5_000_000_000L;
+        while (!condition.getAsBoolean()) {
+            assertTrue(System.nanoTime() < end, "tempo esgotado");
+            try {
+                Thread.sleep(5);
+            } catch (InterruptedException e) {
+                throw new AssertionError(e);
+            }
+        }
+    }
+
+    private List<Message.Position> positions() {
+        return received.stream()
+                .filter(Message.Position.class::isInstance)
+                .map(Message.Position.class::cast)
+                .toList();
+    }
+
+    @Test
+    void screensAndSettingsAreSentOnConnection() { // EV-14
+        until(() -> received.contains(new Message.Screens(SCREENS)) && received.contains(STATUS));
+    }
+
+    @Test
+    void positionsAreSentOnlyWhenAsked() throws Exception { // EV-13, EV-18
+        Thread.sleep(300);
+        assertTrue(positions().isEmpty());
+        local.send(new Message.Control(true, true, 16));
+        until(() -> !positions().isEmpty());
+        cursor = new Point(500, 600);
+        until(() -> positions().getLast().equals(new Message.Position(500, 600, 0, true)));
+        assertEquals(RemoteAgent.State.CONNECTED, agent.state());
+        assertTrue(agent.controlActive());
+    }
+
+    @Test
+    void unavailablePositionIsReported() { // EV-20
+        local.send(new Message.Control(true, true, 16));
+        cursor = null;
+        until(() -> !positions().isEmpty() && !positions().getLast().available());
+    }
+
+    @Test
+    void placeIsLimitedToTheExistingScreens() { // EV-21
+        until(() -> !agent.screens().isEmpty());
+        local.send(new Message.Control(true, true, 16));
+        local.send(new Message.Place(7, 99_999, 500));
+        until(() -> !moved.isEmpty());
+        assertEquals(new Point(1920 + 2560 - 1, 500), moved.getFirst());
+        until(() -> !positions().isEmpty() && positions().getLast().placeId() == 7);
+    }
+}

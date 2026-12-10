@@ -1,0 +1,20 @@
+package br.com.rafaelbiasi.kvm.core;
+
+import java.util.List;
+
+/** Destino das mensagens para o computador remoto. Nenhum método espera pelo adaptador (RQ-02). */
+public interface RemoteSink {
+    boolean healthy();
+
+    /** Enfileira todas as mensagens, em ordem; falso se a conexão não estiver saudável. */
+    boolean send(List<? extends Report> reports);
+
+    /**
+     * Travas ligadas no computador remoto, conforme a última informação. Bits 0 a 2: Num, Caps e
+     * Scroll Lock.
+     */
+    int leds();
+
+    /** Quantidade de mensagens de deslocamento relativo ainda por enviar. */
+    int relativeBacklog();
+}
