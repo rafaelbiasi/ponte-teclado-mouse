@@ -24,8 +24,8 @@ public final class AdapterLink implements RemoteSink {
     }
 
     /**
-     * Canal de dados com o programa do computador remoto (evolução, EV-07 a EV-13). Chamado só pela
-     * thread da conexão; nenhum método pode esperar.
+     * Canal de dados com o programa do computador remoto (RF-116 a RF-122). Chamado só pela thread
+     * da conexão; nenhum método pode esperar.
      */
     public interface DataChannel {
         /** Dados recebidos do computador remoto. */
@@ -56,7 +56,7 @@ public final class AdapterLink implements RemoteSink {
 
     /**
      * Com teclado e mouse em uso, o canal ainda envia um bloco a cada intervalo, para não parar
-     * (EV-09).
+     * (RF-118).
      */
     private static final long CHANNEL_SHARE_NANOS = 50_000_000L;
 
@@ -393,7 +393,7 @@ public final class AdapterLink implements RemoteSink {
     }
 
     /**
-     * Lê o que chegou e envia um bloco do canal. Teclado e mouse vêm antes (EV-09): com a fila
+     * Lê o que chegou e envia um bloco do canal. Teclado e mouse vêm antes (RF-118): com a fila
      * ocupada, o canal só envia depois de um intervalo.
      */
     private void serviceChannel(DataChannel c, boolean idle) throws IOException {

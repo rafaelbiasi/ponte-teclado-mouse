@@ -24,7 +24,7 @@ class LocalChannelTest {
     }
 
     @Test
-    void informedScreensBecomeTheLayout() { // EV-14, EV-15
+    void informedScreensBecomeTheLayout() { // RF-123, RF-124
         RemoteInfo info = LocalChannel.info(two(), STATUS, true);
         assertEquals(
                 ScreenLayout.parse("0,0,1920,1080,1,principal;1920,-360,2560,1440,1"),
@@ -98,7 +98,7 @@ class LocalChannelTest {
     }
 
     @Test
-    void realPositionRequiresTheHighestSpeed() { // EV-13
+    void realPositionRequiresTheHighestSpeed() { // RF-122
         Pair slow = new Pair(9600);
         slow.run(1500);
         slow.remote.endpoint.send(two());
@@ -111,7 +111,7 @@ class LocalChannelTest {
     }
 
     @Test
-    void controlIsReportedWithTheBlockLimit() { // EV-10, EV-11
+    void controlIsReportedWithTheBlockLimit() { // RF-119, RF-120
         Pair p = new Pair(115200);
         p.run(1500);
         p.channel.controlActive(true);
@@ -120,7 +120,7 @@ class LocalChannelTest {
     }
 
     @Test
-    void losingTheProgramIsReportedButIsNotAFailure() { // princípio 3 da evolução
+    void losingTheProgramIsReportedButIsNotAFailure() { // seção 1.1
         Pair p = new Pair(115200);
         p.run(1500);
         p.remote.endpoint.send(two());

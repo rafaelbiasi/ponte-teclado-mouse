@@ -22,7 +22,7 @@ import javax.swing.UIManager;
 /**
  * Ponto de entrada da Ponte de Teclado e Mouse. O mesmo arquivo serve aos dois computadores; o
  * papel é memorizado e pode ser escolhido por {@code --papel=local} ou {@code --papel=remoto}
- * (EV-01).
+ * (RF-110).
  */
 public final class Main {
     public static final String TITLE = "Ponte de Teclado e Mouse";
@@ -145,7 +145,7 @@ public final class Main {
                 });
     }
 
-    /** Teste do canal da etapa 0 da evolução, no console. */
+    /** Teste do canal (RF-132), no console. */
     private static boolean probe(Settings settings, Map<String, String> options) {
         int seconds = 20;
         String text = options.get("teste-canal");

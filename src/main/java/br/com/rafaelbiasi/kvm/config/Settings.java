@@ -124,7 +124,7 @@ public final class Settings {
         }
     }
 
-    /** Papel deste computador (EV-01). */
+    /** Papel deste computador (RF-110). */
     public enum Role implements Labeled {
         LOCAL("Computador local"),
         REMOTE("Computador remoto");
@@ -140,7 +140,7 @@ public final class Settings {
         }
     }
 
-    /** Velocidade do ponteiro com a posição real (decisão 2 da evolução). */
+    /** Velocidade do ponteiro com a posição real (RF-127). */
     public enum PointerSpeed implements Labeled {
         REMOTE("Do computador remoto"),
         ONE_TO_ONE("1 pixel por unidade");

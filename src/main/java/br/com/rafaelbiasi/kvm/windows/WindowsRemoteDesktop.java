@@ -19,8 +19,8 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Telas, configurações e ponteiro do computador remoto com Windows (EV-14 e EV-21). Coordenadas em
- * pixels reais, independentemente da escala de cada tela, como no computador local (RF-70).
+ * Telas, configurações e ponteiro do computador remoto com Windows (RF-123 e RF-130). Coordenadas
+ * em pixels reais, independentemente da escala de cada tela, como no computador local (RF-70).
  */
 public final class WindowsRemoteDesktop implements RemoteAgent.Desktop {
     private static final Pointer PER_MONITOR_AWARE_V2 = Pointer.createConstant(-4L);

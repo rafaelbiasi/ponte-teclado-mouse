@@ -102,7 +102,7 @@ class EndpointTest {
     }
 
     @Test
-    void connectsInEitherOrder() { // EV-03
+    void connectsInEitherOrder() { // RF-112
         run(1500);
         assertEquals(Endpoint.State.CONNECTED, local.endpoint.state());
         assertEquals(Endpoint.State.CONNECTED, remote.endpoint.state());
@@ -111,7 +111,7 @@ class EndpointTest {
     }
 
     @Test
-    void reliableMessagesArriveIntactAndInOrderDespiteLossAndCorruption() { // EV-07, EV-12, CE-03
+    void reliableMessagesArriveIntactAndInOrderDespiteLossAndCorruption() { // RF-116, RF-121, CA-45
         run(1500);
         loss = 0.2;
         corruption = 0.1;
@@ -134,7 +134,7 @@ class EndpointTest {
                 local.endpoint.invalid() + remote.endpoint.invalid() > 0,
                 "corrompidos foram descartados");
         assertEquals(Endpoint.State.CONNECTED, local.endpoint.state());
-        assertTrue(largest <= 16, "blocos de até 16 bytes (EV-10)");
+        assertTrue(largest <= 16, "blocos de até 16 bytes (RF-119)");
     }
 
     private static Message.ClipboardText text(int length, char c) {
@@ -142,7 +142,7 @@ class EndpointTest {
     }
 
     @Test
-    void bulkMessagesArriveIntactDespiteLossAndCorruption() { // RF-135, EV-07
+    void bulkMessagesArriveIntactDespiteLossAndCorruption() { // RF-135, RF-116
         run(1500);
         loss = 0.2;
         corruption = 0.1;
@@ -185,7 +185,7 @@ class EndpointTest {
     }
 
     @Test
-    void bulkKeepsItsIntervalDuringControl() { // EV-11
+    void bulkKeepsItsIntervalDuringControl() { // RF-120
         run(1500);
         local.endpoint.bulkInterval(Endpoint.CONTROL_BULK_NANOS);
         local.max = 16;
@@ -206,7 +206,7 @@ class EndpointTest {
     }
 
     @Test
-    void onlyTheLatestPositionIsSent() { // EV-08
+    void onlyTheLatestPositionIsSent() { // RF-117
         run(1500);
         for (int i = 0; i < 10; i++) {
             remote.endpoint.latest(new Message.Position(i, i, 0, true));
@@ -216,7 +216,7 @@ class EndpointTest {
     }
 
     @Test
-    void lostPositionIsNotResent() { // EV-08
+    void lostPositionIsNotResent() { // RF-117
         run(1500);
         loss = 1;
         remote.endpoint.latest(new Message.Position(1, 1, 0, true));
@@ -227,7 +227,7 @@ class EndpointTest {
     }
 
     @Test
-    void absenceIsNoticedWithinThreeSeconds() { // EV-05
+    void absenceIsNoticedWithinThreeSeconds() { // RF-114
         run(1500);
         loss = 1;
         run(3100);
@@ -240,7 +240,7 @@ class EndpointTest {
     }
 
     @Test
-    void restartedPeerStartsANewSession() { // EV-03
+    void restartedPeerStartsANewSession() { // RF-112
         run(1500);
         remote.endpoint.send(screens(2));
         run(100);
@@ -264,7 +264,7 @@ class EndpointTest {
     }
 
     @Test
-    void otherVersionIsIncompatible() { // EV-04
+    void otherVersionIsIncompatible() { // RF-113
         byte[] hello =
                 new Segment(Segment.HELLO, 0, new byte[] {9, 2, 0, 0, 0, 1, 0, 0, 0, 0, 3})
                         .encode();
@@ -274,7 +274,7 @@ class EndpointTest {
     }
 
     @Test
-    void foreignDataIsDiscarded() { // EV-12, princípio 4
+    void foreignDataIsDiscarded() { // RF-121, seção 1.1
         run(1500);
         local.endpoint.receive(new byte[] {1, 2, 3, 4, 5}, now);
         local.endpoint.receive(new Segment(Segment.DATAGRAM, 0, new byte[] {99, 1}).encode(), now);

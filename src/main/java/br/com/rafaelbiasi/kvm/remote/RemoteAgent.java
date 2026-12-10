@@ -12,9 +12,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Papel de computador remoto (EV-01 e EV-02): informa telas, configurações e a posição do ponteiro
- * e atende aos pedidos de posicionamento. Não captura teclado e mouse nem usa portas seriais. Não
- * depende do Windows: o acesso ao adaptador e ao sistema vem de fora.
+ * Papel de computador remoto (RF-110 e RF-111): informa telas, configurações e a posição do
+ * ponteiro e atende aos pedidos de posicionamento. Não captura teclado e mouse nem usa portas
+ * seriais. Não depende do Windows: o acesso ao adaptador e ao sistema vem de fora.
  */
 public final class RemoteAgent {
     /** Acesso ao canal pelo HID personalizado do adaptador. */
@@ -232,8 +232,8 @@ public final class RemoteAgent {
         }
         samplePosition(now);
         Message.Control c = control;
-        // Os dados enviados também atrasam o mouse: durante o controle, blocos pequenos (EV-10 e
-        // EV-11).
+        // Os dados enviados também atrasam o mouse: durante o controle, blocos pequenos (RF-119 e
+        // RF-120).
         int max = c.active() ? c.block() : BLOCK;
         byte[] segment;
         for (int i = 0; i < 8 && (segment = endpoint.next(now, max)) != null; i++) {
@@ -342,7 +342,7 @@ public final class RemoteAgent {
         switch (m) {
             case Message.Control c -> {
                 control = c;
-                // Os dados enviados também atrasam o mouse (EV-11).
+                // Os dados enviados também atrasam o mouse (RF-120).
                 endpoint.bulkInterval(c.active() ? Endpoint.CONTROL_BULK_NANOS : 0);
                 positionDue = true;
             }
@@ -363,7 +363,7 @@ public final class RemoteAgent {
         }
     }
 
-    /** O pedido é um dado: o ponto é conferido com as telas existentes (EV-21). */
+    /** O pedido é um dado: o ponto é conferido com as telas existentes (RF-130). */
     private void place(Message.Place p) {
         List<Message.ScreenInfo> current = screens;
         if (current.isEmpty()) {
@@ -413,7 +413,7 @@ public final class RemoteAgent {
 
     /**
      * Durante o controle, a posição vai a cada mudança, no máximo a cada 8 ms, e ao menos a cada
-     * 100 ms, para que o silêncio indique um problema (EV-20). Fora dele, só as mudanças, a cada
+     * 100 ms, para que o silêncio indique um problema (RF-129). Fora dele, só as mudanças, a cada
      * 100 ms.
      */
     private void samplePosition(long now) {

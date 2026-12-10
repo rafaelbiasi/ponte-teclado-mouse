@@ -8,7 +8,7 @@ import java.util.List;
  * deslocamentos relativos, que alcançam todas as telas de forma estimada (Anexo A.8).
  *
  * <p>Com a posição real informada pelo programa do computador remoto, usa só deslocamentos
- * relativos, em todas as telas, e a posição recebida corrige a estimativa (EV-18).
+ * relativos, em todas as telas, e a posição recebida corrige a estimativa (RF-127).
  */
 public final class RemotePointer {
     private enum Device {
@@ -35,7 +35,7 @@ public final class RemotePointer {
     private double unitsX;
     private double unitsY;
 
-    // Posição real (EV-18).
+    // Posição real (RF-127).
     private boolean tracking;
 
     /** Pixels por unidade no computador remoto, sem a aceleração. */
@@ -88,12 +88,13 @@ public final class RemotePointer {
         return tracking || !absoluteReachesAll && (!onPrimary() || relativeHold());
     }
 
-    /** O retorno exige o empurrão adicional do RF-101. Com a posição real, não (EV-19). */
+    /** O retorno exige o empurrão adicional do RF-101. Com a posição real, não (RF-128). */
     public boolean needsExtraPush() {
         return !tracking && !absoluteReachesAll && !onPrimary();
     }
 
-    // ---------------------------------------------------------------- posição real (EV-18 a EV-20)
+    // ---------------------------------------------------------------- posição real (RF-127 a
+    // RF-129)
 
     public boolean tracking() {
         return tracking;
@@ -111,7 +112,7 @@ public final class RemotePointer {
         estimateY = 0;
     }
 
-    /** Volta às regras da seção 4.17, a partir da última estimativa (EV-20). */
+    /** Volta às regras da seção 4.17, a partir da última estimativa (RF-129). */
     public void untrack() {
         tracking = false;
         exact = false;
@@ -127,7 +128,7 @@ public final class RemotePointer {
         estimateY = 0;
     }
 
-    /** Posição pedida ao programa do computador remoto (EV-21), ainda não confirmada. */
+    /** Posição pedida ao programa do computador remoto (RF-130), ainda não confirmada. */
     public void placed(Point p) {
         position = layout.nearest(p.x(), p.y());
         realAtEdge = false;
@@ -135,7 +136,7 @@ public final class RemotePointer {
         estimateY = 0;
     }
 
-    /** Continua de outro ponteiro quando as telas mudam durante o controle (EV-17). */
+    /** Continua de outro ponteiro quando as telas mudam durante o controle (RF-126). */
     public void continueFrom(RemotePointer old) {
         position = layout.nearest(old.position.x(), old.position.y());
         exact = false;
@@ -149,7 +150,7 @@ public final class RemotePointer {
 
     /**
      * Só deslocamentos, enviados na hora. O retorno exige que o computador remoto tenha informado o
-     * ponteiro na borda de retorno e que o usuário continue empurrando (EV-19).
+     * ponteiro na borda de retorno e que o usuário continue empurrando (RF-128).
      */
     private Move trackedMove(int dx, int dy) {
         double ppu = trackedPixelsPerUnit;

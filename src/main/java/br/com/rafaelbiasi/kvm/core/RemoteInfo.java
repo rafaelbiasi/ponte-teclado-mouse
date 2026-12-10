@@ -3,7 +3,7 @@ package br.com.rafaelbiasi.kvm.core;
 import java.util.List;
 
 /**
- * O que o programa do computador remoto informou (EV-14).
+ * O que o programa do computador remoto informou (RF-123).
  *
  * @param layout telas, em pixels reais; nulo se não formarem um conjunto válido
  * @param names nome e monitor de cada tela, na ordem de {@code layout}

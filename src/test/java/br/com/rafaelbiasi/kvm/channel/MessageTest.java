@@ -36,7 +36,7 @@ class MessageTest {
     }
 
     @Test
-    void clipboardTextIsExactValidUtf8UpToTheLimit() { // RF-135, RF-136, EV-12
+    void clipboardTextIsExactValidUtf8UpToTheLimit() { // RF-135, RF-136, RF-121
         String big = "é".repeat(Message.MAX_CLIPBOARD / 2);
         byte[] bytes = Message.encode(new Message.ClipboardText(big));
         assertThrows(
@@ -60,7 +60,7 @@ class MessageTest {
     }
 
     @Test
-    void invalidDataIsRefused() { // EV-12
+    void invalidDataIsRefused() { // RF-121
         byte[] place = Message.encode(new Message.Place(1, 2, 3));
         assertThrows(
                 IllegalArgumentException.class,

@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 class ProbeTest {
     @Test
-    void messagesAlternateSizesAndAreChecked() { // etapa 0 da evolução
+    void messagesAlternateSizesAndAreChecked() { // RF-132
         assertEquals(8, Probe.message(Probe.LOCAL, 0).length);
         assertEquals(63, Probe.message(Probe.LOCAL, 1).length);
         for (int seq : new int[] {0, 1, 300, 65535}) {

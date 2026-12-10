@@ -11,7 +11,7 @@ public final class Ch9329 {
     public static final int MOUSE_ABSOLUTE = 0x04;
     public static final int MOUSE_RELATIVE = 0x05;
 
-    /** Dados para o computador remoto, pelo HID personalizado (Anexo A da evolução). */
+    /** Dados para o computador remoto, pelo HID personalizado (Anexo A.9). */
     public static final int CHANNEL_SEND = 0x06;
 
     public static final int GET_CONFIG = 0x08;

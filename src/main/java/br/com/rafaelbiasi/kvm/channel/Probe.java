@@ -4,8 +4,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Mensagens do teste do canal (etapa 0 da evolução): numeradas, com conteúdo conferível, alternando
- * tamanhos pequeno e máximo. O computador remoto devolve as do computador local, para medir os dois
+ * Mensagens do teste do canal (RF-132): numeradas, com conteúdo conferível, alternando tamanhos
+ * pequeno e máximo. O computador remoto devolve as do computador local, para medir os dois
  * sentidos.
  *
  * <pre>

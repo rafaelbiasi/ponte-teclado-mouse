@@ -5,7 +5,7 @@ import java.util.Arrays;
 /**
  * Separa as mensagens do adaptador em um fluxo contínuo de bytes. O que sobra de uma leitura é
  * guardado para a seguinte. Bytes que não formam uma mensagem válida são descartados, sem derrubar
- * a conexão (EV-12): um resto de dados do canal pode conter {@code 57 AB} e parecer um cabeçalho.
+ * a conexão (RF-121): um resto de dados do canal pode conter {@code 57 AB} e parecer um cabeçalho.
  */
 final class FrameReader {
     /** Sem novos bytes por esse tempo, um cabeçalho incompleto é tratado como falso. */

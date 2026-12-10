@@ -6,10 +6,7 @@ import java.io.PrintStream;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Teste do canal no computador remoto (etapa 0 da evolução): devolve o que chega e envia mensagens
- * próprias.
- */
+/** Teste do canal no computador remoto (RF-132): devolve o que chega e envia mensagens próprias. */
 public final class RemoteProbe {
     private RemoteProbe() {}
 

@@ -164,12 +164,12 @@ class RemoteAgentTest {
     }
 
     @Test
-    void screensAndSettingsAreSentOnConnection() { // EV-14
+    void screensAndSettingsAreSentOnConnection() { // RF-123
         until(() -> received.contains(new Message.Screens(SCREENS)) && received.contains(STATUS));
     }
 
     @Test
-    void positionsAreSentOnlyWhenAsked() throws Exception { // EV-13, EV-18
+    void positionsAreSentOnlyWhenAsked() throws Exception { // RF-122, RF-127
         Thread.sleep(300);
         assertTrue(positions().isEmpty());
         local.send(new Message.Control(true, true, 16));
@@ -181,14 +181,14 @@ class RemoteAgentTest {
     }
 
     @Test
-    void unavailablePositionIsReported() { // EV-20
+    void unavailablePositionIsReported() { // RF-129
         local.send(new Message.Control(true, true, 16));
         cursor = null;
         until(() -> !positions().isEmpty() && !positions().getLast().available());
     }
 
     @Test
-    void placeIsLimitedToTheExistingScreens() { // EV-21
+    void placeIsLimitedToTheExistingScreens() { // RF-130
         until(() -> !agent.screens().isEmpty());
         local.send(new Message.Control(true, true, 16));
         local.send(new Message.Place(7, 99_999, 500));

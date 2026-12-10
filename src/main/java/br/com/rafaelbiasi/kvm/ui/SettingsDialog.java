@@ -58,7 +58,7 @@ final class SettingsDialog {
     private final Map<Setting<?>, List<Component>> rows = new HashMap<>();
     private final LayoutEditor layout;
 
-    /** Telas informadas pelo programa do computador remoto em uso (EV-16). */
+    /** Telas informadas pelo programa do computador remoto em uso (RF-125). */
     private final boolean automatic;
 
     SettingsDialog(JFrame owner, Application app) {
@@ -105,7 +105,7 @@ final class SettingsDialog {
         Map<Setting<?>, Object> current = app.settings.snapshot();
         Settings.ALL.forEach(s -> editors.get(s).write().accept(current.get(s)));
         // Com as telas informadas pelo computador remoto, o que servia para estimá-las fica oculto
-        // (EV-16).
+        // (RF-125).
         RemoteInfo remote = app.controller.remoteInfo();
         automatic = remote != null && remote.layout() != null;
         if (automatic) {

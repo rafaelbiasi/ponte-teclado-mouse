@@ -342,7 +342,7 @@ class AdapterLinkTest {
         assertEquals(9600, Ch9329.baudOf(link.request(Ch9329.GET_CONFIG).get(2, TimeUnit.SECONDS)));
     }
 
-    // ---------------------------------------------------------------- canal (evolução)
+    // ---------------------------------------------------------------- canal (seção 4.18)
 
     /** Canal simulado: guarda o que chega e envia os blocos que receber para enviar. */
     static final class Channel implements AdapterLink.DataChannel {
@@ -398,7 +398,7 @@ class AdapterLinkTest {
     }
 
     @Test
-    void channelDataReachesTheChannelBetweenResponses() throws Exception { // EV-07
+    void channelDataReachesTheChannelBetweenResponses() throws Exception { // RF-116
         connectWithChannel();
         fake.delay = 2;
         for (int i = 0; i < 20; i++) {
@@ -415,8 +415,7 @@ class AdapterLinkTest {
     }
 
     @Test
-    void headerInsideChannelDataDoesNotDropTheConnection()
-            throws Exception { // EV-12, A.4 da evolução
+    void headerInsideChannelDataDoesNotDropTheConnection() throws Exception { // RF-121, Anexo A.9
         connectWithChannel();
         // Resto de um quadro cortado, sem 57 AB, cujo conteúdo parece um cabeçalho com tamanho
         // inválido.
@@ -436,7 +435,7 @@ class AdapterLinkTest {
     }
 
     @Test
-    void channelSegmentsUseCommand06() throws Exception { // Anexo A.1 da evolução
+    void channelSegmentsUseCommand06() throws Exception { // Anexo A.9
         connectWithChannel();
         channel.toSend.add(new byte[] {9, 8, 7});
         Thread.sleep(150);
@@ -446,7 +445,7 @@ class AdapterLinkTest {
     }
 
     @Test
-    void refusedChannelIsNotAFailure() throws Exception { // princípio 3 da evolução
+    void refusedChannelIsNotAFailure() throws Exception { // RF-121
         fake.refuse = Ch9329.CHANNEL_SEND;
         connectWithChannel();
         channel.toSend.add(new byte[] {1});

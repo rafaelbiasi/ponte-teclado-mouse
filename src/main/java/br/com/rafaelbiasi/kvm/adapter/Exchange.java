@@ -25,7 +25,7 @@ final class Exchange {
 
     /**
      * {@code spontaneousInfo} recebe os dados da situação enviada sem pedido, e {@code
-     * channelData}, os dados recebidos pelo canal (Anexo A da evolução).
+     * channelData}, os dados recebidos pelo canal (Anexo A.9).
      */
     Exchange(
             Transport transport,
@@ -69,7 +69,7 @@ final class Exchange {
         }
     }
 
-    /** Bytes recebidos que não formavam uma mensagem válida (EV-12). */
+    /** Bytes recebidos que não formavam uma mensagem válida (RF-121). */
     long discarded() {
         return reader.discarded();
     }

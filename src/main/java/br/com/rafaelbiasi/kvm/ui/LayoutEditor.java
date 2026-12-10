@@ -56,7 +56,7 @@ final class LayoutEditor extends JPanel {
 
     /**
      * Telas informadas pelo computador remoto; nulo enquanto as configuradas estiverem em uso
-     * (EV-15).
+     * (RF-124).
      */
     private List<Screen> automatic;
 
@@ -123,7 +123,7 @@ final class LayoutEditor extends JPanel {
 
     /**
      * Mostra, somente para leitura, as telas informadas pelo programa do computador remoto, sem
-     * apagar as configuradas, que voltam a valer sem ele (EV-15 e EV-16). Nulo volta à edição.
+     * apagar as configuradas, que voltam a valer sem ele (RF-124 e RF-125). Nulo volta à edição.
      */
     void automatic(ScreenLayout layout) {
         automatic = layout == null ? null : layout.screens();

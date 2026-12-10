@@ -3,8 +3,7 @@ package br.com.rafaelbiasi.kvm.channel;
 import java.util.Arrays;
 
 /**
- * Bloco trocado pelo canal, entregue inteiro pelo adaptador em um relatório HID (Anexo A.1 da
- * evolução).
+ * Bloco trocado pelo canal, entregue inteiro pelo adaptador em um relatório HID (Anexo A.9).
  *
  * <pre>
  * 0       marca 4B
@@ -59,7 +58,7 @@ public record Segment(int kind, int flags, byte[] body) {
         return out;
     }
 
-    /** {@code null} se os bytes não forem um bloco íntegro deste protocolo (EV-12). */
+    /** {@code null} se os bytes não forem um bloco íntegro deste protocolo (RF-121). */
     public static Segment decode(byte[] data) {
         if (data == null || data.length < OVERHEAD || (data[0] & 0xFF) != MAGIC) {
             return null;

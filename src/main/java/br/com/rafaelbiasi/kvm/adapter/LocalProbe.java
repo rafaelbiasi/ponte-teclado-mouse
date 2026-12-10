@@ -5,8 +5,8 @@ import java.io.IOException;
 import java.io.PrintStream;
 
 /**
- * Teste do canal no computador local (etapa 0 da evolução). Usa só a consulta de situação e o envio
- * de dados: nenhuma tecla, nenhum movimento e nenhuma gravação no adaptador.
+ * Teste do canal no computador local (RF-132). Usa só a consulta de situação e o envio de dados:
+ * nenhuma tecla, nenhum movimento e nenhuma gravação no adaptador.
  */
 public final class LocalProbe {
     private static final long MILLI = 1_000_000L;

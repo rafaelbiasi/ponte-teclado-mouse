@@ -130,7 +130,7 @@ public final class ConnectionManager {
         });
     }
 
-    /** Canal com o programa do computador remoto, criado a cada conexão (evolução). */
+    /** Canal com o programa do computador remoto, criado a cada conexão (seção 4.18). */
     public void useChannels(IntFunction<AdapterLink.DataChannel> factory) {
         channels = factory;
     }

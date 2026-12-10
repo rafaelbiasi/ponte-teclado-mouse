@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Regras do controle com o programa do computador remoto (evolução, etapas 2 e 3). */
+/** Regras do controle com o programa do computador remoto (RF-123 a RF-131). */
 class ControllerChannelTest {
     private static final ScreenLayout SINGLE = ScreenLayout.parse("0,0,1920,1080,1,principal");
     private static final ScreenLayout STACKED =
@@ -55,7 +55,7 @@ class ControllerChannelTest {
     }
 
     @Test
-    void informedScreensReplaceTheConfiguredOnesWhileTheProgramAnswers() { // EV-15
+    void informedScreensReplaceTheConfiguredOnesWhileTheProgramAnswers() { // RF-124
         connect(STACKED, false);
         assertEquals(STACKED, b.controller.pointer().layout());
         b.controller.channelChanged(ch, null);
@@ -63,7 +63,7 @@ class ControllerChannelTest {
     }
 
     @Test
-    void screensChangingDuringControlKeepTheControl() { // EV-17
+    void screensChangingDuringControlKeepTheControl() { // RF-126
         connect(SINGLE, false);
         cross();
         connect(STACKED, false);
@@ -74,7 +74,7 @@ class ControllerChannelTest {
     }
 
     @Test
-    void losingTheProgramDuringControlIsNotAFailure() { // princípio 3 da evolução
+    void losingTheProgramDuringControlIsNotAFailure() { // seção 1.1
         connect(SINGLE, true);
         b.controller.remotePosition(ch, new Point(500, 500), 0, true);
         cross();
@@ -85,7 +85,7 @@ class ControllerChannelTest {
     }
 
     @Test
-    void controlIsReportedToTheProgram() { // EV-11
+    void controlIsReportedToTheProgram() { // RF-120
         connect(SINGLE, false);
         cross();
         b.move(-side.dx * 3000, -side.dy * 3000);
@@ -94,7 +94,7 @@ class ControllerChannelTest {
     }
 
     @Test
-    void withRealPositionOnlyRelativeMessagesAreSent() { // EV-18, EV-21
+    void withRealPositionOnlyRelativeMessagesAreSent() { // RF-127, RF-130
         connect(SINGLE, true);
         b.controller.remotePosition(ch, new Point(500, 500), 0, true);
         int before = b.sent.size();
@@ -110,7 +110,7 @@ class ControllerChannelTest {
     }
 
     @Test
-    void returnsAsSoonAsTheRealPointerIsAtTheEdge() { // EV-19, sem empurrão extra
+    void returnsAsSoonAsTheRealPointerIsAtTheEdge() { // RF-128, sem empurrão extra
         connect(SINGLE, true);
         b.controller.remotePosition(ch, new Point(500, 500), 0, true);
         cross();
@@ -124,7 +124,7 @@ class ControllerChannelTest {
     }
 
     @Test
-    void realPositionAwayFromTheEdgePreventsTheReturn() { // EV-18
+    void realPositionAwayFromTheEdgePreventsTheReturn() { // RF-127
         connect(SINGLE, true);
         b.controller.remotePosition(ch, new Point(500, 500), 0, true);
         cross();
@@ -134,7 +134,7 @@ class ControllerChannelTest {
     }
 
     @Test
-    void positionsNeverTakeTheControl() { // EV-22
+    void positionsNeverTakeTheControl() { // RF-131
         connect(SINGLE, true);
         int before = b.sent.size();
         for (Point p :
@@ -150,7 +150,7 @@ class ControllerChannelTest {
     }
 
     @Test
-    void estimateIsUsedWhenPositionsStopArriving() { // EV-20
+    void estimateIsUsedWhenPositionsStopArriving() { // RF-129
         connect(SINGLE, true);
         b.controller.remotePosition(ch, new Point(500, 500), 0, true);
         cross();
@@ -162,7 +162,7 @@ class ControllerChannelTest {
     }
 
     @Test
-    void lockedScreenUsesTheEstimate() { // EV-20
+    void lockedScreenUsesTheEstimate() { // RF-129
         b.controller.channelChanged(ch, info(SINGLE, true, true));
         b.controller.remotePosition(ch, new Point(500, 500), 0, true);
         cross();
@@ -171,7 +171,7 @@ class ControllerChannelTest {
     }
 
     @Test
-    void withoutPositionsTheEstimateIsUsed() { // EV-13
+    void withoutPositionsTheEstimateIsUsed() { // RF-122
         connect(SINGLE, false);
         b.controller.remotePosition(ch, new Point(500, 500), 0, true);
         cross();

@@ -11,8 +11,8 @@ import java.util.List;
 
 /**
  * Mensagens trocadas pelo canal. Tudo o que chega é dado, validado ao ser lido, e nada é executado
- * (princípio 4 da evolução). Formato: tipo em 1 byte, seguido do conteúdo; inteiros com o byte mais
- * significativo primeiro.
+ * (seção 1.1). Formato: tipo em 1 byte, seguido do conteúdo; inteiros com o byte mais significativo
+ * primeiro.
  */
 public sealed interface Message {
     int CONTROL = 1;
@@ -35,8 +35,8 @@ public sealed interface Message {
     int type();
 
     /**
-     * Do computador local: há controle do computador remoto em uso (EV-11), as posições são
-     * desejadas (EV-13) e o maior bloco a usar durante o controle (EV-10).
+     * Do computador local: há controle do computador remoto em uso (RF-120), as posições são
+     * desejadas (RF-122) e o maior bloco a usar durante o controle (RF-119).
      */
     record Control(boolean active, boolean positions, int block) implements Message {
         @Override
@@ -46,7 +46,7 @@ public sealed interface Message {
     }
 
     /**
-     * Do computador local: colocar o ponteiro em um ponto (EV-21). {@code id} volta nas posições
+     * Do computador local: colocar o ponteiro em um ponto (RF-130). {@code id} volta nas posições
      * seguintes.
      */
     record Place(int id, int x, int y) implements Message {
@@ -60,7 +60,7 @@ public sealed interface Message {
     record ScreenInfo(
             int x, int y, int w, int h, int scale, boolean primary, String name, String monitor) {}
 
-    /** Do computador remoto: suas telas (EV-14). */
+    /** Do computador remoto: suas telas (RF-123). */
     record Screens(List<ScreenInfo> screens) implements Message {
         public Screens {
             screens = List.copyOf(screens);
@@ -178,7 +178,7 @@ public sealed interface Message {
     }
 
     /**
-     * Lança {@link IllegalArgumentException} se os bytes não formarem uma mensagem válida (EV-12).
+     * Lança {@link IllegalArgumentException} se os bytes não formarem uma mensagem válida (RF-121).
      */
     static Message decode(byte[] data, int maxSize) {
         if (data.length == 0 || data.length > maxSize) {

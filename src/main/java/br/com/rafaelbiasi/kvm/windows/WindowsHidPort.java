@@ -21,8 +21,8 @@ import java.util.regex.Pattern;
 
 /**
  * Canal do adaptador visto pelo computador remoto: o HID personalizado do CH9329, com o driver HID
- * padrão do Windows e sem privilégio de administrador (Anexo A.1 da evolução). Relatórios de 65
- * bytes: identificador {@code 00}, quantidade de bytes e dados.
+ * padrão do Windows e sem privilégio de administrador (Anexo A.9). Relatórios de 65 bytes:
+ * identificador {@code 00}, quantidade de bytes e dados.
  */
 public final class WindowsHidPort implements RemoteAgent.Port {
     /**

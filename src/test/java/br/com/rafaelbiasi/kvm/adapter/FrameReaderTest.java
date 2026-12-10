@@ -35,7 +35,7 @@ class FrameReaderTest {
     }
 
     @Test
-    void bytesAfterTheResponseAreKept() { // seção 4 da evolução
+    void bytesAfterTheResponseAreKept() { // Anexo A.4
         byte[] reply = Ch9329.frame(0, 0x82, (byte) 0);
         byte[] data = Ch9329.frame(0, 0x87, (byte) 1, (byte) 2);
         feed(join(reply, data));
@@ -45,7 +45,7 @@ class FrameReaderTest {
     }
 
     @Test
-    void invalidLengthOrChecksumIsSkipped() { // EV-12
+    void invalidLengthOrChecksumIsSkipped() { // RF-121
         byte[] reply = Ch9329.frame(0, 0x82, (byte) 0);
         byte[] bad = Ch9329.frame(0, 0x83, (byte) 0);
         bad[bad.length - 1]++;
@@ -55,7 +55,7 @@ class FrameReaderTest {
     }
 
     @Test
-    void falseHeaderIsDroppedWhenBytesStopArriving() { // EV-12
+    void falseHeaderIsDroppedWhenBytesStopArriving() { // RF-121
         byte[] reply = Ch9329.frame(0, 0x82, (byte) 0);
         feed(join(new byte[] {0x57, (byte) 0xAB, 0, (byte) 0x81, 0x30, 1}, reply));
         assertNull(reader.next(now), "ainda pode ser uma mensagem longa chegando");

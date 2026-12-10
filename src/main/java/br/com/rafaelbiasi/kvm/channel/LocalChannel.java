@@ -47,7 +47,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
         void position(LocalChannel channel, Point p, int placeId, boolean available);
     }
 
-    /** A posição real exige esta velocidade (EV-13). */
+    /** A posição real exige esta velocidade (RF-122). */
     public static final int POSITION_BAUD = 115200;
 
     private final EventLog log;
@@ -67,7 +67,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     private int nextPlace;
 
     /**
-     * {@code block}: maior bloco durante o controle (EV-10). {@code pairing}: identidade deste
+     * {@code block}: maior bloco durante o controle (RF-119). {@code pairing}: identidade deste
      * computador e a do pareado (RF-142). {@code clipboard}: nulo sem a área de transferência.
      */
     public LocalChannel(
@@ -315,7 +315,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
 
     @Override
     public byte[] outgoing(long now) {
-        // Durante o controle, blocos pequenos, para não atrasar o mouse (EV-10).
+        // Durante o controle, blocos pequenos, para não atrasar o mouse (RF-119).
         return endpoint.next(now, control ? block : Ch9329.MAX_CHANNEL_DATA);
     }
 
@@ -358,7 +358,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     public void controlActive(boolean active) {
         if (control != active) {
             control = active;
-            // Os dados do computador local também atrasam o mouse (EV-11).
+            // Os dados do computador local também atrasam o mouse (RF-120).
             endpoint.bulkInterval(active ? Endpoint.CONTROL_BULK_NANOS : 0);
             sendControl();
         }

@@ -17,8 +17,8 @@ import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
 /**
- * Uma das pontas do canal, igual nos dois computadores (EV-03 e EV-07 a EV-12). Não usa threads nem
- * relógio próprios: quem a usa entrega o que chega em {@link #receive} e pede o que enviar em
+ * Uma das pontas do canal, igual nos dois computadores (RF-112 e RF-116 a RF-121). Não usa threads
+ * nem relógio próprios: quem a usa entrega o que chega em {@link #receive} e pede o que enviar em
  * {@link #next}, que também percebe a ausência da outra ponta. Os métodos podem ser chamados de
  * qualquer thread e não esperam por nada; o ouvinte é chamado fora da trava interna.
  *
@@ -36,7 +36,7 @@ import java.util.zip.Inflater;
  *       partir do primeiro não confirmado. Repetidos são ignorados.
  *   <li>Mensagens de menor prioridade, como a área de transferência: iguais, em uma sequência
  *       própria, que só usa o canal quando a principal não tem nada a enviar (RF-118).
- *   <li>Posições: não são reenviadas, e vale só a mais recente (EV-08). Elas e as confirmações
+ *   <li>Posições: não são reenviadas, e vale só a mais recente (RF-117). Elas e as confirmações
  *       levam marca de 4 bytes, para caber nos blocos de 16 bytes (RF-145).
  * </ul>
  */
@@ -93,7 +93,7 @@ public final class Endpoint {
         }
     }
 
-    /** Muda quando o formato deixa de ser compatível com o anterior (EV-04). */
+    /** Muda quando o formato deixa de ser compatível com o anterior (RF-113). */
     public static final int VERSION = 2;
 
     public static final int ROLE_LOCAL = 1;
@@ -104,13 +104,13 @@ public final class Endpoint {
 
     /**
      * Meio segundo: com a ausência de 3 s, tolera cerca de cinco apresentações perdidas seguidas
-     * (EV-05).
+     * (RF-114).
      */
     static final long HELLO_NANOS = 500_000_000L;
 
     /**
      * Intervalo entre blocos de menor prioridade durante o controle do computador remoto, para não
-     * atrasar o mouse (EV-11).
+     * atrasar o mouse (RF-120).
      */
     public static final long CONTROL_BULK_NANOS = 20_000_000L;
 
@@ -234,7 +234,7 @@ public final class Endpoint {
             if (resendIndex < unacked.size()) {
                 Fragment f = unacked.get(resendIndex);
                 if (f.segment().length > max) {
-                    return null; // criado antes do limite atual; espera o fim do controle (EV-10)
+                    return null; // criado antes do limite atual; espera o fim do controle (RF-119)
                 }
                 if (resendIndex++ == 0) {
                     baseSentAt = now;
@@ -542,7 +542,7 @@ public final class Endpoint {
 
     /**
      * Intervalo mínimo entre blocos de menor prioridade. Durante o controle, os dados também
-     * atrasam o mouse (EV-11).
+     * atrasam o mouse (RF-120).
      */
     public synchronized void bulkInterval(long nanos) {
         bulkInterval = nanos;
@@ -569,7 +569,7 @@ public final class Endpoint {
     }
 
     /**
-     * Próximo bloco a enviar, com até {@code max} bytes, ou {@code null}. A ordem segue o EV-09:
+     * Próximo bloco a enviar, com até {@code max} bytes, ou {@code null}. A ordem segue o RF-118:
      * confirmações, apresentação, posição, mensagens confiáveis e as de menor prioridade.
      */
     public byte[] next(long now, int max) {
@@ -657,7 +657,7 @@ public final class Endpoint {
 
     // ---------------------------------------------------------------- recepção
 
-    /** Bloco recebido da outra ponta. Dados corrompidos ou inesperados são descartados (EV-12). */
+    /** Bloco recebido da outra ponta. Dados corrompidos ou inesperados são descartados (RF-121). */
     public void receive(byte[] data, long now) {
         List<Runnable> events = new ArrayList<>();
         synchronized (this) {

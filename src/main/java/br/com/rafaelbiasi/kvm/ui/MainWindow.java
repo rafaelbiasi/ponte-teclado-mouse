@@ -518,7 +518,7 @@ public final class MainWindow {
         adapterBaud.setEnabled(phase == Phase.CONNECTED && healthy && s == ControlState.LOCAL);
         sendTest.setEnabled(controller.testsAllowed());
         calibrate.setEnabled(controller.testsAllowed());
-        // Com as telas informadas pelo computador remoto, a calibração não é necessária (EV-16).
+        // Com as telas informadas pelo computador remoto, a calibração não é necessária (RF-125).
         RemoteInfo remote = controller.remoteInfo();
         calibrate.setVisible(remote == null || remote.layout() == null);
 
@@ -538,7 +538,7 @@ public final class MainWindow {
         }
     }
 
-    /** Situação do canal com o programa do computador remoto (EV-06). */
+    /** Situação do canal com o programa do computador remoto (RF-115). */
     private String channelText() {
         if (!app.settings.get(Settings.CHANNEL_ENABLED)) {
             return "Desligado";

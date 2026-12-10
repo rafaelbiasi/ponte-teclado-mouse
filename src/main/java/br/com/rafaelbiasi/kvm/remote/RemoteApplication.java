@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 /**
- * A aplicação no papel de computador remoto (EV-01 e EV-02). Não captura teclado e mouse, não usa
+ * A aplicação no papel de computador remoto (RF-110 e RF-111). Não captura teclado e mouse, não usa
  * portas seriais e roda como usuário comum.
  */
 public final class RemoteApplication {

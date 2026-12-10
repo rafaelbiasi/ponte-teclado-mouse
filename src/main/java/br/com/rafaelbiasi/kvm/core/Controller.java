@@ -111,7 +111,8 @@ public final class Controller {
     private boolean warpOdd;
     private boolean leftReturnEdge;
 
-    // Programa do computador remoto (evolução). Usados pela thread de captura, exceto as consultas.
+    // Programa do computador remoto (seção 4.18). Usados pela thread de captura, exceto as
+    // consultas.
     private RemoteChannel channel;
     private volatile RemoteInfo remote;
     private Point realPosition;
@@ -459,7 +460,7 @@ public final class Controller {
 
     /**
      * Telas em vigor: as informadas pelo computador remoto ou, sem o canal, as configuradas
-     * (EV-15).
+     * (RF-124).
      */
     private ScreenLayout layout() {
         RemoteInfo r = remote;
@@ -515,8 +516,8 @@ public final class Controller {
     }
 
     /**
-     * Telas mudaram no computador remoto: tudo é atualizado, mesmo durante o controle dele (EV-15 e
-     * EV-17).
+     * Telas mudaram no computador remoto: tudo é atualizado, mesmo durante o controle dele (RF-124
+     * e RF-126).
      */
     private void applyRemoteGeometry() {
         String key = pointerKey();
@@ -540,8 +541,8 @@ public final class Controller {
     }
 
     /**
-     * Posição real do ponteiro, informada pelo programa do computador remoto (EV-18). Apenas
-     * corrige a estimativa: nenhuma posição transfere o controle (EV-22).
+     * Posição real do ponteiro, informada pelo programa do computador remoto (RF-127). Apenas
+     * corrige a estimativa: nenhuma posição transfere o controle (RF-131).
      */
     public void remotePosition(RemoteChannel ch, Point p, int placeEcho, boolean available) {
         if (ch != channel || remote == null) {
@@ -569,7 +570,7 @@ public final class Controller {
 
     /**
      * Usa a posição real enquanto ela chega. Se deixar de chegar durante o controle, inclusive na
-     * tela de bloqueio, volta às regras da seção 4.17 sem interromper o controle (EV-20).
+     * tela de bloqueio, volta às regras da seção 4.17 sem interromper o controle (RF-129).
      */
     private void updateTracking() {
         RemoteInfo r = remote;
@@ -600,7 +601,7 @@ public final class Controller {
         }
     }
 
-    /** Coloca o ponteiro pelo programa do computador remoto (EV-21). */
+    /** Coloca o ponteiro pelo programa do computador remoto (RF-130). */
     private void place(Point p) {
         placeId = channel.place(p);
         placePending = true;
@@ -775,7 +776,7 @@ public final class Controller {
         Point touch = m.box().nearEdge(side, 0, along);
         // Qualquer monitor serve de saída, mas a chegada é sempre na tela principal do computador
         // remoto. Com a
-        // posição real, é na tela voltada para o portal (decisão 1 da evolução).
+        // posição real, é na tela voltada para o portal (RF-127).
         double fraction = m.box().fraction(side, touch);
         Point destination = pointer.tracking() ? pointer.layout().returnEdge(side, fraction) : null;
         if (destination == null) {

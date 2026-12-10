@@ -41,7 +41,7 @@ public final class ClipboardSync {
 
     private static final long POLL_MILLIS = 250;
 
-    /** Vazão do canal com o mouse parado, para a estimativa de tempo (Anexo A.3 da evolução). */
+    /** Vazão do canal com o mouse parado, para a estimativa de tempo (Anexo A.9). */
     static final int CHANNEL_BYTES_PER_SECOND = 6_000;
 
     private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");

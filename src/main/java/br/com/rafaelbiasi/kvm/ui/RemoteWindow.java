@@ -45,7 +45,7 @@ import javax.swing.WindowConstants;
 
 /**
  * Janela e ícone da bandeja no papel de computador remoto: mostra se há conexão com o computador
- * local (EV-02).
+ * local (RF-111).
  */
 public final class RemoteWindow {
     private final RemoteApplication app;
