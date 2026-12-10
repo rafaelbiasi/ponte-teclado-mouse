@@ -6,13 +6,14 @@ atualize a especificação na mesma alteração. As convenções do código est�
 ## Comandos
 
 ```
-mvn test
-mvn spotless:apply
-mvn verify
+./mvnw test
+./mvnw spotless:apply
+./mvnw verify
 ```
 
-O `mvn verify` compila, testa, gera `target/kvm.jar` e falha se algum arquivo Java estiver fora do formato
-(google-java-format, estilo AOSP). Para corrigir a formatação de uma vez, use `mvn spotless:apply`.
+O `mvnw` é o Maven Wrapper: baixa a versão do Maven usada pelo projeto na primeira vez e dispensa instalá-lo. No
+Prompt de Comando, use `mvnw` sem o `./`. O `./mvnw verify` compila, testa, gera `target/kvm.jar` e falha se algum arquivo Java estiver fora do formato
+(google-java-format, estilo AOSP). Para corrigir a formatação de uma vez, use `./mvnw spotless:apply`.
 
 ## Hook de commit
 
@@ -29,5 +30,5 @@ fora do commit não contam. Se encontrar algo, o commit não é feito:
 - formatação: o hook já a corrige nos arquivos; revise com `git diff`, inclua com `git add` e commite de novo;
 - compilação ou testes: ele mostra o erro.
 
-Para commitar mesmo assim, use `git commit --no-verify` (no IntelliJ IDEA, desmarque *Run Git hooks*). Sem Maven
-disponível, o commit segue com um aviso.
+Para commitar mesmo assim, use `git commit --no-verify` (no IntelliJ IDEA, desmarque *Run Git hooks*). O hook usa o
+Maven Wrapper, ou o Maven indicado na variável `MAVEN_CMD`.

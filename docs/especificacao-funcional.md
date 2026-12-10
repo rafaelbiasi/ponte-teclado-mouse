@@ -658,7 +658,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-62 | Canal conectado | Um dado é alterado no caminho, com a verificação refeita | A mensagem é recusada e contada, e a conexão é mantida |
 | CA-63 | Copiar e colar permitido nos dois sentidos | Um texto de 4 MB é copiado | A janela mostra o tamanho comprimido e o tempo estimado; com **Enviar cópia**, o texto chega idêntico |
 | CA-64 | Computadores pareados | O arquivo da identidade fica ilegível e a aplicação é reaberta | O arquivo é mantido como `canal.chave.invalida`, o aviso informa esse nome, e o pareamento é pedido de novo |
-| CA-65 | `kvm.jar` gerado por `mvn package` em um repositório Git | A aplicação é aberta, ou executada com `--versao` | O título mostra a versão; o registro e o console mostram a versão e o commit |
+| CA-65 | `kvm.jar` gerado por `./mvnw package` em um repositório Git | A aplicação é aberta, ou executada com `--versao` | O título mostra a versão; o registro e o console mostram a versão e o commit |
 | CA-66 | Canal conectado | Blocos com marca de autenticidade inválida chegam sem parar | O canal recomeça com chaves novas duas vezes e, na terceira, fica desativado, com um aviso; teclado e mouse continuam funcionando |
 | CA-67 | Gravar o registro em arquivo ligado, com 16 KB por arquivo e 2 anteriores | A aplicação é usada até gerar muitos eventos e depois encerrada à força | `registro.txt`, `registro.1.txt` e `registro.2.txt` existem, nenhum passa de 16 KB, e o arquivo atual tem os eventos até pouco antes do encerramento |
 

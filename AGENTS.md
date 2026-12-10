@@ -16,17 +16,17 @@ antes de alterar uma regra.
 ## Comandos
 
 ```
-mvn test
-mvn test -Dtest=ControllerTest
-mvn spotless:apply
-mvn package
-mvn test -Dtest=DocumentationImages -Dkvm.capturas=true
+./mvnw test
+./mvnw test -Dtest=ControllerTest
+./mvnw spotless:apply
+./mvnw package
+./mvnw test -Dtest=DocumentationImages -Dkvm.capturas=true
 ```
 
-`spotless:apply` formata o código (google-java-format, estilo AOSP); `mvn verify` falha se algo estiver fora do
+`spotless:apply` formata o código (google-java-format, estilo AOSP); `./mvnw verify` falha se algo estiver fora do
 formato. `package` gera `target/kvm.jar`. O último refaz as imagens de `docs/imagens` usadas no README (veja a seção
-Código dele); rode-o quando a interface mudar, depois do commit. Se `mvn` não estiver no PATH, use o do IntelliJ
-IDEA, em `plugins/maven-plugin/lib/maven3/bin/mvn.cmd`, dentro da pasta de instalação.
+Código dele); rode-o quando a interface mudar, depois do commit. O `mvnw` é o Maven Wrapper: usa o Maven 3.9.16,
+baixado na primeira vez para `~/.m2/wrapper`, e precisa só do Java.
 
 ## Estrutura
 

@@ -31,10 +31,11 @@ A ponta **CH9329** vai ao computador remoto, que a reconhece como teclado e mous
 
 ## Gerar e executar
 
-Requer Windows de 64 bits, Java 21 e Maven.
+Requer Windows de 64 bits e Java 21. O Maven vem pelo Maven Wrapper, que baixa a versão do projeto na primeira vez:
+`./mvnw` no PowerShell e no Git Bash, `mvnw` no Prompt de Comando.
 
 ```
-mvn package
+./mvnw package
 javaw -jar target/kvm.jar
 ```
 
@@ -281,7 +282,7 @@ As imagens das janelas e dos ícones, em `docs/imagens`, são refeitas por um co
 na interface, para que a versão no título não apareça "com alterações":
 
 ```
-mvn test -Dtest=DocumentationImages -Dkvm.capturas=true
+./mvnw test -Dtest=DocumentationImages -Dkvm.capturas=true
 ```
 
 Ele monta só as janelas, com as configurações padrão e uma pasta temporária: não usa o adaptador, não captura teclado

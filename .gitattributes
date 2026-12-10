@@ -1,0 +1,5 @@
+# Lidos pelo sh: precisam de LF. O script do Maven Wrapper para o Windows precisa de CRLF.
+mvnw text eol=lf
+.mvn/wrapper/maven-wrapper.properties text eol=lf
+.githooks/* text eol=lf
+*.cmd text eol=crlf
