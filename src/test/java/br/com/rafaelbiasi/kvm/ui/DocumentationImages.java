@@ -144,6 +144,8 @@ class DocumentationImages {
                     int index = tabs.indexOfTab(tab);
                     assertTrue(index >= 0, "aba não encontrada: " + tab);
                     tabs.setSelectedIndex(index);
+                    // Sem foco, e sem o contorno dele, que mudaria de lugar a cada vez.
+                    d.setFocusableWindowState(false);
                     d.addNotify();
                     d.validate();
                     JScrollPane scroll = (JScrollPane) tabs.getSelectedComponent();
