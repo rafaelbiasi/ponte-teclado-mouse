@@ -606,4 +606,20 @@ class ControllerTest {
         b.controller.onPosition(7, 1919, 1000);
         assertFalse(b.controller.capturing());
     }
+
+    @Test
+    void returnLogsMotionIntervalsOfTheRemotePeriod() { // RF-133, CA-46
+        Bench b = new Bench();
+        b.motionTimes = new MotionTimes.Summary(500, 1.0, 2.0);
+        cross(b);
+        b.motionTimes = new MotionTimes.Summary(1234, 6.4, 9.86);
+        b.move(3000, 0);
+        assertEquals(ControlState.LOCAL, b.controller.state());
+        assertTrue(
+                b.log.text()
+                        .contains(
+                                "Movimentos enviados: 1234 intervalos, 99% até 6,4 ms, maior 9,9 ms."),
+                b.log.text());
+        assertFalse(b.log.text().contains("500 intervalos"), "o que veio antes da ida não conta");
+    }
 }

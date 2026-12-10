@@ -17,4 +17,12 @@ public interface RemoteSink {
 
     /** Quantidade de mensagens de deslocamento relativo ainda por enviar. */
     int relativeBacklog();
+
+    /**
+     * Intervalos entre movimentos enviados desde a chamada anterior (RF-133); nulo se não houver o
+     * bastante.
+     */
+    default MotionTimes.Summary takeMotionTimes() {
+        return null;
+    }
 }

@@ -211,6 +211,16 @@ final class Bench implements LocalDesktop, RemoteSink {
         return healthy;
     }
 
+    /** Resumo que o adaptador simulado informa na próxima consulta (RF-133). */
+    MotionTimes.Summary motionTimes;
+
+    @Override
+    public MotionTimes.Summary takeMotionTimes() {
+        MotionTimes.Summary m = motionTimes;
+        motionTimes = null;
+        return m;
+    }
+
     @Override
     public int relativeBacklog() {
         return 0;

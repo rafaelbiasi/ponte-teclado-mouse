@@ -549,6 +549,7 @@ Os testes verificam o adaptador e o mapeamento da tela sem transferir o controle
 - **RF-92.** Os testes 13 a 15, executados em sequência, confirmam que o ponteiro alcança outra tela do computador remoto na direção configurada e volta à principal.
 - **RF-93.** O teste 14 envia somente o deslocamento, sem botões, roda ou posicionamento absoluto antes ou depois. Ele não altera a posição virtual, pois o resultado real é desconhecido.
 - **RF-94.** A aplicação deixa claro que a confirmação do adaptador indica comando aceito, e que o efeito deve ser observado no computador remoto.
+- **RF-133.** Ao voltar ao computador local, o registro informa a fluidez do período no computador remoto: quantos intervalos entre movimentos enviados ao adaptador foram medidos, o valor abaixo do qual ficam 99% deles e o maior. Só contam os intervalos com o mouse em uso contínuo, e não as pausas. Com menos de 100 intervalos, nada é informado. Serve para conferir o RQ-03 e o CA-46.
 
 ## 8. Requisitos de qualidade
 
@@ -611,7 +612,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-43 | Computador remoto sem o programa | A aplicação é usada | Tudo funciona como antes da seção 4.18 |
 | CA-44 | Controle no computador remoto, programa conectado | O programa do computador remoto é encerrado à força | O controle continua, com a posição estimada |
 | CA-45 | Canal com perdas e dados corrompidos simulados | Dados são trocados por 10 minutos | Tudo chega íntegro e em ordem, e a conexão é mantida |
-| CA-46 | Controle no computador remoto, a 115200, com o canal em uso | O mouse é movido sem parar | 99% dos intervalos entre movimentos ficam abaixo de 10 ms |
+| CA-46 | Controle no computador remoto, a 115200, com o canal em uso | O mouse é movido sem parar | 99% dos intervalos entre movimentos ficam abaixo de 10 ms, conforme o registro (RF-133) |
 | CA-47 | Computador remoto com duas telas, nada configurado | O programa do computador remoto conecta | As duas telas aparecem corretamente |
 | CA-48 | Situação do CA-47 | Uma das telas é removida e reconectada | As telas são atualizadas, sem intervenção |
 | CA-49 | Duas telas, aceleração do ponteiro ligada, posição real em uso | O usuário vai à segunda tela e volta ao computador local, dez vezes | O retorno sempre ocorre na borda real, sem empurrão extra |
@@ -629,7 +630,7 @@ Estes pontos dependem de equipamentos ou programas externos. Recomenda-se um pro
 | 2 | Arrastar entre telas do computador remoto | CA-32, com as formas de envio de botões do Anexo A.8 |
 | 3 | Movimento do ponteiro por acesso remoto | CA-22, com cada programa de acesso remoto utilizado |
 | 4 | Teclas multimídia no adaptador | CA-26 e tabela do Anexo A.6 |
-| 5 | Canal de dados do adaptador no computador remoto | Teste do canal (RF-132), a 9600 e a 115200, antes dos CA-43 a CA-52 |
+| 5 | Canal de dados do adaptador no computador remoto | Teste do canal (RF-132), antes dos CA-43 a CA-52. **Validado** em 09/12/2026, a 115200 |
 
 ---
 

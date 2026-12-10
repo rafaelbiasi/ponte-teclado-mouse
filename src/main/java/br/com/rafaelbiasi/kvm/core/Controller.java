@@ -2,12 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.config.Settings;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Consumer;
 
 /**
@@ -829,6 +824,7 @@ public final class Controller {
         if (viaChannel && !destination.equals(pointer.position())) {
             place(destination);
         }
+        sink.takeMotionTimes(); // a medida vale para cada período no computador remoto (RF-133)
         origin = monitor;
         lastLocal = cursor;
         portalReady = false;
@@ -955,8 +951,25 @@ public final class Controller {
             desktop.moveCursor(target);
         }
         send(release);
+        logMotionTimes();
         if (geometryPending) {
             settingsChanged();
+        }
+    }
+
+    /** Fluidez do período no computador remoto, para conferir o CA-46 (RF-133). */
+    private void logMotionTimes() {
+        RemoteSink s = sink;
+        MotionTimes.Summary m = s == null ? null : s.takeMotionTimes();
+        if (m != null) {
+            log.info(
+                    String.format(
+                            Locale.forLanguageTag("pt-BR"),
+                            "Movimentos enviados: %d intervalos, 99%% até %.1f ms, maior %.1f ms%s.",
+                            m.count(),
+                            m.p99Millis(),
+                            m.maxMillis(),
+                            channel != null ? ", com o programa do computador remoto" : ""));
         }
     }
 
@@ -971,7 +984,8 @@ public final class Controller {
             return null;
         }
         Point p = pointer.position();
-        double fraction = pointer.layout().at(p.x(), p.y()).box().fraction(side, p);
+        double fraction =
+                Objects.requireNonNull(pointer.layout().at(p.x(), p.y())).box().fraction(side, p);
         return primary.box().atFraction(side, settings.get(Settings.RETURN_INSET), fraction);
     }
 

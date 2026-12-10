@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.Controller;
+import br.com.rafaelbiasi.kvm.core.MotionTimes;
 import br.com.rafaelbiasi.kvm.core.Report;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -241,6 +242,25 @@ class AdapterLinkTest {
             link.send(List.of(new Report.Keyboard(i & 1, List.of())));
         }
         assertTrue(failure.get(2, TimeUnit.SECONDS).contains("128"));
+    }
+
+    @Test
+    void measuresMotionIntervalsOnlyWhileTheMouseKeepsMoving() throws Exception { // RF-133
+        connect();
+        for (int burst = 0; burst < 2; burst++) {
+            long end = System.nanoTime() + 600_000_000L;
+            while (System.nanoTime() < end) {
+                link.send(List.of(new Report.Relative(1, 0, 0, 0, true)));
+                Thread.yield();
+            }
+            drain();
+            Thread.sleep(300); // o mouse parou: a pausa não é um intervalo entre movimentos
+        }
+        MotionTimes.Summary s = link.takeMotionTimes();
+        assertNotNull(s);
+        assertTrue(s.count() >= MotionTimes.MIN_COUNT, s.toString());
+        assertTrue(s.maxMillis() < 250, s.toString());
+        assertNull(link.takeMotionTimes(), "cada resumo começa do zero");
     }
 
     @Test

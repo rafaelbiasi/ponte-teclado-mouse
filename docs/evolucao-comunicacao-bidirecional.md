@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Situação** | Etapas 0 a 3 implementadas, **sem teste com um computador remoto**. Etapas 4 a 7 propostas |
+| **Situação** | Etapa 0 concluída (Anexo A.6). Etapas 1 a 3 implementadas, **sem teste com o computador remoto**. Etapas 4 a 7 propostas |
 | **Data** | 07/12/2026 |
 | **Base** | [Especificação funcional](especificacao-funcional.md), que continua valendo até cada etapa ser implementada |
 
@@ -207,9 +207,10 @@ As etapas 0 a 3 foram implementadas juntas, a pedido, antes da validação da et
 |---|---|
 | EV-01 a EV-22 | RF-110 a RF-131, na mesma ordem |
 | Programa mínimo da etapa 0 | RF-132 (`--teste-canal`) |
+| Medida da fluidez, para o CE-04 | RF-133 |
 | CE-01 a CE-10 | CA-43 a CA-52 |
 
-Testadas apenas com simulações (adaptador, canal com perdas e corrupção, e sistema do computador remoto). **Antes de usar, valide a etapa 0 com o computador remoto**, pelo teste do canal.
+Testadas apenas com simulações (adaptador, canal com perdas e corrupção, e sistema do computador remoto). A etapa 0 foi concluída com o computador remoto (Anexo A.6).
 
 | # | Etapa | Requisitos | Concluída quando |
 |---|---|---|---|
@@ -229,7 +230,19 @@ A parte da etapa 4 para computador remoto com uma só tela não depende das ante
 1. No Gerenciador de Dispositivos do computador remoto, confirmar um dispositivo com `VID_1A86&PID_E129&MI_03`.
 2. Fechar a Ponte no computador local.
 3. Executar `java -jar kvm.jar --teste-canal` nos dois computadores; no computador remoto, uma vez antes com `--papel=remoto`.
-4. Trocar mensagens nos dois sentidos, a 9600 e depois a 115200.
+4. Trocar mensagens nos dois sentidos, na velocidade em uso. Iniciar primeiro no computador remoto.
+
+**Como validar a etapa 1**
+
+Preparação: o mesmo `kvm.jar` nos dois computadores, o adaptador a 115200 e, no computador remoto, a aplicação aberta uma vez com `--papel=remoto`. O papel fica memorizado.
+
+| Critério | Como fazer | Esperado |
+|---|---|---|
+| CE-01 (CA-43) | Com o programa do computador remoto fechado, usar a Ponte normalmente: ir e voltar pelo portal, digitar, clicar, rolar, usar o atalho de alternar | Tudo como antes. Em Situação, o programa remoto aparece como ausente |
+| Reconhecimento (RF-112) | Abrir o programa do computador remoto com a Ponte já aberta; depois, o contrário; depois, reabrir cada lado com o outro em execução | Em até 3 s, a Situação mostra "Conectado", com sistema e telas, nas duas janelas |
+| CE-02 (CA-44) | Com o controle no computador remoto e o programa conectado, encerrar o `java`/`javaw` do computador remoto pelo Gerenciador de Tarefas, sem parar de mover o mouse | O controle continua. Em até 3 s, o registro informa que o programa deixou de responder. Ao reabri-lo, ele volta a conectar |
+| CE-03 (CA-45) | Coberto pela simulação com perdas e corrupção (`EndpointTest`). No equipamento, basta observar o uso das etapas seguintes | Nenhum aviso de dados inválidos, e a conexão mantida |
+| CE-04 (CA-46) | Com o programa conectado, mover o mouse sem parar no computador remoto por cerca de 30 s, de preferência um mouse de 1000 Hz, e voltar. Repetir com o programa fechado, para comparar | A linha "Movimentos enviados" do registro (RF-133) mostra 99% até menos de 10 ms |
 
 ## 7. Critérios de aceitação
 
@@ -238,7 +251,7 @@ A parte da etapa 4 para computador remoto com uma só tela não depende das ante
 | CE-01 | Computador remoto sem o programa | A aplicação é usada | Tudo funciona como hoje |
 | CE-02 | Controle no computador remoto, canal ativo | O programa do computador remoto é encerrado à força | O controle continua, no modo atual |
 | CE-03 | Canal com perdas e dados corrompidos simulados | Dados são trocados por 10 minutos | Tudo chega íntegro e em ordem, e a conexão é mantida |
-| CE-04 | Controle no computador remoto, a 115200, com transferência em andamento | O mouse é movido sem parar | 99% dos intervalos entre movimentos ficam abaixo de 10 ms |
+| CE-04 | Controle no computador remoto, a 115200, com transferência em andamento | O mouse é movido sem parar | 99% dos intervalos entre movimentos ficam abaixo de 10 ms, conforme o registro (RF-133) |
 | CE-05 | Computador remoto com duas telas, nada configurado | O programa do computador remoto conecta | As duas telas aparecem corretamente |
 | CE-06 | Situação do CE-05 | Uma das telas é removida e reconectada | As telas são atualizadas, sem intervenção |
 | CE-07 | Duas telas, aceleração do ponteiro ligada | O usuário vai à segunda tela e volta ao computador local, dez vezes | O retorno sempre ocorre na borda real, sem empurrão extra |
@@ -258,7 +271,7 @@ A parte da etapa 4 para computador remoto com uma só tela não depende das ante
 
 | # | Risco | Como tratar |
 |---|---|---|
-| 1 | O canal não estar acessível no computador remoto | Etapa 0, antes de qualquer construção |
+| 1 | O canal não estar acessível no computador remoto | **Afastado** pela etapa 0 (Anexo A.6) |
 | 2 | Cada computador pode ter regras próprias de compartilhamento | Confirmar com o responsável antes de ligar os recursos das etapas 5 e 6. Eles vêm desligados e precisam ser permitidos nos dois lados (EV-23 e EV-28) |
 | 3 | Atraso da captura HDMI na janela de vídeo, ainda não medido | Medir antes da etapa 4. O ponteiro local ajuda a apontar, mas não a arrastar ou digitar |
 | 4 | Posicionar o ponteiro pelo programa durante um arraste | Protótipo na etapa 3 |
@@ -335,3 +348,17 @@ Nenhum dos 12.600 eventos de mouse e 500 de teclado dos testes combinados se per
 ### A.5 Ainda não testado
 
 Outros adaptadores, Linux, teclas multimídia a 115200, uso por horas e atraso da captura HDMI.
+
+### A.6 Validação da etapa 0
+
+Teste do canal (`--teste-canal`) em 09/12/2026, com o adaptador ligado aos dois computadores, a 115200, por 20 s, com o mouse parado. O teste foi iniciado cerca de 3 s antes no computador local.
+
+| Sentido | Resultado |
+|---|---|
+| Computador local → remoto | 200 mensagens confirmadas pelo adaptador. 169 devolvidas pelo computador remoto: as 31 restantes foram enviadas antes de o teste começar nele |
+| Computador remoto → local | 180 recebidas, nenhuma faltando e nenhuma repetida. As últimas chegaram depois do fim da escuta no computador local |
+| Integridade | Nenhuma mensagem inválida e nenhum byte descartado pelo leitor |
+
+- O canal funciona nos dois sentidos com o computador remoto, com mensagens de 8 e 63 bytes.
+- 9600 não foi testado com o computador remoto, e o teste não é necessário: a velocidade só afeta o trecho serial, já medido a 9600 no Anexo A.3, e o computador remoto usa o USB do mesmo modo nas duas. Mudar a velocidade só para testar exigiria a gravação e o reinício do adaptador, ligados ao defeito 2 do Anexo A.4.
+- Ainda não testado: o canal com o mouse em uso entre computadores diferentes e o uso por mais tempo, cobertos pela etapa 1 (CE-04).

@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.adapter;
 
 import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.core.MotionTimes;
 import br.com.rafaelbiasi.kvm.core.RemoteSink;
 import br.com.rafaelbiasi.kvm.core.Report;
 import java.io.IOException;
@@ -90,6 +91,12 @@ public final class AdapterLink implements RemoteSink {
     private Report.Absolute lastAbsolute;
     private boolean mediaHeld;
     private boolean mediaWarned;
+
+    // Intervalos entre movimentos com o mouse em uso contínuo (RF-133). Usados só pela thread da
+    // conexão, exceto o resumo.
+    private final MotionTimes motionTimes = new MotionTimes();
+    private long lastMotionStart;
+    private boolean motionWaiting;
 
     /**
      * Sem isso, o equipamento na porta pode ser outro e só recebe a consulta de situação (RF-11).
@@ -190,6 +197,11 @@ public final class AdapterLink implements RemoteSink {
     }
 
     @Override
+    public MotionTimes.Summary takeMotionTimes() {
+        return motionTimes.take();
+    }
+
+    @Override
     public boolean send(List<? extends Report> reports) {
         synchronized (lock) {
             if (!healthy) {
@@ -233,24 +245,26 @@ public final class AdapterLink implements RemoteSink {
      * da roda no mesmo lugar e sentido também são somados. Nada mais é reunido (RF-41).
      */
     static Report merge(Report last, Report next) {
-        if (last instanceof Report.Absolute a
+        if (last instanceof Report.Absolute(int x, int y, int buttons2, int wheel2, boolean motion2)
                 && next instanceof Report.Absolute b
-                && a.buttons() == b.buttons()) {
-            if (a.motion() && b.motion()) {
+                && buttons2 == b.buttons()) {
+            if (motion2 && b.motion()) {
                 return b;
             }
-            if (a.x() == b.x() && a.y() == b.y() && sameWheel(a.wheel(), b.wheel())) {
-                return new Report.Absolute(a.x(), a.y(), a.buttons(), a.wheel() + b.wheel(), false);
+            if (x == b.x() && y == b.y() && sameWheel(wheel2, b.wheel())) {
+                return new Report.Absolute(x, y, buttons2, wheel2 + b.wheel(), false);
             }
         }
-        if (last instanceof Report.Relative a
-                && next instanceof Report.Relative b
-                && a.buttons() == b.buttons()) {
-            if (a.motion() && b.motion()) {
-                return new Report.Relative(a.dx() + b.dx(), a.dy() + b.dy(), a.buttons(), 0, true);
+        if (last instanceof Report.Relative(int dx, int dy, int buttons, int wheel, boolean motion)
+                && next
+                        instanceof
+                        Report.Relative(int dx1, int dy1, int buttons1, int wheel1, boolean motion1)
+                && buttons == buttons1) {
+            if (motion && motion1) {
+                return new Report.Relative(dx + dx1, dy + dy1, buttons, 0, true);
             }
-            if ((a.dx() | a.dy() | b.dx() | b.dy()) == 0 && sameWheel(a.wheel(), b.wheel())) {
-                return new Report.Relative(0, 0, a.buttons(), a.wheel() + b.wheel(), false);
+            if ((dx | dy | dx1 | dy1) == 0 && sameWheel(wheel, wheel1)) {
+                return new Report.Relative(0, 0, buttons, wheel + wheel1, false);
             }
         }
         return null;
@@ -364,7 +378,7 @@ public final class AdapterLink implements RemoteSink {
                 return;
             }
             switch (item) {
-                case Report r -> transmit(r);
+                case Report r -> transmitTimed(r);
                 case Request r -> execute(r);
                 case null, default -> {}
             }
@@ -404,13 +418,41 @@ public final class AdapterLink implements RemoteSink {
         }
     }
 
+    /**
+     * Mede o intervalo desde o movimento anterior quando outro já esperava na fila ao fim dele: o
+     * mouse estava em uso contínuo, e o intervalo inclui o que o adaptador fez entre os dois, como
+     * o canal (RF-133).
+     */
+    private void transmitTimed(Report r) throws IOException {
+        boolean motion =
+                r instanceof Report.Absolute a && a.motion()
+                        || r instanceof Report.Relative d && d.motion();
+        if (!motion) {
+            transmit(r);
+            return;
+        }
+        long start = System.nanoTime();
+        if (motionWaiting) {
+            motionTimes.add(start - lastMotionStart);
+        }
+        transmit(r);
+        lastMotionStart = start;
+        synchronized (lock) {
+            motionWaiting =
+                    queue.stream()
+                            .anyMatch(o ->
+                                    o instanceof Report.Absolute a && a.motion()
+                                            || o instanceof Report.Relative d && d.motion());
+        }
+    }
+
     private void transmit(Report r) throws IOException {
         // Anotado antes do envio: um comando sem resposta pode ter sido executado.
         switch (r) {
             case Report.Absolute a -> lastAbsolute = a;
-            case Report.Relative d -> {}
+            case Report.Relative ignored -> {}
             case Report.Media m -> mediaHeld = m.bits() != 0;
-            case Report.Keyboard k -> {}
+            case Report.Keyboard ignored -> {}
         }
         try {
             exchange.call(Ch9329.command(r), Ch9329.data(r));
