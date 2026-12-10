@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class MessageTest {
@@ -115,5 +116,51 @@ class MessageTest {
                                         new Message.Status(
                                                 spoofed, 10, false, false, false, false)));
         assertEquals("Windowseboda", st.system());
+    }
+
+    @Test
+    void changedOrRandomBytesAreRefusedOnlyAsInvalid() { // RF-121
+        List<Message> samples =
+                List.of(
+                        new Message.Control(true, true, 16),
+                        new Message.Place(3, 100, -100),
+                        new Message.Screens(
+                                List.of(
+                                        new Message.ScreenInfo(
+                                                0, 0, 1920, 1080, 100, true, "DISPLAY1", "Tela"))),
+                        new Message.Status("Windows 11", 10, true, false, false, true),
+                        new Message.Position(1, 2, 3, true),
+                        new Message.ClipboardRules(true, true),
+                        new Message.ClipboardText("texto çã 😀"));
+        Random random = new Random(31);
+        int accepted = 0;
+        for (int i = 0; i < 50_000; i++) {
+            byte[] data;
+            if (i % 5 == 0) {
+                data = new byte[random.nextInt(40)];
+                random.nextBytes(data);
+            } else {
+                data = Message.encode(samples.get(random.nextInt(samples.size())));
+                switch (random.nextInt(3)) {
+                    case 0 -> data[random.nextInt(data.length)] = (byte) random.nextInt(256);
+                    case 1 -> data = Arrays.copyOf(data, random.nextInt(data.length + 1));
+                    default -> {
+                        data = Arrays.copyOf(data, data.length + 1 + random.nextInt(8));
+                        data[data.length - 1] = (byte) random.nextInt(256);
+                    }
+                }
+            }
+            try {
+                Message m =
+                        Message.decode(
+                                data,
+                                random.nextBoolean() ? Message.MAX_SIZE : Message.MAX_BULK_SIZE);
+                accepted++;
+                assertNotNull(Message.encode(m), "o que é aceito também pode ser enviado");
+            } catch (IllegalArgumentException expected) {
+                // recusado como inválido: o esperado
+            }
+        }
+        assertTrue(accepted > 0, "alterações em campos livres continuam válidas");
     }
 }

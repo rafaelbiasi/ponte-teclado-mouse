@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
@@ -535,5 +536,105 @@ class EndpointTest {
         plain[0] = 2; // comprimida
         System.arraycopy(buffer, 0, plain, 1, n);
         assertNull(Endpoint.unpack(plain, Message.MAX_BULK_SIZE));
+    }
+
+    // ---------------------------------------------------------------- dados aleatórios (RF-121)
+
+    /** Um bloco estranho: aleatório, alterado ou montado com verificação correta. */
+    private static byte[] garbage(Random random, List<byte[]> seen) {
+        byte[] base = seen.get(random.nextInt(seen.size())).clone();
+        switch (random.nextInt(4)) {
+            case 0 -> {
+                byte[] b = new byte[random.nextInt(64)];
+                random.nextBytes(b);
+                return b;
+            }
+            case 1 -> {
+                base[random.nextInt(base.length)] ^= (byte) (1 + random.nextInt(255));
+                return base;
+            }
+            case 2 -> {
+                // Conteúdo alterado, com a verificação refeita: chega às regras do canal.
+                Segment s = Segment.decode(base);
+                byte[] body = s.body();
+                if (body.length > 0) {
+                    body[random.nextInt(body.length)] ^= (byte) (1 + random.nextInt(255));
+                }
+                if (random.nextInt(4) == 0) {
+                    body = Arrays.copyOf(body, random.nextInt(body.length + 2));
+                }
+                return new Segment(s.kind(), s.flags(), body).encode();
+            }
+            default -> {
+                byte[] body = new byte[random.nextInt(60)];
+                random.nextBytes(body);
+                return new Segment(random.nextInt(16), random.nextInt(16), body).encode();
+            }
+        }
+    }
+
+    @Test
+    void garbageNeverThrowsAndTheChannelRecovers() { // RF-121
+        Random fuzz = new Random(43);
+        List<byte[]> seen = new ArrayList<>();
+        Side[][] directions = {{local, remote}, {remote, local}};
+        for (int ms = 0; ms < 30_000; ms++) {
+            now += MILLI;
+            if (ms % 300 == 0) {
+                local.endpoint.send(new Message.Place(ms % 256, ms, -ms));
+                remote.endpoint.latest(new Message.Position(ms, ms, 0, true));
+                remote.endpoint.sendBulk(new Message.ClipboardText("abc".repeat(ms % 50)));
+            }
+            for (Side[] d : directions) {
+                for (byte[] s; (s = d[0].endpoint.next(now, d[0].max)) != null; ) {
+                    if (seen.size() < 2000) {
+                        seen.add(s.clone());
+                    }
+                    d[1].endpoint.receive(s, now);
+                }
+                if (ms % 20 == 0 && !seen.isEmpty()) {
+                    d[1].endpoint.receive(garbage(fuzz, seen), now);
+                }
+            }
+        }
+        assertTrue(local.endpoint.invalid() > 0 && remote.endpoint.invalid() > 0);
+        assertNotEquals(Endpoint.State.BLOCKED, local.endpoint.state());
+        assertNotEquals(Endpoint.State.BLOCKED, remote.endpoint.state());
+
+        run(5000);
+        assertEquals(Endpoint.State.CONNECTED, local.endpoint.state());
+        assertEquals(Endpoint.State.CONNECTED, remote.endpoint.state());
+        remote.messages.clear();
+        Message m = new Message.Place(1, 2, 3);
+        assertTrue(local.endpoint.send(m));
+        run(1000);
+        assertEquals(List.of(m), remote.messages);
+    }
+
+    @Test
+    void randomContentNeverThrows() { // RF-121, RF-144
+        Random random = new Random(44);
+        byte[] text = Message.encode(new Message.ClipboardText("texto ".repeat(40)));
+        for (int i = 0; i < 20_000; i++) {
+            byte[] plain = new byte[1 + random.nextInt(i % 2 == 0 ? 40 : 400)];
+            random.nextBytes(plain);
+            plain[0] = (byte) random.nextInt(4);
+            if (i % 3 == 0) {
+                // Compressão válida de dados aleatórios ou repetidos, depois alterada.
+                java.util.zip.Deflater d = new java.util.zip.Deflater();
+                d.setInput(random.nextBoolean() ? plain : text);
+                d.finish();
+                byte[] buffer = new byte[2048];
+                int n = d.deflate(buffer);
+                d.end();
+                plain = new byte[n + 1];
+                plain[0] = 2;
+                System.arraycopy(buffer, 0, plain, 1, n);
+                if (random.nextBoolean()) {
+                    plain[1 + random.nextInt(n)] ^= (byte) (1 + random.nextInt(255));
+                }
+            }
+            Endpoint.unpack(plain, random.nextBoolean() ? Message.MAX_SIZE : 64);
+        }
     }
 }

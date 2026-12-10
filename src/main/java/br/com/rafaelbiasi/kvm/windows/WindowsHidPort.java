@@ -114,7 +114,7 @@ public final class WindowsHidPort implements RemoteAgent.Port {
                     "leitura recusada pelo Windows (erro " + Native.getLastError() + ")");
         }
         int n = report[1] & 0xFF;
-        // O chip não confere a quantidade; acima de 63, o conteúdo não é confiável (Anexo A.1).
+        // O chip não confere a quantidade; acima de 63, o conteúdo não é confiável (Anexo A.9).
         if (read.getValue() < 2
                 || n == 0
                 || n > Ch9329.MAX_CHANNEL_DATA
