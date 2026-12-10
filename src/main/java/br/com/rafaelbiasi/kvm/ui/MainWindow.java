@@ -7,6 +7,7 @@ import br.com.rafaelbiasi.kvm.adapter.AdapterLink;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Parameters;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Phase;
 import br.com.rafaelbiasi.kvm.adapter.SerialTransport;
+import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.LocalChannel;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
@@ -96,6 +97,7 @@ public final class MainWindow {
 
     private Parameters shownParameters;
     private long shownLog = -1;
+    private final PairingPrompt pairing = new PairingPrompt("computador remoto");
 
     public MainWindow(Application app) {
         this.app = app;
@@ -472,6 +474,10 @@ public final class MainWindow {
                                         : pointer.exact() ? " (exata)" : " (estimada)")
                         : "Desconhecida");
         channel.setText(channelText());
+        LocalChannel current = app.channel();
+        if (current != null) {
+            pairing.check(frame, current.pairingRequest(), current::confirmPairing);
+        }
         // Texto grande copiado só vai com o pedido do usuário, que pode cancelar o envio (RF-136).
         ClipboardSync.Status copy = app.clipboard.status();
         clipboard.setText(copy.text());
@@ -541,6 +547,10 @@ public final class MainWindow {
             return "Sem conexão";
         }
         RemoteInfo info = c.info();
+        Endpoint.PairingRequest pairing = c.pairingRequest();
+        if (pairing != null && pairing.confirmedHere()) {
+            return "Pareamento: aguardando a confirmação no computador remoto";
+        }
         return info != null ? LocalChannel.describe(info) : c.status().label;
     }
 

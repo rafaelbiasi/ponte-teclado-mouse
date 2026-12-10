@@ -60,18 +60,6 @@ class MessageTest {
     }
 
     @Test
-    void positionFitsTheSmallBlock() { // EV-10
-        byte[] segment =
-                new Segment(
-                                Segment.DATAGRAM,
-                                0,
-                                Message.encode(
-                                        new Message.Position(-1_000_000, 1_000_000, 1, true)))
-                        .encode();
-        assertTrue(segment.length <= 16, segment.length + " bytes");
-    }
-
-    @Test
     void invalidDataIsRefused() { // EV-12
         byte[] place = Message.encode(new Message.Place(1, 2, 3));
         assertThrows(
@@ -99,5 +87,33 @@ class MessageTest {
                 ((Message.Screens) Message.decode(Message.encode(s))).screens().getFirst().name();
         assertTrue(received.startsWith("Telaç"));
         assertTrue(received.chars().allMatch(c -> c == 'ç' || Character.isLetter(c)));
+    }
+
+    @Test
+    void receivedTextIsNeverShownAsHtml() { // RF-139
+        String html = " <html><img src=file://servidor/a>";
+        Message status = new Message.Status(html, 10, false, false, false, false);
+        Message screens =
+                new Message.Screens(
+                        List.of(new Message.ScreenInfo(0, 0, 800, 600, 100, true, html, html)));
+        Message.Status st = (Message.Status) Message.decode(Message.encode(status));
+        Message.ScreenInfo screen =
+                ((Message.Screens) Message.decode(Message.encode(screens))).screens().getFirst();
+        for (String text : List.of(st.system(), screen.name(), screen.monitor())) {
+            assertFalse(text.contains("<"), text);
+            assertTrue(text.startsWith("html>"), text);
+        }
+    }
+
+    @Test
+    void receivedTextLosesDirectionOverrides() { // RF-139
+        String spoofed = "Windows‮eboda‏";
+        Message.Status st =
+                (Message.Status)
+                        Message.decode(
+                                Message.encode(
+                                        new Message.Status(
+                                                spoofed, 10, false, false, false, false)));
+        assertEquals("Windowseboda", st.system());
     }
 }

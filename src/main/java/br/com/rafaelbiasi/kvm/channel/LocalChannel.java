@@ -22,6 +22,9 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
         ABSENT("Ausente"),
         WAITING("Conectado, aguardando as informações"),
         CONNECTED("Conectado"),
+        PAIRING("Pareamento: confira o código nos dois computadores"),
+        REJECTED(
+                "Pareamento recusado; reinicie o programa do computador remoto para tentar de novo"),
         INCOMPATIBLE("Versão incompatível"),
         REFUSED("Recusado pelo adaptador"),
         CLOSED("Sem conexão");
@@ -61,8 +64,8 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     private int nextPlace;
 
     /**
-     * {@code block}: maior bloco durante o controle (EV-10). {@code clipboard}: nulo sem a área de
-     * transferência.
+     * {@code block}: maior bloco durante o controle (EV-10). {@code pairing}: identidade deste
+     * computador e a do pareado (RF-142). {@code clipboard}: nulo sem a área de transferência.
      */
     public LocalChannel(
             EventLog log,
@@ -70,6 +73,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
             int baud,
             int block,
             long absenceNanos,
+            Pairing pairing,
             ClipboardSync clipboard) {
         this.log = log;
         this.listener = listener;
@@ -83,6 +87,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                                 | Endpoint.FEATURE_POSITION
                                 | (clipboard != null ? Endpoint.FEATURE_CLIPBOARD : 0),
                         absenceNanos,
+                        pairing,
                         new Endpoint.Listener() {
                             @Override
                             public void stateChanged(Endpoint.State state, int features) {
@@ -93,6 +98,11 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                             public void received(Message message) {
                                 LocalChannel.this.received(message);
                             }
+
+                            @Override
+                            public void warning(String text) {
+                                log.warn(text);
+                            }
                         });
     }
 
@@ -102,6 +112,16 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
 
     public RemoteInfo info() {
         return info;
+    }
+
+    /** Pareamento em andamento, ou nulo (RF-142). */
+    public Endpoint.PairingRequest pairingRequest() {
+        return endpoint.pairingRequest();
+    }
+
+    /** Resposta do usuário ao código mostrado. */
+    public void confirmPairing(String code, boolean accept) {
+        endpoint.confirmPairing(code, accept);
     }
 
     /** A posição real pode ser usada nesta conexão. */
@@ -144,6 +164,20 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                     log.info(
                             "O programa do computador remoto deixou de responder; teclado e mouse continuam.");
                 }
+                lose();
+            }
+            case PAIRING -> {
+                status = Status.PAIRING;
+                log.info(
+                        "O programa do computador remoto pede pareamento: confira se o código é o "
+                                + "mesmo nos dois computadores.");
+                lose();
+            }
+            case REJECTED -> {
+                status = Status.REJECTED;
+                log.warn(
+                        "Pareamento recusado: o canal não será usado com o programa que se "
+                                + "apresentou. Teclado e mouse continuam funcionando.");
                 lose();
             }
             case INCOMPATIBLE -> {

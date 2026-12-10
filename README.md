@@ -77,9 +77,15 @@ computador local as telas, a velocidade do ponteiro e, a 115200, a posição rea
 e o empurrão adicional deixam de ser necessários. Para voltar ao papel normal, use o botão da janela ou
 `--papel=local`. Sem o programa, tudo funciona como antes.
 
+**Pareamento:** na primeira conexão, os dois computadores mostram um código de 6 dígitos. Confirme nos dois só se
+for o mesmo. As conexões seguintes são automáticas. Se um dos computadores voltar a perguntar sem que você tenha
+reinstalado nada, recuse: outra identidade está se apresentando. Para refazer o pareamento, apague o arquivo
+`canal.chave` da pasta de configurações e reabra a aplicação.
+
 **Copiar e colar** vem desligado. Para usá-lo, escolha o sentido nos dois computadores: no computador local, em
 **Configurações → Programa remoto**; no computador remoto, na janela da aplicação. Só texto é enviado, e só o que for
-copiado depois disso. Acima de 64 KB, o envio espera o botão **Enviar cópia**, e acima de 1 MB não acontece.
+copiado depois disso. O texto é comprimido; se ainda passar de 64 KB, o envio espera o botão **Enviar cópia**, que
+mostra o tempo estimado (cerca de 6 KB/s com o mouse parado). Acima de 4 MB, o envio não acontece.
 Senhas copiadas de gerenciadores de senhas não são enviadas.
 
 Antes do primeiro uso, valide o canal do adaptador, com a Ponte fechada no computador local, executando nos dois
@@ -203,10 +209,18 @@ Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela 
 - **O que é digitado não é armazenado**, e a aplicação não usa a rede. O registro de eventos fica só na memória.
 - **Copiar e colar** só funciona se permitido nos dois computadores. O texto vai pelo cabo do adaptador, e o registro
   mostra só o tamanho, nunca o conteúdo.
+- **O canal entre os computadores é cifrado e autenticado** (ChaCha20-Poly1305), com chaves novas a cada conexão, e
+  só funciona entre computadores pareados. A identidade de cada um fica em `canal.chave`, protegida pelo Windows para
+  o usuário.
 - **Com o controle local**, teclado e mouse funcionam normalmente. A aplicação só reconhece os atalhos e a chegada do
   ponteiro à borda.
 - **Com o controle remoto**, as entradas vão direto ao adaptador, e o ponteiro local fica oculto até a volta. A janela e
   o ícone da bandeja mostram qual computador está em uso.
+- **Só o teclado e o mouse físicos** controlam o computador remoto. Entradas geradas por programas, como o teclado
+  virtual, o AutoHotkey ou um programa de acesso remoto ao computador local, nunca são enviadas a ele nem acionam
+  atalhos ou portais. Com o controle remoto, elas são descartadas.
+- **No computador remoto**, a aplicação usa o canal do adaptador sozinha: outros programas não leem o que chega nem
+  enviam por ele. Os nomes recebidos do computador remoto aparecem sempre como texto simples.
 - **Se a aplicação for encerrada à força**, um pequeno processo auxiliar devolve o ponteiro, tenta soltar as
   teclas e termina.
 

@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.remote;
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.core.Point;
 import java.io.IOException;
@@ -48,6 +49,8 @@ public final class RemoteAgent {
         NO_ADAPTER("Adaptador não encontrado"),
         WAITING("Aguardando o computador local"),
         CONNECTED("Conectado ao computador local"),
+        PAIRING("Pareamento: confira o código nos dois computadores"),
+        REJECTED("Pareamento recusado; reinicie este programa para tentar de novo"),
         INCOMPATIBLE("Versão incompatível com a do computador local");
 
         public final String label;
@@ -92,13 +95,22 @@ public final class RemoteAgent {
     private Point lastPosition;
     private boolean lastAvailable;
 
-    public RemoteAgent(Port port, Desktop desktop, EventLog log, long absenceNanos) {
-        this(port, desktop, log, absenceNanos, null);
+    public RemoteAgent(
+            Port port, Desktop desktop, EventLog log, long absenceNanos, Pairing pairing) {
+        this(port, desktop, log, absenceNanos, pairing, null);
     }
 
-    /** {@code clipboard}: nulo sem a área de transferência. */
+    /**
+     * {@code pairing}: identidade deste computador e a do pareado (RF-142). {@code clipboard}: nulo
+     * sem a área de transferência.
+     */
     public RemoteAgent(
-            Port port, Desktop desktop, EventLog log, long absenceNanos, ClipboardSync clipboard) {
+            Port port,
+            Desktop desktop,
+            EventLog log,
+            long absenceNanos,
+            Pairing pairing,
+            ClipboardSync clipboard) {
         this.port = port;
         this.desktop = desktop;
         this.log = log;
@@ -110,6 +122,7 @@ public final class RemoteAgent {
                                 | Endpoint.FEATURE_POSITION
                                 | (clipboard != null ? Endpoint.FEATURE_CLIPBOARD : 0),
                         absenceNanos,
+                        pairing,
                         new Endpoint.Listener() {
                             @Override
                             public void stateChanged(Endpoint.State s, int features) {
@@ -126,6 +139,11 @@ public final class RemoteAgent {
                             @Override
                             public void received(Message m) {
                                 handle(m);
+                            }
+
+                            @Override
+                            public void warning(String text) {
+                                log.warn(text);
                             }
                         });
     }
@@ -162,6 +180,16 @@ public final class RemoteAgent {
 
     public String device() {
         return open ? port.description() : "";
+    }
+
+    /** Pareamento em andamento, ou nulo (RF-142). */
+    public Endpoint.PairingRequest pairingRequest() {
+        return endpoint.pairingRequest();
+    }
+
+    /** Resposta do usuário ao código mostrado. */
+    public void confirmPairing(String code, boolean accept) {
+        endpoint.confirmPairing(code, accept);
     }
 
     // ---------------------------------------------------------------- execução
@@ -280,6 +308,17 @@ public final class RemoteAgent {
                 if (before == State.CONNECTED) {
                     log.info("O computador local deixou de responder.");
                 }
+            }
+            case PAIRING -> {
+                control = IDLE;
+                state = State.PAIRING;
+                log.info(
+                        "O computador local pede pareamento: confira se o código é o mesmo nos dois "
+                                + "computadores.");
+            }
+            case REJECTED -> {
+                state = State.REJECTED;
+                log.warn("Pareamento recusado: o canal não será usado com o computador local.");
             }
             case INCOMPATIBLE -> {
                 state = State.INCOMPATIBLE;

@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.ui;
 
 import br.com.rafaelbiasi.kvm.Main;
+import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
@@ -61,6 +62,7 @@ public final class RemoteWindow {
     private TrayIcon icon;
     private RemoteAgent.State shown;
     private long shownLog = -1;
+    private final PairingPrompt pairing = new PairingPrompt("computador local");
 
     public RemoteWindow(RemoteApplication app, boolean minimized) {
         this.app = app;
@@ -212,9 +214,9 @@ public final class RemoteWindow {
     private static Color color(RemoteAgent.State s) {
         return switch (s) {
             case NO_ADAPTER -> StateIcon.GRAY;
-            case WAITING -> new Color(0xB45309);
+            case WAITING, PAIRING -> new Color(0xB45309);
             case CONNECTED -> StateIcon.GREEN;
-            case INCOMPATIBLE -> StateIcon.RED;
+            case INCOMPATIBLE, REJECTED -> StateIcon.RED;
         };
     }
 
@@ -239,6 +241,12 @@ public final class RemoteWindow {
                 icon.setImage(dot(color(s)));
                 icon.setToolTip(frame.getTitle() + "\n" + s.label);
             }
+        }
+        Endpoint.PairingRequest request = agent.pairingRequest();
+        pairing.check(frame, request, agent::confirmPairing);
+        if (request != null && request.confirmedHere()) {
+            state.setText("Pareamento: aguardando a confirmação no computador local");
+            shown = null;
         }
         String problem = agent.problem();
         device.setText(

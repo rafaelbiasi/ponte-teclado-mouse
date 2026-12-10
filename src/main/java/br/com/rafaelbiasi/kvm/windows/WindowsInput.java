@@ -23,6 +23,7 @@ import com.sun.jna.platform.win32.WinUser;
 import com.sun.jna.platform.win32.Wtsapi32;
 import com.sun.jna.ptr.IntByReference;
 import java.io.IOException;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -52,8 +53,16 @@ public final class WindowsInput implements LocalDesktop {
     /** Tamanho de RAWINPUTHEADER em 64 bits; RAWMOUSE vem em seguida. */
     private static final int HEADER = 24;
 
-    /** Identifica as teclas criadas pela própria aplicação. */
-    private static final long OWN_INPUT = 0x4B564D31L;
+    /**
+     * Identifica as teclas criadas pela própria aplicação. Sorteada a cada execução, para que outro
+     * programa não a imite.
+     */
+    private static final long OWN_INPUT = new SecureRandom().nextLong();
+
+    /** Indicação de entrada gerada por um programa, em KBDLLHOOKSTRUCT e MSLLHOOKSTRUCT. */
+    private static final int LLKHF_INJECTED = 0x10;
+
+    private static final int LLMHF_INJECTED = 0x01;
 
     private static final AtomicInteger HOSTS = new AtomicInteger();
     private static final boolean SELF_ELEVATED = elevated(ProcessHandle.current().pid());
@@ -304,6 +313,31 @@ public final class WindowsInput implements LocalDesktop {
         return System.nanoTime();
     }
 
+    // ---------------------------------------------------------------- entradas de programas
+
+    /** Tecla gerada por um programa, em um KBDLLHOOKSTRUCT (RF-50). */
+    static boolean injectedKey(Pointer p) {
+        return (p.getInt(8) & LLKHF_INJECTED) != 0;
+    }
+
+    /** Evento do mouse gerado por um programa, em um MSLLHOOKSTRUCT (RF-50). */
+    static boolean injectedMouse(Pointer p) {
+        return (p.getInt(12) & LLMHF_INJECTED) != 0;
+    }
+
+    /** Soltura de um botão do mouse. */
+    static boolean buttonUp(long message) {
+        return message == 0x0202 || message == 0x0205 || message == 0x0208 || message == 0x020C;
+    }
+
+    /**
+     * Movimento do Raw Input gerado por um programa: o Windows não informa o dispositivo de origem
+     * (RF-50).
+     */
+    static boolean injectedMotion(Pointer raw, long at) {
+        return raw.getLong(at + 8) == 0;
+    }
+
     // ---------------------------------------------------------------- thread de captura
 
     private final class Host {
@@ -504,25 +538,32 @@ public final class WindowsInput implements LocalDesktop {
         long keyboard(int code, long wParam, Pointer p) {
             boolean swallow = false;
             if (code == 0 && !abandoned && p.getLong(16) != OWN_INPUT) {
-                try {
-                    drainMotion();
-                    int vk = p.getInt(0);
-                    int scan = p.getInt(4);
-                    int flags = p.getInt(8);
-                    boolean extended = (flags & 1) != 0;
-                    boolean down = (flags & 0x80) == 0;
-                    if (scan == 0 && vk != KeyInput.VK_PACKET) {
-                        // Programas podem informar somente a tecla virtual.
-                        scan = KeyboardLayout.scanOf(vk, KeyboardLayout.current());
-                        extended |= (scan & 0x100) != 0;
-                        scan &= 0xFF;
+                if (injectedKey(p)) {
+                    // Gerada por outro programa: não vai ao computador remoto nem aciona atalhos,
+                    // e não age no computador local sem o usuário ver. A soltura sempre passa,
+                    // para não prender no computador local o que foi pressionado antes (RF-50).
+                    swallow = controller.capturing() && (p.getInt(8) & 0x80) == 0;
+                } else {
+                    try {
+                        drainMotion();
+                        int vk = p.getInt(0);
+                        int scan = p.getInt(4);
+                        int flags = p.getInt(8);
+                        boolean extended = (flags & 1) != 0;
+                        boolean down = (flags & 0x80) == 0;
+                        if (scan == 0 && vk != KeyInput.VK_PACKET) {
+                            // Programas podem informar somente a tecla virtual.
+                            scan = KeyboardLayout.scanOf(vk, KeyboardLayout.current());
+                            extended |= (scan & 0x100) != 0;
+                            scan &= 0xFF;
+                        }
+                        swallow = controller.onKey(new KeyInput(vk, scan, extended, down));
+                        if (!swallow) {
+                            settleLater();
+                        }
+                    } catch (Throwable e) {
+                        fail("Erro inesperado no tratamento do teclado: " + e);
                     }
-                    swallow = controller.onKey(new KeyInput(vk, scan, extended, down));
-                    if (!swallow) {
-                        settleLater();
-                    }
-                } catch (Throwable e) {
-                    fail("Erro inesperado no tratamento do teclado: " + e);
                 }
             }
             return swallow ? 1 : Win32.CallNextHookEx(null, code, wParam, p);
@@ -533,21 +574,29 @@ public final class WindowsInput implements LocalDesktop {
             // Toque e caneta geram eventos de mouse com assinatura própria e agem só no local
             // (RF-56).
             if (code == 0 && !abandoned && !own(wParam, p) && !touch(p.getInt(24))) {
-                try {
-                    if (wParam == 0x0200) {
-                        moveSeen = true;
-                        silentMotions = 0;
-                        lastHookMove = System.nanoTime();
-                        swallow = controller.onMouseMove(p.getInt(0), p.getInt(4));
-                    } else {
-                        drainMotion();
-                        swallow = buttonOrWheel((int) wParam, p.getInt(8) >> 16);
-                        if (!swallow) {
-                            settleLater();
+                if (wParam == 0x0200) {
+                    // Os ganchos continuam ativos, qualquer que seja a origem do movimento.
+                    moveSeen = true;
+                    silentMotions = 0;
+                    lastHookMove = System.nanoTime();
+                }
+                if (injectedMouse(p)) {
+                    // Gerado por outro programa: o mesmo tratamento das teclas (RF-50).
+                    swallow = controller.capturing() && !buttonUp(wParam);
+                } else {
+                    try {
+                        if (wParam == 0x0200) {
+                            swallow = controller.onMouseMove(p.getInt(0), p.getInt(4));
+                        } else {
+                            drainMotion();
+                            swallow = buttonOrWheel((int) wParam, p.getInt(8) >> 16);
+                            if (!swallow) {
+                                settleLater();
+                            }
                         }
+                    } catch (Throwable e) {
+                        fail("Erro inesperado no tratamento do mouse: " + e);
                     }
-                } catch (Throwable e) {
-                    fail("Erro inesperado no tratamento do mouse: " + e);
                 }
             }
             return swallow ? 1 : Win32.CallNextHookEx(null, code, wParam, p);
@@ -644,7 +693,8 @@ public final class WindowsInput implements LocalDesktop {
         void motion(long at) {
             if (raw.getInt(at) != 0
                     || !controller.capturing()
-                    || touch(raw.getInt(at + HEADER + 20))) {
+                    || touch(raw.getInt(at + HEADER + 20))
+                    || injectedMotion(raw, at)) {
                 return;
             }
             int flags = raw.getShort(at + HEADER);

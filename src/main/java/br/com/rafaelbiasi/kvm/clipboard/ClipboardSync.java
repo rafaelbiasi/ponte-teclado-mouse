@@ -40,6 +40,10 @@ public final class ClipboardSync {
     public record Status(String text, boolean canSend, boolean canCancel) {}
 
     private static final long POLL_MILLIS = 250;
+
+    /** Vazão do canal com o mouse parado, para a estimativa de tempo (Anexo A.3 da evolução). */
+    static final int CHANNEL_BYTES_PER_SECOND = 6_000;
+
     private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
     private record Incoming(Endpoint from, String text) {}
@@ -60,9 +64,11 @@ public final class ClipboardSync {
 
     // Situação mostrada na interface.
     private volatile String waiting;
+    private volatile Endpoint.Packed waitingPacked;
     private volatile long waitingBytes;
     private volatile long sendingTotal;
     private volatile long sendingLeft;
+    private volatile long sendingBytes;
 
     // Usados só pela thread da área de transferência.
     private Settings.ClipboardMode sentMode;
@@ -162,9 +168,15 @@ public final class ClipboardSync {
             text = "Aguardando o outro computador";
         } else if (total > 0) {
             long done = Math.clamp(total - sendingLeft, 0, total);
-            text = "Enviando " + size(total) + ": " + done * 100 / total + "%";
+            text = "Enviando " + size(sendingBytes) + ": " + done * 100 / total + "%";
         } else if (w != null) {
-            text = "Texto de " + size(waitingBytes) + " copiado; o envio aguarda o seu pedido";
+            Endpoint.Packed packed = waitingPacked;
+            text =
+                    "Texto de "
+                            + size(waitingBytes)
+                            + " copiado ("
+                            + estimate(packed)
+                            + "); o envio aguarda o seu pedido";
         } else {
             boolean out = mode.sends() && r.receives();
             boolean in = mode.receives() && r.sends();
@@ -208,9 +220,11 @@ public final class ClipboardSync {
         if (sendRequested) {
             sendRequested = false;
             String text = waiting;
+            Endpoint.Packed packed = waitingPacked;
             waiting = null;
+            waitingPacked = null;
             if (text != null && allowedToSend(mode)) {
-                transmit(text);
+                transmit(text, packed);
             }
         }
         for (Incoming i; (i = inbox.poll()) != null; ) {
@@ -273,19 +287,26 @@ public final class ClipboardSync {
                     "O texto copiado passa de "
                             + size(Message.MAX_CLIPBOARD)
                             + " e não é enviado ao outro computador.");
-        } else if (bytes > settings.get(Settings.CLIPBOARD_CONFIRM) * 1024L) {
-            waitingBytes = bytes;
-            waiting = text;
-            log.info(
-                    "Texto de "
-                            + size(bytes)
-                            + " copiado. Para enviá-lo ao outro computador, use Enviar cópia.");
         } else {
-            transmit(text);
+            // O limite vale pelo que passa no canal, depois da compressão (RF-136 e RF-144).
+            Endpoint.Packed packed = Endpoint.pack(new Message.ClipboardText(text));
+            if (packed.wireSize() > settings.get(Settings.CLIPBOARD_CONFIRM) * 1024L) {
+                waitingBytes = bytes;
+                waitingPacked = packed;
+                waiting = text;
+                log.info(
+                        "Texto de "
+                                + size(bytes)
+                                + " copiado ("
+                                + estimate(packed)
+                                + "). Para enviá-lo ao outro computador, use Enviar cópia.");
+            } else {
+                transmit(text, packed);
+            }
         }
     }
 
-    private void transmit(String text) {
+    private void transmit(String text, Endpoint.Packed packed) {
         Endpoint p = peer;
         if (p == null) {
             return;
@@ -293,13 +314,24 @@ public final class ClipboardSync {
         if (sendingTo == p && sendingTotal > 0) {
             p.cancelBulk();
         }
-        if (p.sendBulk(new Message.ClipboardText(text))) {
-            long bytes = text.getBytes(StandardCharsets.UTF_8).length;
+        if (p.sendBulk(packed)) {
             synced = text;
             sendingTo = p;
-            sendingLeft = bytes;
-            sendingTotal = bytes;
+            sendingBytes = text.getBytes(StandardCharsets.UTF_8).length;
+            sendingLeft = packed.wireSize();
+            sendingTotal = packed.wireSize();
         }
+    }
+
+    /** Tamanho comprimido e tempo estimado com o mouse parado (RF-136). */
+    static String estimate(Endpoint.Packed packed) {
+        long wire = packed.wireSize();
+        long seconds =
+                Math.max(1, (wire + CHANNEL_BYTES_PER_SECOND - 1) / CHANNEL_BYTES_PER_SECOND);
+        return size(wire)
+                + " comprimido, cerca de "
+                + (seconds < 60 ? seconds + " s" : (seconds + 59) / 60 + " min")
+                + " com o mouse parado";
     }
 
     private void progress() {
@@ -318,7 +350,12 @@ public final class ClipboardSync {
         sendingLeft = left;
         if (left == 0) {
             sendingTotal = 0;
-            log.info("Área de transferência enviada ao outro computador: " + size(total) + ".");
+            log.info(
+                    "Área de transferência enviada ao outro computador: "
+                            + size(sendingBytes)
+                            + " ("
+                            + size(total)
+                            + " pelo canal).");
         }
     }
 
@@ -329,6 +366,7 @@ public final class ClipboardSync {
         }
         sendingTotal = 0;
         waiting = null;
+        waitingPacked = null;
     }
 
     /** Tamanho para o registro e a interface; o conteúdo nunca é mostrado (RF-138). */

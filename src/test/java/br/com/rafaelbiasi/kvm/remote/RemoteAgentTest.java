@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.channel.TestKeys;
 import br.com.rafaelbiasi.kvm.core.Point;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
@@ -91,6 +92,7 @@ class RemoteAgentTest {
                     Endpoint.ROLE_LOCAL,
                     Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_POSITION,
                     3_000_000_000L,
+                    TestKeys.of(Endpoint.ROLE_LOCAL),
                     new Endpoint.Listener() {
                         @Override
                         public void stateChanged(Endpoint.State state, int features) {}
@@ -101,7 +103,12 @@ class RemoteAgentTest {
                         }
                     });
     private final RemoteAgent agent =
-            new RemoteAgent(port, desktop, new EventLog(), 3_000_000_000L);
+            new RemoteAgent(
+                    port,
+                    desktop,
+                    new EventLog(),
+                    3_000_000_000L,
+                    TestKeys.of(Endpoint.ROLE_REMOTE));
     private Thread pump;
 
     @BeforeEach

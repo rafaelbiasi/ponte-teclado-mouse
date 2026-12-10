@@ -72,15 +72,16 @@ public final class WindowsHidPort implements RemoteAgent.Port {
                     "O canal do adaptador não foi encontrado. Confira se o cabo USB do adaptador está "
                             + "ligado a este computador e se o Gerenciador de Dispositivos mostra VID_1A86&PID_E129&MI_03.");
         }
-        reading = create(f.path(), WinNT.GENERIC_READ);
-        writing = create(f.path(), WinNT.GENERIC_WRITE);
-        if (reading == null || writing == null) {
-            close();
+        WinNT.HANDLE[] pair = openExclusive(f.path());
+        if (pair == null) {
+            int error = Native.getLastError();
             throw new IOException(
                     "O canal do adaptador está em uso por outro programa (erro "
-                            + Native.getLastError()
-                            + ").");
+                            + error
+                            + "). A aplicação só usa o canal sozinha; feche o outro programa.");
         }
+        reading = pair[0];
+        writing = pair[1];
         inputLength = f.input();
         outputLength = f.output();
         Matcher m = IDS.matcher(f.path().toLowerCase(Locale.ROOT));
@@ -165,16 +166,30 @@ public final class WindowsHidPort implements RemoteAgent.Port {
         return description;
     }
 
-    private static WinNT.HANDLE create(String path, int access) {
+    /**
+     * Identificadores de leitura e de escrita, ou {@code null}. Cada um só admite o outro: enquanto
+     * a aplicação usa o canal, nenhum outro programa lê o que chega nem envia em nome dela
+     * (RF-140).
+     */
+    static WinNT.HANDLE[] openExclusive(String path) {
+        WinNT.HANDLE read = create(path, WinNT.GENERIC_READ, WinNT.FILE_SHARE_WRITE);
+        if (read == null) {
+            return null;
+        }
+        WinNT.HANDLE write = create(path, WinNT.GENERIC_WRITE, WinNT.FILE_SHARE_READ);
+        if (write == null) {
+            int error = Native.getLastError();
+            Kernel32.INSTANCE.CloseHandle(read);
+            Kernel32.INSTANCE.SetLastError(error);
+            return null;
+        }
+        return new WinNT.HANDLE[] {read, write};
+    }
+
+    static WinNT.HANDLE create(String path, int access, int share) {
         WinNT.HANDLE h =
                 Kernel32.INSTANCE.CreateFile(
-                        path,
-                        access,
-                        WinNT.FILE_SHARE_READ | WinNT.FILE_SHARE_WRITE,
-                        null,
-                        WinNT.OPEN_EXISTING,
-                        0,
-                        null);
+                        path, access, share, null, WinNT.OPEN_EXISTING, 0, null);
         return h == null || WinBase.INVALID_HANDLE_VALUE.equals(h) ? null : h;
     }
 
@@ -226,7 +241,7 @@ public final class WindowsHidPort implements RemoteAgent.Port {
 
     /** Sem acesso de leitura ou escrita, apenas para conferir a página de uso. */
     private static Found inspect(String path) {
-        WinNT.HANDLE h = create(path, 0);
+        WinNT.HANDLE h = create(path, 0, WinNT.FILE_SHARE_READ | WinNT.FILE_SHARE_WRITE);
         if (h == null) {
             return null;
         }

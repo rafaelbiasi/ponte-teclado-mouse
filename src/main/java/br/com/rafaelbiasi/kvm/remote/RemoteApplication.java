@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.remote;
 
 import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.io.IOException;
@@ -19,12 +20,16 @@ public final class RemoteApplication {
 
     private final Runnable restart;
 
-    /** {@code restart} reabre a aplicação, que passa a usar o papel memorizado. */
+    /**
+     * {@code vault}: onde fica a identidade deste computador no canal (RF-143). {@code restart}
+     * reabre a aplicação, que passa a usar o papel memorizado.
+     */
     public RemoteApplication(
             Settings settings,
             RemoteAgent.Port port,
             RemoteAgent.Desktop desktop,
             ClipboardSync.SystemClipboard systemClipboard,
+            Pairing.Vault vault,
             Runnable restart) {
         this.settings = settings;
         this.restart = restart;
@@ -35,6 +40,7 @@ public final class RemoteApplication {
                         desktop,
                         log,
                         settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L,
+                        Pairing.load(vault, log::warn),
                         clipboard);
     }
 

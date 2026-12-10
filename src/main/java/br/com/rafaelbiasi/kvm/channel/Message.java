@@ -26,8 +26,8 @@ public sealed interface Message {
     /** Maior mensagem aceita, para que dados estranhos não ocupem a memória. */
     int MAX_SIZE = 4096;
 
-    /** Maior texto da área de transferência, em bytes UTF-8 (RF-136). */
-    int MAX_CLIPBOARD = 1 << 20;
+    /** Maior texto da área de transferência, em bytes UTF-8: 4096 KB (RF-136). */
+    int MAX_CLIPBOARD = 4 << 20;
 
     /** Maior mensagem aceita na sequência de menor prioridade. */
     int MAX_BULK_SIZE = MAX_CLIPBOARD + 1;
@@ -306,7 +306,11 @@ public sealed interface Message {
     private static String text(ByteBuffer b) {
         byte[] bytes = new byte[range(b.get() & 0xFF, 0, 64)];
         b.get(bytes);
-        // Caracteres de controle não têm uso aqui e poderiam confundir a interface e o registro.
-        return new String(bytes, StandardCharsets.UTF_8).replaceAll("\\p{Cntrl}", "").strip();
+        // Caracteres de controle e de formatação, como os que invertem a direção do texto, não têm
+        // uso aqui e poderiam falsificar a interface e o registro. Sem "<", o texto nunca começa
+        // com "<html>", que o Swing mostraria como HTML, buscando imagens na rede (RF-139).
+        return new String(bytes, StandardCharsets.UTF_8)
+                .replaceAll("[\\p{Cntrl}\\p{Cf}<]", "")
+                .strip();
     }
 }

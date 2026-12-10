@@ -80,6 +80,7 @@ class LocalChannelTest {
                             baud,
                             16,
                             3_000 * MILLI,
+                            TestKeys.of(Endpoint.ROLE_LOCAL),
                             null);
         }
 
@@ -127,7 +128,12 @@ class LocalChannelTest {
         p.run(100);
         assertNotNull(p.infos.getLast());
         p.remote.endpoint =
-                new Endpoint(Endpoint.ROLE_REMOTE, 0, 3_000 * MILLI, p.remote); // encerrado à força
+                new Endpoint(
+                        Endpoint.ROLE_REMOTE,
+                        0,
+                        3_000 * MILLI,
+                        TestKeys.of(Endpoint.ROLE_REMOTE),
+                        p.remote); // encerrado à força
         p.now += 4_000 * MILLI;
         p.channel.outgoing(p.now);
         assertNull(p.infos.getLast());

@@ -38,7 +38,7 @@ Com o programa do computador remoto (seção 4.18), valem também, depois desses
 | Movimento, botões e rodas do mouse | Imagens na área de transferência e arquivos compartilhados |
 | Um computador remoto, com uma ou mais telas, em qualquer lado | Mais de um computador remoto |
 | Um ou mais monitores locais | Toque e caneta usados diretamente no computador local |
-| Compatibilidade com a Área de Trabalho Remota e programas semelhantes | |
+| | Controle do computador remoto por entradas geradas por programas, inclusive acesso remoto ao computador local e teclado virtual (RF-50) |
 | Configuração e diagnóstico do adaptador | |
 | Programa opcional no computador remoto com Windows: telas, configurações e posição real do ponteiro | Programa do computador remoto em outros sistemas, como o Linux |
 | Copiar e colar texto entre os computadores, opcional, com o programa do computador remoto | |
@@ -48,7 +48,6 @@ Com o programa do computador remoto (seção 4.18), valem também, depois desses
 - O computador local usa Windows de 64 bits.
 - Os dois computadores são do usuário ou usados com a autorização do responsável.
 - O layout de teclado é definido no computador remoto. A aplicação transmite a **tecla física**, não o caractere.
-- No acesso remoto, o usuário entra na mesma sessão do Windows em que a aplicação está aberta.
 - Para usar o computador remoto com uma janela de administrador em primeiro plano, a aplicação também é executada como administrador (RF-108).
 
 ### 1.4 Convenção
@@ -59,7 +58,7 @@ O símbolo **⚙** indica um valor configurável. O valor citado no texto é sem
 
 | Termo | Significado |
 |---|---|
-| **Computador remoto** | Computador controlado por meio do adaptador. Não confundir com o **acesso remoto** (seção 4.10), em que o usuário acessa o computador local a distância |
+| **Computador remoto** | Computador controlado por meio do adaptador. Não confundir com o **acesso remoto**, em que o usuário acessa o computador local a distância e que não controla o computador remoto (RF-50) |
 | **Lado do computador remoto** | Posição do computador remoto em relação aos monitores locais |
 | **Portal** | Borda de um monitor local, no lado do computador remoto, por onde o ponteiro passa |
 | **Borda de retorno** | Borda da tela do computador remoto voltada para o computador local; com várias telas, ver RF-98 |
@@ -74,7 +73,7 @@ O símbolo **⚙** indica um valor configurável. O valor citado no texto é sem
 | **Estado neutro** | Nenhuma tecla e nenhum botão pressionados no computador remoto |
 | **Mapeamento confirmado** | Indicação de que o ponteiro remoto atinge corretamente os cantos da tela |
 | **Fonte de deslocamento** | Dispositivo que informa quanto se moveu, como um mouse comum |
-| **Fonte de posição** | Dispositivo ou programa que informa onde o ponteiro está, como a Área de Trabalho Remota |
+| **Fonte de posição** | Dispositivo que informa onde o ponteiro está, em vez de quanto se moveu |
 | **Programa do computador remoto** | Esta mesma aplicação, executada no computador remoto no papel de computador remoto (seção 4.18) |
 | **Canal** | Comunicação de dados entre as duas execuções da aplicação, pelo HID personalizado do adaptador |
 | **Posição real** | Posição do ponteiro informada pelo programa do computador remoto |
@@ -235,13 +234,13 @@ stateDiagram-v2
   - com o controle local, o computador remoto não é alterado e se ajusta na próxima ida;
   - uma trava que o computador remoto não aceita não altera a do computador local.
 
-### 4.10 Compatibilidade com acesso remoto
+### 4.10 Entradas geradas por programas
 
-A aplicação continua funcionando quando o usuário acessa o próprio computador local por Área de Trabalho Remota ou programa semelhante.
+Só o teclado e o mouse do computador local controlam o computador remoto. Assim, um programa malicioso no computador local não chega ao computador remoto pela aplicação.
 
-- **RF-50.** Entradas vindas de acesso remoto ou geradas por outros programas têm o mesmo tratamento das físicas: acionam portais e atalhos, são enviadas ao computador remoto e não agem no computador local enquanto o computador remoto está no controle.
+- **RF-50.** Teclas, botões, roda e movimentos gerados por programas, marcados pelo Windows como injetados, nunca são enviados ao computador remoto e não acionam portais nem atalhos. Isso inclui o teclado virtual, remapeadores de teclas como o AutoHotkey e programas de acesso remoto ao computador local. Com o controle no computador local, eles agem nele normalmente. Com o computador remoto no controle, são descartados, para não agir no computador local sem o usuário ver; as solturas de teclas e botões sempre passam, para que nada pressionado antes fique preso no computador local. Os movimentos sem dispositivo de origem informado pelo Windows também contam como gerados por programas. Pela Área de Trabalho Remota, o resultado depende de como o Windows entrega as entradas da sessão e não é garantido.
 - **RF-51.** Movimentos que a própria aplicação provoca no ponteiro local nunca são interpretados como movimentos do usuário. Da mesma forma, um movimento do mouse que já estava em trânsito no momento da volta não desfaz o reposicionamento do RF-59.
-- **RF-52.** Fontes de posição são suportadas. Como o ponteiro de quem acessa pode encostar no limite da própria tela, há três modos de movimento ⚙:
+- **RF-52.** Fontes de posição são suportadas. Como o ponteiro informado pode encostar no limite da tela, há três modos de movimento ⚙:
 
   | Modo | Comportamento |
   |---|---|
@@ -254,7 +253,7 @@ A aplicação continua funcionando quando o usuário acessa o próprio computado
   - o retorno ocorre ao encostar na borda de retorno, desde que o ponteiro tenha se afastado dela pelo menos 32 pixels ⚙ desde a ida;
   - se a fonte não aceitar o reposicionamento, o ponteiro local reaparece onde ela indicar.
 - **RF-54.** Em qualquer modo, todas as telas do computador remoto devem ser alcançáveis e o retorno deve ser possível.
-- **RF-55.** Se a fonte informar um caractere em vez de uma tecla, a aplicação envia as teclas que o produzem no layout do computador local. Se não houver correspondência, vale o RF-46.
+- **RF-55.** Se a fonte informar um caractere em vez de uma tecla, a aplicação envia as teclas que o produzem no layout do computador local. Se não houver correspondência, vale o RF-46. Só programas informam caracteres, então este requisito fica sem efeito enquanto valer o RF-50.
 - **RF-56.** Toque e caneta usados diretamente no computador local agem somente nele. Não são enviados, não acionam portais e não causam falha.
 
 ### 4.11 Volta ao computador local
@@ -357,10 +356,19 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 
 - **RF-110.** O mesmo `.jar` funciona nos dois computadores. O papel, **computador local** (padrão ⚙) ou **computador remoto**, é escolhido nas configurações ou pela linha de comando (`--papel=local` ou `--papel=remoto`), é memorizado e vale ao reabrir a aplicação. Ao mudar o papel nas configurações, a aplicação oferece reabrir.
 - **RF-111.** No papel de computador remoto, a aplicação não captura teclado e mouse, não usa portas seriais e roda como usuário comum. Ela fica na bandeja, mostra se encontrou o adaptador e se há conexão com o computador local, as telas informadas e o registro, e permite voltar ao papel de computador local.
+- **RF-140.** No computador remoto, a aplicação usa o canal do adaptador com exclusividade: enquanto ela o usa, nenhum outro programa lê o que chega nem envia por ele. Se outro programa já o estiver usando, a aplicação não se conecta e informa que o canal está em uso.
 - **RF-112.** Os dois lados se reconhecem sozinhos, em qualquer ordem de início e após reinícios de qualquer um deles, e trocam a versão do protocolo e os recursos que suportam. Um recurso só é usado se os dois lados o suportarem.
 - **RF-113.** Versões incompatíveis desativam o canal, com um aviso nos dois lados. Teclado e mouse continuam funcionando.
 - **RF-114.** A ausência do programa é percebida em até 3 segundos ⚙. Durante o uso da posição real, vale o limite do RF-129.
-- **RF-115.** A janela principal mostra a situação do programa do computador remoto: desligado, sem conexão, ausente, aguardando, conectado (com sistema, telas e velocidade do ponteiro), incompatível ou recusado pelo adaptador. O uso do programa pode ser desligado ⚙.
+- **RF-115.** A janela principal mostra a situação do programa do computador remoto: desligado, sem conexão, ausente, aguardando, pareamento, pareamento recusado, conectado (com sistema, telas e velocidade do ponteiro), incompatível ou recusado pelo adaptador. O uso do programa pode ser desligado ⚙.
+
+**Segurança do canal**
+
+- **RF-141.** Tudo o que o canal transporta é cifrado e autenticado (criptografia autenticada): ninguém que observe o cabo, o adaptador ou a interface HID lê o conteúdo, e um dado alterado, forjado, repetido ou fora de ordem é recusado e contado (RF-121), sem derrubar a conexão. As chaves são novas a cada conexão. Só a apresentação e as confirmações da troca de chaves seguem abertas; forjá-las pode apenas interromper o canal, nunca alterar ou inserir dados.
+- **RF-142.** Na primeira conexão entre dois computadores, ou quando um deles se apresenta com outra identidade, os dois mostram o mesmo código de 6 dígitos, e o usuário confirma, em cada um, que o código é igual. O canal só é usado depois das duas confirmações. Uma recusa, ou fechar a pergunta, mantém o canal sem uso até o programa de um dos lados ser reiniciado. Quando um lado já estava pareado com outra identidade, a pergunta avisa disso. O computador remoto se compromete com as suas chaves antes de ver as do computador local, para que ninguém no meio escolha chaves que repitam o código.
+- **RF-143.** Cada computador tem uma identidade própria, criada na primeira execução e guardada na pasta de configurações, protegida pelo Windows para o usuário. Ela guarda também a identidade do computador pareado. Se o arquivo não puder ser lido, uma identidade nova é criada, com um aviso, e o pareamento é pedido de novo. Apagar o arquivo também refaz o pareamento.
+- **RF-144.** As mensagens são comprimidas antes da cifra, quando isso as reduz. A descompressão para no tamanho máximo da mensagem, para que dados preparados não ocupem a memória.
+- **RF-145.** As posições e as confirmações levam uma marca de autenticidade de 4 bytes, para caber nos blocos de 16 bytes do RF-119; as demais mensagens levam a marca completa, de 16 bytes. Depois de 1.000 marcas inválidas em uma conexão, o canal recomeça com chaves novas, com um aviso no registro. Assim, a chance de uma posição forjada ser aceita fica abaixo de 1 em 4 milhões por conexão, e uma posição nunca transfere o controle (RF-131).
 
 **Canal**
 
@@ -370,6 +378,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 - **RF-119.** Durante o controle do computador remoto, os blocos do canal têm até 16 bytes ⚙. Blocos maiores só são usados com o controle local. Uma mensagem já dividida em blocos maiores espera o fim do controle.
 - **RF-120.** O limite vale nos dois sentidos, pois os dados vindos do computador remoto também atrasam o mouse. O computador local informa ao computador remoto quando o controle está com ele e o limite em vigor.
 - **RF-121.** Dados corrompidos ou inesperados no canal são descartados e contados, com um aviso no registro. Não são falha do adaptador e não devolvem o controle. Se o adaptador recusar o envio de dados, o canal deixa de ser usado até a próxima conexão, sem falha.
+- **RF-139.** Os textos informados pelo computador remoto, como o nome do sistema e das telas, são mostrados como texto simples. Deles são retirados os caracteres de controle, os de formatação, como os que invertem a direção do texto, e o `<`, para que nunca sejam interpretados como HTML, que poderia buscar imagens na rede ou em pastas compartilhadas.
 - **RF-122.** A posição real exige a velocidade de 115200. Em velocidades menores, a aplicação avisa e indica a mudança de velocidade (RF-18); telas e configurações continuam sendo usadas.
 
 **Telas e configurações do computador remoto**
@@ -395,7 +404,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 
 - **RF-134.** Copiar e colar texto entre os dois computadores vem desligado ⚙ e precisa ser permitido em cada um deles: enviar e receber, só enviar ou só receber. Um texto só vai de um computador ao outro se o primeiro permitir enviar e o segundo permitir receber. Cada lado informa ao outro o que permite, ao conectar e a cada mudança. Só é enviado o que for copiado com isso em vigor, e o conteúdo só é lido quando poderia ser enviado. No computador remoto, a escolha fica na própria janela.
 - **RF-135.** A primeira versão trata texto. Ele é enviado em segundo plano, abaixo de todas as demais mensagens do canal (RF-118), sem atrasar teclado, mouse ou posicionamento. Durante o controle do computador remoto, valem os blocos do RF-119, no máximo um a cada 20 ms, nos dois sentidos. O texto chega exatamente igual, inclusive acentos, emojis e quebras de linha.
-- **RF-136.** Acima de 64 KB ⚙, o texto só é enviado se o usuário pedir, pelo botão **Enviar cópia**. Durante o envio, a janela mostra o progresso, e **Cancelar cópia** o interrompe; o outro computador descarta o que já recebeu. Acima de 1 MB, o texto não é enviado. Uma nova cópia, local ou recebida, substitui a que estava em envio ou esperando o pedido.
+- **RF-136.** Acima de 64 KB ⚙ depois da compressão (RF-144), o texto só é enviado se o usuário pedir, pelo botão **Enviar cópia**. Enquanto espera o pedido, a janela mostra o tamanho comprimido e o tempo estimado com o mouse parado, a cerca de 6 KB/s; com o mouse em uso, o envio fica de 5 a 9 vezes mais lento. Durante o envio, a janela mostra o progresso, e **Cancelar cópia** o interrompe; o outro computador descarta o que já recebeu. Acima de 4 MB (4.096 KB, antes da compressão), o texto não é enviado. Uma nova cópia, local ou recebida, substitui a que estava em envio ou esperando o pedido.
 - **RF-137.** Conteúdo marcado pelo programa de origem como confidencial, como o de gerenciadores de senhas, não é enviado. No Windows, essa marca é a presença dos formatos `ExcludeClipboardContentFromMonitorProcessing` ou `Clipboard Viewer Ignore`, ou `CanIncludeInClipboardHistory` ou `CanUploadToCloudClipboard` com valor zero.
 - **RF-138.** Um texto recebido não é devolvido ao computador de origem. O registro informa o tamanho de cada texto enviado ou recebido, nunca o conteúdo.
 
@@ -500,7 +509,7 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Tempo sem a posição real até usar a estimada | 300 ms | 100 a 3.000 ms |
 | Tamanho máximo dos blocos durante o controle | 16 bytes | 16 a 63 bytes |
 | Copiar e colar com o outro computador | Desligado | Desligado, enviar e receber, só enviar, só receber |
-| Enviar sem pedir confirmação até | 64 KB | 1 a 1.024 KB |
+| Enviar sem pedir confirmação até (comprimido) | 64 KB | 1 a 4.096 KB |
 
 ### 5.6 O que não é configurável
 
@@ -601,7 +610,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-19 | Dois monitores lado a lado, opção "somente externas" | O ponteiro passa de um monitor local ao outro | Não há travessia para o computador remoto |
 | CA-20 | Computador remoto configurado com 2560 × 1440 | Os testes 1 a 4 são enviados | O ponteiro atinge os quatro cantos |
 | CA-21 | Portais armados | O usuário entra por Área de Trabalho Remota | Os portais continuam armados, sem intervenção |
-| CA-22 | Acesso por Área de Trabalho Remota | O usuário atravessa, percorre os quatro cantos do computador remoto, digita, clica e volta | Tudo funciona e nada age no computador local |
+| CA-22 | Controle no computador remoto | Um programa do computador local, como o teclado virtual ou um de acesso remoto, gera teclas, cliques e movimentos | Nada chega ao computador remoto, nenhum atalho ou portal é acionado e nada age no computador local |
 | CA-23 | Portais desarmados, conexão saudável | O atalho de alternar é usado duas vezes | O controle vai ao computador remoto e volta, com o ponteiro local onde estava |
 | CA-24 | Computador remoto na tela de bloqueio | O atalho de Ctrl+Alt+Del é usado | Só o computador remoto reage |
 | CA-25 | Adaptador a 9600 | O usuário altera a velocidade para 57600 | A aplicação reconecta a 57600 e usa esse valor ao ser reaberta |
@@ -636,6 +645,13 @@ Salvo indicação, valem as configurações padrão.
 | CA-54 | Copiar e colar desligado em um dos computadores | Um texto é copiado no outro | Nada é enviado |
 | CA-55 | Copiar e colar permitido nos dois sentidos | Um texto de 200 KB é copiado | Só é enviado com **Enviar cópia**, com progresso, e **Cancelar cópia** o interrompe sem nada chegar ao outro computador |
 | CA-56 | Copiar e colar permitido nos dois sentidos | Uma senha é copiada de um gerenciador de senhas | Nada é enviado, e o registro informa o motivo |
+| CA-57 | Controle no computador local | Um programa gera teclas e cliques, ou segura uma tecla enquanto o usuário atravessa o portal | Agem só no computador local, sem acionar atalhos nem portais, e nada fica preso |
+| CA-58 | Programa do computador remoto informando `<html><img src=...>` como nome do sistema | A janela principal mostra a situação do canal | O texto aparece sem o `<`, como texto simples, e nada é buscado na rede |
+| CA-59 | Programa do computador remoto conectado | Outro programa do computador remoto tenta ler ou enviar pelo canal | É recusado. Com o outro programa aberto antes, a aplicação informa que o canal está em uso |
+| CA-60 | Computadores nunca pareados | O programa do computador remoto é aberto | Os dois mostram o mesmo código; o canal só é usado depois da confirmação nos dois, e as conexões seguintes não perguntam de novo |
+| CA-61 | Computadores pareados | O arquivo da identidade do computador remoto é apagado e o programa reaberto | O computador local avisa que a identidade mudou e pede um novo pareamento |
+| CA-62 | Canal conectado | Um dado é alterado no caminho, com a verificação refeita | A mensagem é recusada e contada, e a conexão é mantida |
+| CA-63 | Copiar e colar permitido nos dois sentidos | Um texto de 4 MB é copiado | A janela mostra o tamanho comprimido e o tempo estimado; com **Enviar cópia**, o texto chega idêntico |
 
 ## 10. Riscos a validar primeiro
 
@@ -645,9 +661,10 @@ Estes pontos dependem de equipamentos ou programas externos. Recomenda-se um pro
 |---|---|---|
 | 1 | Precisão do ponteiro fora da tela principal do computador remoto | Testes 13 a 15 e, depois, CA-33 |
 | 2 | Arrastar entre telas do computador remoto | CA-32, com as formas de envio de botões do Anexo A.8 |
-| 3 | Movimento do ponteiro por acesso remoto | CA-22, com cada programa de acesso remoto utilizado |
+| 3 | Entradas geradas por programas | CA-22 e CA-57, com o teclado virtual e um programa de acesso remoto |
 | 4 | Teclas multimídia no adaptador | CA-26 e tabela do Anexo A.6 |
 | 5 | Canal de dados do adaptador no computador remoto | Teste do canal (RF-132), antes dos CA-43 a CA-52. **Validado** em 09/12/2026, a 115200 |
+| 6 | Canal cifrado no equipamento: as mensagens ganham 19 bytes, e o pedido de posicionamento na chegada passa de 1 para 3 blocos durante o controle | CA-46, CA-49 e CA-60 a CA-63 |
 
 ---
 
@@ -784,22 +801,23 @@ O limite da posição absoluta é do próprio Windows. Superá-lo exigiria um dr
 
 ## Anexo B: Canal com o programa do computador remoto
 
-Formato próprio da aplicação, carregado nos dados do comando `06` e dos quadros `87` (Anexo A). No computador remoto, cada bloco é um relatório HID de 64 bytes (65 no Windows, com o identificador `00` no início) com o tamanho N no primeiro byte, na interface `MI_03` do adaptador (VID `1A86`, página de uso `FFA0`). Valores em hexadecimal, salvo indicação; números de mais de um byte com o mais significativo primeiro.
+Formato próprio da aplicação, versão `02`, carregado nos dados do comando `06` e dos quadros `87` (Anexo A). No computador remoto, cada bloco é um relatório HID de 64 bytes (65 no Windows, com o identificador `00` no início) com o tamanho N no primeiro byte, na interface `MI_03` do adaptador (VID `1A86`, página de uso `FFA0`). Valores em hexadecimal, salvo indicação; números de mais de um byte com o mais significativo primeiro.
 
 ### B.1 Bloco
 
 | Campo | Tamanho | Conteúdo |
 |---|---|---|
 | Marca | 1 byte | `4B` |
-| Tipo e indicações | 1 byte | Tipo nos 4 bits altos: `1` apresentação, `2` avulsa, `3` dados, `4` confirmação, `5` dados de menor prioridade, `6` confirmação deles. Nos dados: bit 0, último fragmento; bit 1, mensagem cancelada |
+| Tipo e indicações | 1 byte | Tipo nos 4 bits altos: `1` apresentação, `3` dados, `4` confirmação aberta, `5` dados de menor prioridade, `6` confirmação aberta deles, `7` posição, `8` confirmação com marca, `9` confirmação com marca dos de menor prioridade. O `2`, avulsa aberta da versão `01`, não é mais aceito. Nos dados: bit 0, último fragmento; bit 1, mensagem cancelada. Na posição: bit 0, posição disponível |
 | Corpo | Variável | Conforme o tipo |
 | Verificação | 2 bytes | CRC-16 CCITT (polinômio `1021`, início `FFFF`) dos campos anteriores |
 
-- **Apresentação**, a cada 0,5 s: versão (`01`), papel (`01` local, `02` remoto), sessão própria (4 bytes, aleatória a cada execução), última sessão recebida da outra ponta (4 bytes) e recursos (bit 0 telas, bit 1 posição, bit 2 área de transferência). Uma ponta só se considera conectada quando a outra devolve sua sessão; uma sessão nova da outra ponta reinicia o canal.
+- **Apresentação**, a cada 0,5 s, aberta: versão (`02`), papel (`01` local, `02` remoto), sessão própria (4 bytes, aleatória a cada execução), última sessão recebida da outra ponta (4 bytes) e recursos (bit 0 telas, bit 1 posição, bit 2 área de transferência). As pontas se reconhecem quando cada uma devolve a sessão da outra, e então começa a troca de chaves (B.3); uma sessão nova da outra ponta reinicia o canal.
 - **Dados**: número do fragmento (1 byte) e parte de uma mensagem. Até 4 fragmentos sem confirmação; sem confirmação em 200 ms, o envio recomeça do primeiro não confirmado.
-- **Confirmação**: número do próximo fragmento esperado.
+- **Confirmação**: número do próximo fragmento esperado. Aberta (`4` e `6`) só durante a troca de chaves; depois, com marca (`8` e `9`), e as abertas são recusadas.
 - **Dados de menor prioridade** (`5` e `6`): igual aos dados, em uma sequência própria, que só usa o canal quando nada mais tem a enviar (RF-135). Um fragmento com o bit 1 cancela a mensagem em andamento: a outra ponta descarta o que já recebeu dela.
-- **Avulsa**: uma mensagem inteira, sem número e sem reenvio.
+- **Posição** (`7`): número de envio (1 byte), a posição cifrada em 7 bytes (X e Y com 3 bytes cada e o último pedido atendido) e a marca de 4 bytes, sem reenvio: 16 bytes no total.
+- **Com marca curta** (`7`, `8` e `9`): o número de envio tem só os 8 bits mais baixos; a ponta completa o número a partir do último aceito. Conteúdo cifrado com ChaCha20 e marca de HMAC-SHA256 cortada em 4 bytes, que cobre também a marca do bloco, o tipo, as indicações e o número (RF-145).
 
 ### B.2 Mensagens
 
@@ -809,8 +827,20 @@ Formato próprio da aplicação, carregado nos dados do comando `06` e dos quadr
 | `02` | Posicionar | Local → remoto | Confiável | Identificador do pedido, X e Y |
 | `03` | Telas | Remoto → local | Confiável | Até 16 telas: posição, tamanho, escala, principal, nome e monitor |
 | `04` | Configurações | Remoto → local | Confiável | Sistema, velocidade do ponteiro (1 a 20), aceleração, "Facilitar o movimento do cursor entre telas", sessão bloqueada |
-| `05` | Posição | Remoto → local | Avulsa | X, Y, último pedido de posicionamento atendido e se a posição está disponível |
+| `05` | Posição | Remoto → local | Bloco `7` | X, Y, último pedido de posicionamento atendido e se a posição está disponível |
 | `06` | Área de transferência: permissões | Nos dois | Confiável | Se este computador permite enviar e receber (RF-134) |
-| `07` | Área de transferência: texto | Nos dois | Menor prioridade | Texto em UTF-8 válido, até 1 MB (RF-135 e RF-136) |
+| `07` | Área de transferência: texto | Nos dois | Menor prioridade | Texto em UTF-8 válido, até 4 MB (RF-135 e RF-136) |
 
-Mensagens de até 4.096 bytes (decimal), exceto o texto (`07`), de até 1 MB (1.048.576 bytes). Valores fora dos limites, textos longos ou caracteres de controle tornam a mensagem inválida, e ela é descartada (RF-121). Durante o controle, a posição é enviada a cada mudança, no máximo a cada 8 ms, e ao menos a cada 100 ms; fora dele, só as mudanças, no máximo a cada 100 ms.
+Mensagens de até 4.096 bytes (decimal), exceto o texto (`07`), de até 4 MB (4.194.304 bytes), antes da compressão. Valores fora dos limites e textos longos tornam a mensagem inválida, e ela é descartada (RF-121). Dos textos, exceto o da área de transferência, são retirados os caracteres de controle e de formatação e o `<` (RF-139). Durante o controle, a posição é enviada a cada mudança, no máximo a cada 8 ms, e ao menos a cada 100 ms; fora dele, só as mudanças, no máximo a cada 100 ms.
+
+### B.3 Troca de chaves e cifra
+
+Cada ponta tem uma identidade X25519 (RF-143) e cria um par temporário a cada conexão. A troca vai pela sequência dos dados, ainda sem cifra:
+
+1. O computador remoto envia `43` (`C`) e o SHA-256 da sua identidade e da sua chave temporária: o compromisso.
+2. O computador local, ao receber o compromisso, envia `4B` (`K`), a sua identidade e a sua chave temporária (32 bytes cada).
+3. O computador remoto responde com `4B`, a sua identidade e a sua chave temporária. O computador local confere o compromisso.
+4. As duas pontas fazem três acordos X25519: entre as temporárias e entre cada temporária e a identidade do outro lado. Com eles, e com as sessões, identidades e chaves temporárias das duas pontas, o HKDF-SHA256 dá uma chave de cifra e uma de marca por sentido e o código de 6 dígitos (RF-142).
+5. Cada ponta, quando confia na identidade da outra, pareada antes ou confirmada pelo usuário, envia a confirmação cifrada. A conexão começa ao receber a da outra ponta.
+
+Depois disso, cada mensagem da sequência dos dados e da de menor prioridade vai como número de envio (2 bytes, os 16 bits mais baixos), seguido do conteúdo cifrado com ChaCha20-Poly1305 e da marca de 16 bytes. O conteúdo é um byte de tipo (`00` confirmação da troca, `01` mensagem, `02` mensagem comprimida com Deflate) e a mensagem do B.2. O nonce reúne a sequência e o número de envio, que nunca se repete com a mesma chave; um número menor ou igual ao último aceito é recusado.

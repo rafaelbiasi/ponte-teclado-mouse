@@ -1116,7 +1116,7 @@ public final class Controller {
         }
     }
 
-    /** Posição informada por uma fonte como a Área de Trabalho Remota, em pixels locais (RF-52). */
+    /** Posição informada por uma fonte de posição, em pixels locais (RF-52). */
     public void onPosition(long source, int x, int y) {
         if (!capturing) {
             return;

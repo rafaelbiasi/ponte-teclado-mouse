@@ -470,11 +470,11 @@ public final class Settings {
             Setting.integer(
                     "area.transferencia.confirmar",
                     CHANNEL,
-                    "Enviar sem pedir confirmação até",
+                    "Enviar sem pedir confirmação até (comprimido)",
                     "KB",
                     64,
                     1,
-                    1024);
+                    4096);
 
     public static final Setting<Integer> CONNECT_TIMEOUT =
             Setting.integer(

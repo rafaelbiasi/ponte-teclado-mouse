@@ -20,14 +20,27 @@ public record Segment(int kind, int flags, byte[] body) {
     public static final int OVERHEAD = 4;
 
     public static final int HELLO = 1;
+
+    /** Mensagem avulsa sem cifra, da versão 1; não é mais aceita. */
     public static final int DATAGRAM = 2;
+
     public static final int DATA = 3;
+
+    /** Confirmação aberta, aceita só durante a troca de chaves. */
     public static final int ACK = 4;
 
     /** Dados e confirmação da sequência de menor prioridade, como a área de transferência. */
     public static final int BULK = 5;
 
     public static final int BULK_ACK = 6;
+
+    /** Posição, com número, cifra e marca de 4 bytes (RF-145). */
+    public static final int SEALED_DATAGRAM = 7;
+
+    /** Confirmações com número e marca de 4 bytes, depois da troca de chaves (RF-145). */
+    public static final int SEALED_ACK = 8;
+
+    public static final int SEALED_BULK_ACK = 9;
 
     /** Último fragmento de uma mensagem confiável. */
     public static final int LAST = 1;

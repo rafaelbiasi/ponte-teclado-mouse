@@ -2,6 +2,7 @@ package br.com.rafaelbiasi.kvm.channel;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -18,13 +19,25 @@ class EndpointTest {
         Endpoint endpoint;
         int max = 63;
 
+        final List<String> warnings = new ArrayList<>();
+
         Side(int role) {
+            this(role, TestKeys.of(role));
+        }
+
+        Side(int role, Pairing pairing) {
             endpoint =
                     new Endpoint(
                             role,
                             Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_POSITION,
                             ABSENCE,
+                            pairing,
                             this);
+        }
+
+        @Override
+        public void warning(String text) {
+            warnings.add(text);
         }
 
         @Override
@@ -104,6 +117,7 @@ class EndpointTest {
         corruption = 0.1;
         local.max = 16;
         remote.max = 16;
+        largest = 0; // a troca de chaves, antes do controle, usa blocos maiores
         List<Message> sent = new ArrayList<>();
         for (int i = 0; i < 40; i++) {
             Message m = i % 3 == 0 ? screens(1 + i % 16) : new Message.Place(i, i * 10, -i);
@@ -144,20 +158,21 @@ class EndpointTest {
     @Test
     void bulkDoesNotDelayOtherMessages() { // RF-118
         run(1500);
-        local.endpoint.sendBulk(text(60_000, 'a'));
+        Message.ClipboardText big = new Message.ClipboardText(TestText.noise(60_000, 1));
+        local.endpoint.sendBulk(big);
         run(50);
         local.endpoint.send(new Message.Place(9, 1, 2));
         run(20);
         assertEquals(new Message.Place(9, 1, 2), remote.messages.getFirst());
         assertTrue(local.endpoint.bulkUnconfirmed() > 20_000, "o texto ainda está a caminho");
         run(20_000);
-        assertEquals(text(60_000, 'a'), remote.messages.getLast());
+        assertEquals(big, remote.messages.getLast());
     }
 
     @Test
     void cancelledBulkIsDiscardedByThePeer() { // RF-136
         run(1500);
-        local.endpoint.sendBulk(text(10_000, 'a'));
+        local.endpoint.sendBulk(new Message.ClipboardText(TestText.noise(10_000, 2)));
         run(30);
         long before = local.endpoint.bulkUnconfirmed();
         assertTrue(before > 0 && before < 10_000, "metade do caminho: " + before);
@@ -174,7 +189,7 @@ class EndpointTest {
         run(1500);
         local.endpoint.bulkInterval(Endpoint.CONTROL_BULK_NANOS);
         local.max = 16;
-        local.endpoint.sendBulk(text(1_000, 'a'));
+        local.endpoint.sendBulk(new Message.ClipboardText(TestText.noise(1_000, 3)));
         int[] blocks = {0};
         for (int i = 0; i < 1_000; i++) {
             now += MILLI;
@@ -231,7 +246,12 @@ class EndpointTest {
         run(100);
         assertEquals(1, local.messages.size());
         remote.endpoint =
-                new Endpoint(Endpoint.ROLE_REMOTE, Endpoint.FEATURE_SCREENS, ABSENCE, remote);
+                new Endpoint(
+                        Endpoint.ROLE_REMOTE,
+                        Endpoint.FEATURE_SCREENS,
+                        ABSENCE,
+                        TestKeys.of(Endpoint.ROLE_REMOTE),
+                        remote);
         run(2500);
         assertEquals(
                 List.of(Endpoint.State.CONNECTED, Endpoint.State.ABSENT, Endpoint.State.CONNECTED),
@@ -263,5 +283,226 @@ class EndpointTest {
         assertEquals(3, local.endpoint.invalid());
         assertTrue(local.messages.isEmpty());
         assertEquals(Endpoint.State.CONNECTED, local.endpoint.state());
+    }
+
+    // ---------------------------------------------------------------- cifra e pareamento
+
+    /** Todos os blocos de {@code from} passam por {@code tap} antes de chegar a {@code to}. */
+    private void run(long millis, Side a, Side b, java.util.function.UnaryOperator<byte[]> tap) {
+        for (long i = 0; i < millis; i++) {
+            now += MILLI;
+            for (byte[] s; (s = a.endpoint.next(now, a.max)) != null; ) {
+                byte[] t = tap.apply(s);
+                if (t != null) {
+                    b.endpoint.receive(t, now);
+                }
+            }
+            for (byte[] s; (s = b.endpoint.next(now, b.max)) != null; ) {
+                a.endpoint.receive(s, now);
+            }
+        }
+    }
+
+    @Test
+    void unpairedComputersShowTheSameCodeAndConnectOnlyAfterBothConfirm() { // RF-142, CA-60
+        Pairing localKeys = Pairing.inMemory();
+        Pairing remoteKeys = Pairing.inMemory();
+        Side l = new Side(Endpoint.ROLE_LOCAL, localKeys);
+        Side r = new Side(Endpoint.ROLE_REMOTE, remoteKeys);
+        run(1500, l, r, s -> s);
+        Endpoint.PairingRequest a = l.endpoint.pairingRequest();
+        Endpoint.PairingRequest b = r.endpoint.pairingRequest();
+        assertNotNull(a);
+        assertEquals(a.code(), b.code());
+        assertTrue(a.code().matches("\\d{3} \\d{3}"), a.code());
+        assertFalse(a.replacing());
+        assertFalse(l.endpoint.send(new Message.Place(1, 0, 0)), "nada vai antes do pareamento");
+
+        l.endpoint.confirmPairing(a.code(), true);
+        run(500, l, r, s -> s);
+        assertTrue(l.endpoint.pairingRequest().confirmedHere());
+        assertEquals(Endpoint.State.PAIRING, l.endpoint.state(), "aguarda o outro computador");
+
+        r.endpoint.confirmPairing(b.code(), true);
+        run(500, l, r, s -> s);
+        assertEquals(Endpoint.State.CONNECTED, l.endpoint.state());
+        assertEquals(Endpoint.State.CONNECTED, r.endpoint.state());
+        assertTrue(localKeys.trusts(remoteKeys.publicKey()));
+        assertTrue(remoteKeys.trusts(localKeys.publicKey()));
+
+        // Na próxima conexão, sem perguntar de novo.
+        Side again = new Side(Endpoint.ROLE_REMOTE, remoteKeys);
+        run(4000, l, again, s -> s);
+        assertEquals(Endpoint.State.CONNECTED, again.endpoint.state());
+        assertFalse(again.states.contains(Endpoint.State.PAIRING));
+    }
+
+    @Test
+    void rejectedCodeKeepsTheChannelUnused() { // RF-142
+        Side l = new Side(Endpoint.ROLE_LOCAL, Pairing.inMemory());
+        Pairing remoteKeys = Pairing.inMemory();
+        Side r = new Side(Endpoint.ROLE_REMOTE, remoteKeys);
+        run(1500, l, r, s -> s);
+        String code = r.endpoint.pairingRequest().code();
+        l.endpoint.confirmPairing(code, true);
+        r.endpoint.confirmPairing(code, false);
+        run(2000, l, r, s -> s);
+        assertEquals(Endpoint.State.REJECTED, r.endpoint.state());
+        assertEquals(Endpoint.State.PAIRING, l.endpoint.state());
+        assertFalse(remoteKeys.paired());
+        l.endpoint.confirmPairing("000 000", true); // código de outra conexão: ignorado
+        assertFalse(r.endpoint.send(new Message.Place(1, 0, 0)));
+    }
+
+    @Test
+    void manInTheMiddleShowsDifferentCodes() { // RF-142
+        // O intermediário tem uma ponta para cada lado e repassa tudo o que pode.
+        Side l = new Side(Endpoint.ROLE_LOCAL, Pairing.inMemory());
+        Side r = new Side(Endpoint.ROLE_REMOTE, Pairing.inMemory());
+        Side fakeRemote = new Side(Endpoint.ROLE_REMOTE, Pairing.inMemory());
+        Side fakeLocal = new Side(Endpoint.ROLE_LOCAL, Pairing.inMemory());
+        for (int i = 0; i < 1500; i++) {
+            now += MILLI;
+            transfer(l, fakeRemote);
+            transfer(fakeRemote, l);
+            transfer(fakeLocal, r);
+            transfer(r, fakeLocal);
+        }
+        assertNotEquals(
+                l.endpoint.pairingRequest().code(),
+                r.endpoint.pairingRequest().code(),
+                "o usuário percebe a diferença e recusa");
+    }
+
+    @Test
+    void anotherIdentityMustBePairedAgain() { // RF-142, RF-143, CA-61
+        Side impostor = new Side(Endpoint.ROLE_REMOTE, Pairing.inMemory());
+        run(1500, local, impostor, s -> s);
+        Endpoint.PairingRequest r = local.endpoint.pairingRequest();
+        assertNotNull(r, "a identidade não é a pareada");
+        assertTrue(r.replacing());
+        assertTrue(local.messages.isEmpty());
+    }
+
+    @Test
+    void contentTravelsEncrypted() { // RF-141
+        run(1500);
+        String secret = "conteúdo da área de transferência";
+        local.endpoint.sendBulk(new Message.ClipboardText(secret));
+        local.endpoint.send(new Message.Place(7, 1234, 5678));
+        ByteArrayOutputStream wire = new ByteArrayOutputStream();
+        run(
+                1000,
+                local,
+                remote,
+                s -> {
+                    wire.writeBytes(s);
+                    return s;
+                });
+        assertEquals(
+                List.of(new Message.Place(7, 1234, 5678), new Message.ClipboardText(secret)),
+                remote.messages);
+        String seen = wire.toString(java.nio.charset.StandardCharsets.UTF_8);
+        assertFalse(seen.contains("área de transferência"));
+        assertFalse(seen.contains("conte"));
+    }
+
+    @Test
+    void alteredDataIsRefusedAndCounted() { // RF-141, CA-62
+        run(1500);
+        int[] altered = {0};
+        remote.endpoint.send(screens(2));
+        run(
+                1000,
+                remote,
+                local,
+                s -> {
+                    Segment g = Segment.decode(s);
+                    if (g.kind() != Segment.DATA || altered[0]++ > 0) {
+                        return s;
+                    }
+                    // Altera um byte e refaz a verificação, como faria alguém com acesso ao canal.
+                    byte[] body = g.body();
+                    body[body.length - 1] ^= 1;
+                    return new Segment(g.kind(), g.flags(), body).encode();
+                });
+        assertTrue(local.messages.isEmpty(), "a mensagem alterada não é entregue");
+        assertTrue(local.endpoint.forged() > 0);
+        assertEquals(Endpoint.State.CONNECTED, local.endpoint.state());
+    }
+
+    @Test
+    void repeatedPositionIsRefused() { // RF-141, RF-145
+        run(1500);
+        List<byte[]> positions = new ArrayList<>();
+        remote.endpoint.latest(new Message.Position(10, 20, 3, true));
+        run(
+                20,
+                remote,
+                local,
+                s -> {
+                    if (Segment.decode(s).kind() == Segment.SEALED_DATAGRAM) {
+                        positions.add(s.clone());
+                    }
+                    return s;
+                });
+        assertEquals(List.of(new Message.Position(10, 20, 3, true)), local.messages);
+        local.endpoint.receive(positions.getFirst(), now);
+        assertEquals(1, local.messages.size(), "repetida");
+        assertEquals(1, local.endpoint.forged());
+    }
+
+    @Test
+    void sealedPositionFitsTheSmallBlock() { // RF-119, RF-145
+        run(1500);
+        local.max = 16;
+        remote.max = 16;
+        remote.endpoint.latest(new Message.Position(-1_000_000, 1_000_000, 255, false));
+        largest = 0;
+        run(20);
+        assertEquals(
+                List.of(new Message.Position(-1_000_000, 1_000_000, 255, false)), local.messages);
+        assertTrue(largest <= 16, largest + " bytes");
+    }
+
+    @Test
+    void manyForgedBlocksRestartWithNewKeys() { // RF-145
+        run(1500);
+        for (int i = 0; i < Endpoint.FORGERY_LIMIT; i++) {
+            byte[] body = {(byte) i, 1, 2, 3, 4, 5}; // número, confirmação e marca inventada
+            local.endpoint.receive(new Segment(Segment.SEALED_ACK, 0, body).encode(), now);
+        }
+        assertEquals(Endpoint.State.ABSENT, local.endpoint.state());
+        assertEquals(1, local.warnings.size());
+        run(2000);
+        assertEquals(Endpoint.State.CONNECTED, local.endpoint.state(), "pareados: volta sozinho");
+        assertEquals(Endpoint.State.CONNECTED, remote.endpoint.state());
+    }
+
+    @Test
+    void repetitiveTextIsCompressed() { // RF-144
+        run(1500);
+        Message.ClipboardText text = new Message.ClipboardText("abc".repeat(100_000));
+        Endpoint.Packed packed = Endpoint.pack(text);
+        assertEquals(300_001, packed.original());
+        assertTrue(packed.wireSize() < 2_000, packed.wireSize() + " bytes");
+        local.endpoint.sendBulk(packed);
+        assertEquals(packed.wireSize(), local.endpoint.bulkUnconfirmed());
+        run(2000);
+        assertEquals(List.of(text), remote.messages);
+    }
+
+    @Test
+    void decompressionStopsAtTheLimit() { // RF-144
+        java.util.zip.Deflater d = new java.util.zip.Deflater();
+        d.setInput(new byte[Message.MAX_BULK_SIZE + 10]);
+        d.finish();
+        byte[] buffer = new byte[64 * 1024];
+        int n = d.deflate(buffer);
+        assertTrue(d.finished());
+        byte[] plain = new byte[n + 1];
+        plain[0] = 2; // comprimida
+        System.arraycopy(buffer, 0, plain, 1, n);
+        assertNull(Endpoint.unpack(plain, Message.MAX_BULK_SIZE));
     }
 }

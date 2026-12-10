@@ -10,6 +10,7 @@ import br.com.rafaelbiasi.kvm.windows.SingleInstance;
 import br.com.rafaelbiasi.kvm.windows.WindowsClipboard;
 import br.com.rafaelbiasi.kvm.windows.WindowsHidPort;
 import br.com.rafaelbiasi.kvm.windows.WindowsRemoteDesktop;
+import br.com.rafaelbiasi.kvm.windows.WindowsVault;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -94,6 +95,7 @@ public final class Main {
                                 new WindowsHidPort(),
                                 new WindowsRemoteDesktop(),
                                 new WindowsClipboard(),
+                                new WindowsVault(directory.resolve(Application.VAULT)),
                                 Main::restart);
                 app.start();
                 SwingUtilities.invokeAndWait(

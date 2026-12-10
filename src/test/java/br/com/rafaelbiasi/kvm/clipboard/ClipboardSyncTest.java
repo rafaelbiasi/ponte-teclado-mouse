@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.channel.TestKeys;
+import br.com.rafaelbiasi.kvm.channel.TestText;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.config.Settings.ClipboardMode;
@@ -66,7 +68,13 @@ class ClipboardSyncTest {
         final Endpoint endpoint;
 
         Computer(int role) {
-            endpoint = new Endpoint(role, Endpoint.FEATURE_CLIPBOARD, 3_000 * MILLI, this);
+            endpoint =
+                    new Endpoint(
+                            role,
+                            Endpoint.FEATURE_CLIPBOARD,
+                            3_000 * MILLI,
+                            TestKeys.of(role),
+                            this);
         }
 
         @Override
@@ -199,12 +207,15 @@ class ClipboardSyncTest {
     void largeTextWaitsForTheUserAndCanBeCancelled() { // CA-55, RF-136
         local.with(Settings.CLIPBOARD_CONFIRM, 1);
         bothWays();
-        local.clipboard.copy("x".repeat(2_000));
+        local.clipboard.copy(TestText.noise(2_000, 1));
         run(200);
         assertEquals(0, remote.clipboard.writes);
         ClipboardSync.Status waiting = local.sync.status();
         assertTrue(waiting.canSend() && waiting.canCancel(), waiting.toString());
-        assertTrue(waiting.text().startsWith("Texto de 2,0 KB copiado"), waiting.text());
+        assertTrue(waiting.text().startsWith("Texto de 2,0 KB copiado ("), waiting.text());
+        assertTrue(
+                waiting.text().contains("comprimido, cerca de 1 s com o mouse parado"),
+                waiting.text());
 
         local.sync.sendWaiting();
         local.sync.step();
@@ -216,11 +227,12 @@ class ClipboardSyncTest {
         assertFalse(local.sync.status().canCancel());
         assertTrue(local.log.text().contains("cancelado"));
 
-        local.clipboard.copy("y".repeat(2_000));
+        String other = TestText.noise(2_000, 2);
+        local.clipboard.copy(other);
         run(100);
         local.sync.sendWaiting();
         run(500);
-        assertEquals("y".repeat(2_000), remote.clipboard.text);
+        assertEquals(other, remote.clipboard.text);
         assertTrue(local.log.text().contains("enviada ao outro computador: 2,0 KB"));
     }
 
@@ -231,7 +243,27 @@ class ClipboardSyncTest {
         run(200);
         assertFalse(local.sync.status().canSend());
         assertEquals(0, remote.clipboard.writes);
-        assertTrue(local.log.text().contains("passa de 1,0 MB"));
+        assertTrue(local.log.text().contains("passa de 4,0 MB"));
+    }
+
+    @Test
+    void confirmationLimitCountsTheCompressedSize() { // RF-136, RF-144
+        bothWays();
+        String repetitive = "linha de log repetida;".repeat(10_000); // 220 KB
+        local.clipboard.copy(repetitive);
+        run(2_000);
+        assertEquals(repetitive, remote.clipboard.text, "comprimido, fica abaixo de 64 KB");
+        assertTrue(local.log.text().contains("enviada ao outro computador: 214,8 KB ("));
+    }
+
+    @Test
+    void textUpToTheNewLimitArrivesIdentical() { // RF-136
+        bothWays();
+        String big = "Ação 😀 ".repeat(Message.MAX_CLIPBOARD / 14);
+        assertTrue(big.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 3 << 20);
+        local.clipboard.copy(big);
+        run(5_000);
+        assertEquals(big, remote.clipboard.text);
     }
 
     @Test

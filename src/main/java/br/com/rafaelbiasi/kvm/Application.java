@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm;
 import br.com.rafaelbiasi.kvm.adapter.ActiveLinkFile;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager;
 import br.com.rafaelbiasi.kvm.channel.LocalChannel;
+import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.Controller;
@@ -15,6 +16,7 @@ import br.com.rafaelbiasi.kvm.windows.SingleInstance;
 import br.com.rafaelbiasi.kvm.windows.SystemCursor;
 import br.com.rafaelbiasi.kvm.windows.WindowsClipboard;
 import br.com.rafaelbiasi.kvm.windows.WindowsInput;
+import br.com.rafaelbiasi.kvm.windows.WindowsVault;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.concurrent.CountDownLatch;
@@ -24,6 +26,9 @@ import javax.swing.SwingUtilities;
 
 /** Reúne captura, regras, conexão e interface, e cuida do início e do encerramento. */
 public final class Application {
+    /** Arquivo da identidade do canal, na pasta de configurações (RF-143). */
+    public static final String VAULT = "canal.chave";
+
     public final Settings settings;
     public final EventLog log = new EventLog();
     public final Controller controller;
@@ -34,6 +39,10 @@ public final class Application {
 
     private final Path directory;
     private final ActiveLinkFile marker;
+
+    /** Identidade deste computador no canal e a do computador remoto pareado (RF-142). */
+    private final Pairing pairing;
+
     private final WindowsInput input;
     private boolean exited;
     private volatile MainWindow window;
@@ -47,6 +56,7 @@ public final class Application {
         input = new WindowsInput(new SystemEvents());
         controller = new Controller(input, settings, log);
         clipboard = new ClipboardSync(settings, log, new WindowsClipboard());
+        pairing = Pairing.load(new WindowsVault(directory.resolve(VAULT)), log::warn);
         input.bind(controller);
         connection =
                 new ConnectionManager(
@@ -100,6 +110,7 @@ public final class Application {
                         baud,
                         settings.get(Settings.CHANNEL_BLOCK),
                         settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L,
+                        pairing,
                         clipboard);
         channel = c;
         return c;
