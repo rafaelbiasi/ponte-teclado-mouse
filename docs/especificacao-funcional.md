@@ -502,7 +502,7 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Deslocamento do teste híbrido | 64 unidades | 1 a 127 |
 | Direção do teste híbrido | Baixo | Cima, baixo, esquerda, direita |
 
-### 5.7 Programa do computador remoto
+### 5.6 Programa do computador remoto
 
 | Configuração | Padrão | Valores |
 |---|---|---|
@@ -514,7 +514,7 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Copiar e colar com o outro computador | Desligado | Desligado, enviar e receber, só enviar, só receber |
 | Enviar sem pedir confirmação até (comprimido) | 64 KB | 1 a 4.096 KB |
 
-### 5.6 O que não é configurável
+### 5.7 O que não é configurável
 
 Para preservar os princípios da seção 1.1, não podem ser alterados: a existência do atalho de emergência, a devolução do controle em caso de falha, o envio do estado neutro e a exigência de soltar teclas e botões para trocar de computador, salvo emergência, liberação ou interrupção.
 
