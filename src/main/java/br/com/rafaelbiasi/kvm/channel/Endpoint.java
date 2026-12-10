@@ -3,7 +3,6 @@ package br.com.rafaelbiasi.kvm.channel;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.security.SecureRandom;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -109,9 +108,6 @@ public final class Endpoint {
      */
     public static final long CONTROL_BULK_NANOS = 20_000_000L;
 
-    static final long RETRANSMIT_NANOS = 200_000_000L;
-    static final int WINDOW = 4;
-
     /** Marcas inválidas aceitas por sessão antes de recomeçar com chaves novas (RF-145). */
     static final int FORGERY_LIMIT = 1000;
 
@@ -120,9 +116,6 @@ public final class Endpoint {
      * daria mais {@link #FORGERY_LIMIT} tentativas de forjar uma marca curta.
      */
     static final int FORGERY_RESTARTS = 3;
-
-    /** Marca, tipo, número e verificação. */
-    private static final int DATA_OVERHEAD = Segment.OVERHEAD + 1;
 
     /** Número de envio e marca de cada mensagem cifrada. */
     private static final int ENVELOPE_OVERHEAD = 2 + SessionKeys.TAG;
@@ -134,181 +127,6 @@ public final class Endpoint {
     private static final int FINISH = 0;
     private static final int PLAIN = 1;
     private static final int DEFLATED = 2;
-
-    private record Fragment(int seq, byte[] segment) {
-        int payload() {
-            return segment.length - DATA_OVERHEAD;
-        }
-    }
-
-    /**
-     * Sequência confiável: mensagens divididas em fragmentos numerados, confirmados de forma
-     * acumulada e reenviados a partir do primeiro não confirmado. Usada sob a trava da ponta.
-     */
-    private static final class Stream {
-        private final int dataKind;
-        private final int maxMessage;
-
-        // Envio.
-        private final ArrayDeque<byte[]> outgoing = new ArrayDeque<>();
-        private int outgoingOffset;
-        private final List<Fragment> unacked = new ArrayList<>();
-        private int nextSeq;
-        private int resendIndex;
-        private long baseSentAt;
-
-        /** A mensagem em andamento foi cancelada: falta avisar a outra ponta. */
-        private boolean abortDue;
-
-        // Recepção.
-        private int expected;
-        private final ByteArrayOutputStream assembly = new ByteArrayOutputStream();
-        private boolean assemblyBroken;
-        private boolean ackDue;
-
-        Stream(int dataKind, int maxMessage) {
-            this.dataKind = dataKind;
-            this.maxMessage = maxMessage;
-        }
-
-        void reset() {
-            outgoing.clear();
-            outgoingOffset = 0;
-            unacked.clear();
-            nextSeq = 0;
-            resendIndex = 0;
-            abortDue = false;
-            expected = 0;
-            assembly.reset();
-            assemblyBroken = false;
-            ackDue = false;
-        }
-
-        boolean pending() {
-            return ackDue
-                    || resendIndex < unacked.size()
-                    || unacked.size() < WINDOW && (!outgoing.isEmpty() || abortDue);
-        }
-
-        /** Bytes de mensagens ainda não confirmados pela outra ponta. */
-        long unconfirmed() {
-            long total = -outgoingOffset;
-            for (byte[] m : outgoing) {
-                total += m.length;
-            }
-            for (Fragment f : unacked) {
-                total += f.payload();
-            }
-            return total;
-        }
-
-        /** Descarta as mensagens ainda não enviadas por inteiro. */
-        void cancel() {
-            abortDue |= outgoingOffset > 0;
-            outgoing.clear();
-            outgoingOffset = 0;
-        }
-
-        /** Número do próximo fragmento esperado, se houver confirmação a enviar; senão, -1. */
-        int ack() {
-            if (!ackDue) {
-                return -1;
-            }
-            ackDue = false;
-            return expected;
-        }
-
-        byte[] next(long now, int max) {
-            if (!unacked.isEmpty() && resendIndex > 0 && now - baseSentAt > RETRANSMIT_NANOS) {
-                resendIndex = 0; // volta ao primeiro não confirmado
-            }
-            if (resendIndex < unacked.size()) {
-                Fragment f = unacked.get(resendIndex);
-                if (f.segment().length > max) {
-                    return null; // criado antes do limite atual; espera o fim do controle (RF-119)
-                }
-                if (resendIndex++ == 0) {
-                    baseSentAt = now;
-                }
-                return f.segment().clone(); // o original é guardado para reenvio
-            }
-            if (unacked.size() >= WINDOW || max <= DATA_OVERHEAD) {
-                return null;
-            }
-            int flags;
-            byte[] body;
-            if (abortDue) {
-                abortDue = false;
-                flags = Segment.ABORT;
-                body = new byte[] {(byte) nextSeq};
-            } else if (!outgoing.isEmpty()) {
-                byte[] message = outgoing.peek();
-                int size = Math.min(max - DATA_OVERHEAD, message.length - outgoingOffset);
-                boolean last = outgoingOffset + size == message.length;
-                body = new byte[size + 1];
-                body[0] = (byte) nextSeq;
-                System.arraycopy(message, outgoingOffset, body, 1, size);
-                outgoingOffset += size;
-                if (last) {
-                    outgoing.remove();
-                    outgoingOffset = 0;
-                }
-                flags = last ? Segment.LAST : 0;
-            } else {
-                return null;
-            }
-            Fragment f = new Fragment(nextSeq, new Segment(dataKind, flags, body).encode());
-            nextSeq = nextSeq + 1 & 0xFF;
-            unacked.add(f);
-            if (resendIndex++ == 0) {
-                baseSentAt = now;
-            }
-            return f.segment().clone();
-        }
-
-        /** Falso se o fragmento completar uma mensagem grande demais. */
-        boolean receive(Segment s, List<byte[]> completed) {
-            byte[] body = s.body();
-            ackDue = true;
-            if ((body[0] & 0xFF) != expected) {
-                return true; // repetido ou fora de ordem: a confirmação informa o esperado
-            }
-            expected = expected + 1 & 0xFF;
-            if ((s.flags() & Segment.ABORT) != 0) {
-                assembly.reset();
-                assemblyBroken = false;
-                return true;
-            }
-            if (!assemblyBroken && assembly.size() + body.length - 1 <= maxMessage) {
-                assembly.write(body, 1, body.length - 1);
-            } else {
-                assemblyBroken = true;
-            }
-            if ((s.flags() & Segment.LAST) != 0) {
-                boolean broken = assemblyBroken;
-                if (!broken) {
-                    completed.add(assembly.toByteArray());
-                }
-                assembly.reset();
-                assemblyBroken = false;
-                return !broken;
-            }
-            return true;
-        }
-
-        void acknowledge(int next, long now) {
-            if (unacked.isEmpty()) {
-                return;
-            }
-            int count = next - unacked.getFirst().seq() & 0xFF;
-            if (count == 0 || count > unacked.size()) {
-                return; // confirmação antiga
-            }
-            unacked.subList(0, count).clear();
-            resendIndex = Math.max(0, resendIndex - count);
-            baseSentAt = now;
-        }
-    }
 
     private final int role;
     private final int features;
@@ -341,9 +159,10 @@ public final class Endpoint {
     private int forgeries;
     private int forgeryRestarts;
 
-    private final Stream main = new Stream(Segment.DATA, Message.MAX_SIZE + 1 + ENVELOPE_OVERHEAD);
-    private final Stream bulk =
-            new Stream(Segment.BULK, Message.MAX_BULK_SIZE + 1 + ENVELOPE_OVERHEAD);
+    private final ReliableStream main =
+            new ReliableStream(Segment.DATA, Message.MAX_SIZE + 1 + ENVELOPE_OVERHEAD);
+    private final ReliableStream bulk =
+            new ReliableStream(Segment.BULK, Message.MAX_BULK_SIZE + 1 + ENVELOPE_OVERHEAD);
 
     /** Intervalo mínimo entre blocos da sequência de menor prioridade. */
     private long bulkInterval;
@@ -431,7 +250,7 @@ public final class Endpoint {
                         && keys.code.equals(code)
                         && Arrays.equals(handshake.peerIdentity(), identity)) {
                     handshake.trust();
-                    main.outgoing.add(envelope(SessionKeys.MAIN, new byte[] {FINISH}));
+                    main.add(envelope(SessionKeys.MAIN, new byte[] {FINISH}));
                     connectIfReady(events);
                 }
             }
@@ -467,7 +286,7 @@ public final class Endpoint {
             if (state != State.CONNECTED) {
                 return false;
             }
-            main.outgoing.add(envelope(SessionKeys.MAIN, p.plain));
+            main.add(envelope(SessionKeys.MAIN, p.plain));
             return true;
         }
     }
@@ -499,7 +318,7 @@ public final class Endpoint {
                 if (state != State.CONNECTED || keys != k) {
                     return false;
                 }
-                bulk.outgoing.add(sealed);
+                bulk.add(sealed);
                 return true;
             }
         }
@@ -848,7 +667,7 @@ public final class Endpoint {
         handshake = new Handshake(role, pairing, session, peerSession);
         byte[] first = handshake.start();
         if (first != null) {
-            main.outgoing.add(first);
+            main.add(first);
         }
     }
 
@@ -878,13 +697,13 @@ public final class Endpoint {
         if (!handshake.receive(m, replies)) {
             return false;
         }
-        main.outgoing.addAll(replies);
+        replies.forEach(main::add);
         keys = handshake.keys();
         if (keys == null) {
             return true;
         }
         if (handshake.trusted()) {
-            main.outgoing.add(envelope(SessionKeys.MAIN, new byte[] {FINISH}));
+            main.add(envelope(SessionKeys.MAIN, new byte[] {FINISH}));
         } else {
             state = State.PAIRING;
             events.add(() -> listener.stateChanged(State.PAIRING, 0));
