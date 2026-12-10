@@ -30,6 +30,7 @@ public final class Main {
             """
             Opções:
               --papel=local | --papel=remoto   escolhe e memoriza o papel deste computador
+              --versao                         mostra a versão e encerra
               --teste-canal[=segundos]         testa o canal do adaptador, no papel memorizado, e mostra o resultado
               --porta=COM3 --velocidade=9600   no teste do computador local, em vez dos parâmetros memorizados\
             """;
@@ -37,6 +38,10 @@ public final class Main {
     private Main() {}
 
     public static void main(String[] args) throws Exception {
+        if (java.util.List.of(args).contains("--versao")) {
+            System.out.println(TITLE + " " + Version.FULL);
+            return;
+        }
         Map<String, String> options = new HashMap<>();
         for (String a : args) {
             if (!a.startsWith("--")) {

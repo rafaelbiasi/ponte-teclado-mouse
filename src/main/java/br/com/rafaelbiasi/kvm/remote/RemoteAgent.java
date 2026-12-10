@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.remote;
 
 import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.Version;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
@@ -323,7 +324,9 @@ public final class RemoteAgent {
             case INCOMPATIBLE -> {
                 state = State.INCOMPATIBLE;
                 log.warn(
-                        "O computador local usa uma versão incompatível desta aplicação; atualize as duas.");
+                        "O computador local usa uma versão incompatível com esta, "
+                                + Version.FULL
+                                + "; atualize as duas.");
             }
         }
     }

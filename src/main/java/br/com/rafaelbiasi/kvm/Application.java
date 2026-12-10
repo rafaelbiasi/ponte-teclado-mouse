@@ -118,6 +118,7 @@ public final class Application {
 
     public void start() throws Exception {
         log.limit(settings.get(Settings.LOG_SIZE));
+        log.info("Versão " + Version.FULL + ".");
         settings.warnings().forEach(log::warn);
         boolean unclean = marker.exists();
         if (unclean) {

@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.ui;
 
 import br.com.rafaelbiasi.kvm.Main;
+import br.com.rafaelbiasi.kvm.Version;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
@@ -48,7 +49,8 @@ import javax.swing.WindowConstants;
  */
 public final class RemoteWindow {
     private final RemoteApplication app;
-    private final JFrame frame = new JFrame(Main.TITLE + " (computador remoto)");
+    private final JFrame frame =
+            new JFrame(Main.TITLE + " " + Version.NUMBER + " (computador remoto)");
     private final JLabel state = new JLabel();
     private final JLabel device = new JLabel();
     private final JLabel control = new JLabel();

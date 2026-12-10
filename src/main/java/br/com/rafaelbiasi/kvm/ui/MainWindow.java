@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.ui;
 import br.com.rafaelbiasi.kvm.Application;
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.Main;
+import br.com.rafaelbiasi.kvm.Version;
 import br.com.rafaelbiasi.kvm.adapter.AdapterLink;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Parameters;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Phase;
@@ -59,7 +60,7 @@ import javax.swing.event.PopupMenuListener;
 public final class MainWindow {
     private final Application app;
     private final Controller controller;
-    private final JFrame frame = new JFrame(Main.TITLE);
+    private final JFrame frame = new JFrame(Main.TITLE + " " + Version.NUMBER);
     private final Tray tray;
     private final Timer timer;
 

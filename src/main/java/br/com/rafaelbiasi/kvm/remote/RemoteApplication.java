@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.remote;
 
 import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.Version;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
@@ -46,6 +47,7 @@ public final class RemoteApplication {
 
     public void start() {
         log.limit(settings.get(Settings.LOG_SIZE));
+        log.info("Versão " + Version.FULL + ".");
         settings.warnings().forEach(log::warn);
         log.info("Papel: computador remoto. Teclado e mouse deste computador não são capturados.");
         clipboard.start();

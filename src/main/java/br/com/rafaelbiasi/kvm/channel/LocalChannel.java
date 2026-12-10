@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.channel;
 
 import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.Version;
 import br.com.rafaelbiasi.kvm.adapter.AdapterLink;
 import br.com.rafaelbiasi.kvm.adapter.Ch9329;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
@@ -183,8 +184,9 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
             case INCOMPATIBLE -> {
                 status = Status.INCOMPATIBLE;
                 log.warn(
-                        "O programa do computador remoto tem uma versão incompatível; o canal fica desativado. "
-                                + "Teclado e mouse continuam funcionando.");
+                        "O programa do computador remoto tem uma versão incompatível com esta, "
+                                + Version.FULL
+                                + "; o canal fica desativado. Teclado e mouse continuam funcionando.");
                 lose();
             }
         }

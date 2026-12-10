@@ -549,6 +549,7 @@ A janela **Configurações** reúne os itens da seção 5 e o editor visual do R
 - **RF-89.** O menu do ícone permite abrir a janela, conectar ou desconectar, armar ou desarmar os portais, liberar o controle, enviar Ctrl+Alt+Del e encerrar.
 - **RF-90.** O registro tem tamanho limitado ⚙ e descarta as entradas mais antigas.
 - **RF-91.** O registro inclui conexões, buscas, trocas de controle, emergências, falhas, testes, mudanças de monitores e eventos de sessão. Ele **não** inclui o conteúdo digitado.
+- **RF-146.** A versão da aplicação aparece no título da janela principal e da janela do computador remoto. O registro começa por ela, acompanhada do commit de origem, quando conhecido, e da indicação de alterações ainda não commitadas no momento do build; a mensagem de versão incompatível do canal também a informa. `--versao` mostra a mesma informação no console e encerra, sem abrir a aplicação.
 
 ## 7. Diagnóstico
 
@@ -653,6 +654,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-62 | Canal conectado | Um dado é alterado no caminho, com a verificação refeita | A mensagem é recusada e contada, e a conexão é mantida |
 | CA-63 | Copiar e colar permitido nos dois sentidos | Um texto de 4 MB é copiado | A janela mostra o tamanho comprimido e o tempo estimado; com **Enviar cópia**, o texto chega idêntico |
 | CA-64 | Computadores pareados | O arquivo da identidade fica ilegível e a aplicação é reaberta | O arquivo é mantido como `canal.chave.invalida`, o aviso informa esse nome, e o pareamento é pedido de novo |
+| CA-65 | `kvm.jar` gerado por `mvn package` em um repositório Git | A aplicação é aberta, ou executada com `--versao` | O título mostra a versão; o registro e o console mostram a versão e o commit |
 
 ## 10. Riscos a validar primeiro
 
