@@ -80,7 +80,8 @@ e o empurrão adicional deixam de ser necessários. Para voltar ao papel normal,
 **Pareamento:** na primeira conexão, os dois computadores mostram um código de 6 dígitos. Confirme nos dois só se
 for o mesmo. As conexões seguintes são automáticas. Se um dos computadores voltar a perguntar sem que você tenha
 reinstalado nada, recuse: outra identidade está se apresentando. Para refazer o pareamento, apague o arquivo
-`canal.chave` da pasta de configurações e reabra a aplicação.
+`canal.chave` da pasta de configurações e reabra a aplicação. Se esse arquivo não puder ser lido, a aplicação o
+mantém como `canal.chave.invalida` e pede o pareamento de novo.
 
 **Copiar e colar** vem desligado. Para usá-lo, escolha o sentido nos dois computadores: no computador local, em
 **Configurações → Programa remoto**; no computador remoto, na janela da aplicação. Só texto é enviado, e só o que for

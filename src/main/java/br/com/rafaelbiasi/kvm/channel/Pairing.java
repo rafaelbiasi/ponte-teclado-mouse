@@ -31,6 +31,12 @@ public final class Pairing {
         byte[] read() throws IOException;
 
         void write(byte[] data) throws IOException;
+
+        /**
+         * Guarda à parte, sem apagar, o conteúdo gravado que não pôde ser usado, e devolve onde ele
+         * ficou. Depois disso, {@link #read} age como se nada estivesse gravado.
+         */
+        String setAside() throws IOException;
     }
 
     /** Tamanho de uma chave pública X25519. */
@@ -40,12 +46,22 @@ public final class Pairing {
     private static final int FORMAT = 1;
 
     private final Vault vault;
+
+    /** Falso quando a identidade gravada não pôde ser lida nem guardada à parte (RF-143). */
+    private final boolean persistent;
+
     private final PrivateKey privateKey;
     private final byte[] publicKey;
     private byte[] trusted;
 
-    private Pairing(Vault vault, PrivateKey privateKey, byte[] publicKey, byte[] trusted) {
+    private Pairing(
+            Vault vault,
+            boolean persistent,
+            PrivateKey privateKey,
+            byte[] publicKey,
+            byte[] trusted) {
         this.vault = vault;
+        this.persistent = persistent;
         this.privateKey = privateKey;
         this.publicKey = publicKey;
         this.trusted = trusted;
@@ -54,30 +70,59 @@ public final class Pairing {
     /**
      * Lê a identidade gravada ou cria uma nova. Se a gravada não puder ser usada, ou a nova não
      * puder ser gravada, {@code problem} recebe o motivo; o pareamento será pedido de novo.
+     *
+     * <p>A gravada nunca é substituída sem ser guardada antes: a falha pode ser passageira, como o
+     * Windows não liberar o arquivo naquele momento, e o pareamento anterior, recuperável (RF-143).
      */
     public static Pairing load(Vault vault, Consumer<String> problem) {
+        String unreadable = null;
         try {
             byte[] data = vault.read();
             if (data != null) {
                 return decode(vault, data);
             }
         } catch (IOException | GeneralSecurityException | RuntimeException e) {
-            problem.accept(
-                    "A identidade do canal não pôde ser lida ("
-                            + e.getMessage()
-                            + "). Uma nova foi criada, e o pareamento será pedido de novo.");
+            unreadable = reason(e);
+        }
+        boolean persistent = true;
+        if (unreadable != null) {
+            try {
+                String kept = vault.setAside();
+                problem.accept(
+                        "A identidade do canal não pôde ser lida ("
+                                + unreadable
+                                + "). O arquivo foi mantido como "
+                                + kept
+                                + ", uma nova identidade foi criada, e o pareamento será pedido"
+                                + " de novo.");
+            } catch (IOException | RuntimeException e) {
+                persistent = false;
+                problem.accept(
+                        "A identidade do canal não pôde ser lida ("
+                                + unreadable
+                                + ") nem guardada à parte ("
+                                + reason(e)
+                                + "). O arquivo não foi alterado, e uma nova identidade vale só"
+                                + " para esta execução; o pareamento será pedido de novo.");
+            }
         }
         KeyPair pair = generate();
-        Pairing p = new Pairing(vault, pair.getPrivate(), raw(pair.getPublic()), null);
-        try {
-            p.save();
-        } catch (IOException e) {
-            problem.accept(
-                    "A identidade do canal não pôde ser gravada ("
-                            + e.getMessage()
-                            + "). O pareamento será pedido a cada execução.");
+        Pairing p = new Pairing(vault, persistent, pair.getPrivate(), raw(pair.getPublic()), null);
+        if (persistent) {
+            try {
+                p.save();
+            } catch (IOException e) {
+                problem.accept(
+                        "A identidade do canal não pôde ser gravada ("
+                                + reason(e)
+                                + "). O pareamento será pedido a cada execução.");
+            }
         }
         return p;
+    }
+
+    private static String reason(Exception e) {
+        return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
     }
 
     /** Identidade só na memória, sem cofre. */
@@ -94,6 +139,12 @@ public final class Pairing {
                     @Override
                     public void write(byte[] d) {
                         data = d.clone();
+                    }
+
+                    @Override
+                    public String setAside() throws IOException {
+                        // Não acontece: a leitura na memória não falha.
+                        throw new IOException("sem cofre");
                     }
                 },
                 m -> {});
@@ -174,6 +225,10 @@ public final class Pairing {
     // ---------------------------------------------------------------- gravação
 
     private void save() throws IOException {
+        if (!persistent) {
+            // Gravar substituiria a identidade que não pôde ser guardada à parte.
+            throw new IOException("a identidade gravada não pôde ser lida nem guardada à parte");
+        }
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(bytes);
         byte[] secret = privateKey.getEncoded();
@@ -206,7 +261,7 @@ public final class Pairing {
         if (!MessageDigest.isEqual(raw(derivePublic(key)), pub)) {
             throw new IOException("chaves não correspondem");
         }
-        return new Pairing(vault, key, pub, trusted);
+        return new Pairing(vault, true, key, pub, trusted);
     }
 
     /**

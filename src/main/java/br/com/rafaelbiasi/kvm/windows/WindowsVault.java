@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.windows;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import com.sun.jna.platform.win32.Crypt32Util;
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -47,5 +48,24 @@ public final class WindowsVault implements Pairing.Vault {
                 file,
                 StandardCopyOption.REPLACE_EXISTING,
                 StandardCopyOption.ATOMIC_MOVE);
+    }
+
+    /**
+     * Renomeia o arquivo para {@code canal.chave.invalida}, ou {@code -2}, {@code -3}... se já
+     * houver um guardado antes, que também é mantido (RF-143).
+     */
+    @Override
+    public String setAside() throws IOException {
+        for (int i = 1; i <= 100; i++) {
+            Path kept =
+                    file.resolveSibling(file.getFileName() + ".invalida" + (i == 1 ? "" : "-" + i));
+            try {
+                Files.move(file, kept);
+                return kept.getFileName().toString();
+            } catch (FileAlreadyExistsException e) {
+                // Guardado antes: tenta o próximo nome.
+            }
+        }
+        throw new IOException("há cópias demais de " + file.getFileName() + " guardadas");
     }
 }

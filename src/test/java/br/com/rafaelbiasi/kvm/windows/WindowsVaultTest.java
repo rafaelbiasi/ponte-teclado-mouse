@@ -35,4 +35,20 @@ class WindowsVaultTest {
         Files.write(file, stored);
         assertThrows(IOException.class, vault::read);
     }
+
+    @Test
+    void setAsideKeepsTheFileWithoutReplacingOneKeptBefore() throws Exception { // RF-143
+        Path file = dir.resolve("canal.chave");
+        WindowsVault vault = new WindowsVault(file);
+        vault.write(new byte[] {1});
+        assertEquals("canal.chave.invalida", vault.setAside());
+        assertNull(vault.read(), "depois de guardado, nada está gravado");
+
+        vault.write(new byte[] {2});
+        assertEquals("canal.chave.invalida-2", vault.setAside());
+        assertArrayEquals(
+                new byte[] {1}, new WindowsVault(dir.resolve("canal.chave.invalida")).read());
+        assertArrayEquals(
+                new byte[] {2}, new WindowsVault(dir.resolve("canal.chave.invalida-2")).read());
+    }
 }
