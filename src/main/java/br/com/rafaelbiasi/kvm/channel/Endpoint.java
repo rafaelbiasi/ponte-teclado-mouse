@@ -21,6 +21,9 @@ import java.util.Map;
  *       qualquer ordem de início.
  *   <li>Mensagens confiáveis: divididas em fragmentos numerados, confirmados de forma acumulada e
  *       reenviados a partir do primeiro não confirmado. Repetidos são ignorados.
+ *   <li>Mensagens de menor prioridade, como a área de transferência: confiáveis, em uma sequência
+ *       própria, que só usa o canal quando a principal não tem nada a enviar. Assim, um texto
+ *       grande não atrasa o posicionamento do ponteiro (RF-118).
  *   <li>Mensagens avulsas, como a posição: não são reenviadas, e vale só a mais recente de cada
  *       tipo (EV-08).
  * </ul>
@@ -46,6 +49,7 @@ public final class Endpoint {
     public static final int ROLE_REMOTE = 2;
     public static final int FEATURE_SCREENS = 1;
     public static final int FEATURE_POSITION = 2;
+    public static final int FEATURE_CLIPBOARD = 4;
 
     /**
      * Meio segundo: com a ausência de 3 s, tolera cerca de cinco apresentações perdidas seguidas
@@ -53,13 +57,193 @@ public final class Endpoint {
      */
     static final long HELLO_NANOS = 500_000_000L;
 
+    /**
+     * Intervalo entre blocos de menor prioridade durante o controle do computador remoto, para não
+     * atrasar o mouse (EV-11).
+     */
+    public static final long CONTROL_BULK_NANOS = 20_000_000L;
+
     static final long RETRANSMIT_NANOS = 200_000_000L;
     static final int WINDOW = 4;
 
     /** Marca, tipo, número e verificação. */
     private static final int DATA_OVERHEAD = Segment.OVERHEAD + 1;
 
-    private record Fragment(int seq, byte[] segment) {}
+    private record Fragment(int seq, byte[] segment) {
+        int payload() {
+            return segment.length - DATA_OVERHEAD;
+        }
+    }
+
+    /**
+     * Sequência confiável: mensagens divididas em fragmentos numerados, confirmados de forma
+     * acumulada e reenviados a partir do primeiro não confirmado. Usada sob a trava da ponta.
+     */
+    private static final class Stream {
+        private final int dataKind;
+        private final int ackKind;
+        private final int maxMessage;
+
+        // Envio.
+        private final ArrayDeque<byte[]> outgoing = new ArrayDeque<>();
+        private int outgoingOffset;
+        private final List<Fragment> unacked = new ArrayList<>();
+        private int nextSeq;
+        private int resendIndex;
+        private long baseSentAt;
+
+        /** A mensagem em andamento foi cancelada: falta avisar a outra ponta. */
+        private boolean abortDue;
+
+        // Recepção.
+        private int expected;
+        private final ByteArrayOutputStream assembly = new ByteArrayOutputStream();
+        private boolean assemblyBroken;
+        private boolean ackDue;
+
+        Stream(int dataKind, int ackKind, int maxMessage) {
+            this.dataKind = dataKind;
+            this.ackKind = ackKind;
+            this.maxMessage = maxMessage;
+        }
+
+        void reset() {
+            outgoing.clear();
+            outgoingOffset = 0;
+            unacked.clear();
+            nextSeq = 0;
+            resendIndex = 0;
+            abortDue = false;
+            expected = 0;
+            assembly.reset();
+            assemblyBroken = false;
+            ackDue = false;
+        }
+
+        boolean pending() {
+            return ackDue
+                    || resendIndex < unacked.size()
+                    || unacked.size() < WINDOW && (!outgoing.isEmpty() || abortDue);
+        }
+
+        /** Bytes de mensagens ainda não confirmados pela outra ponta. */
+        long unconfirmed() {
+            long total = -outgoingOffset;
+            for (byte[] m : outgoing) {
+                total += m.length;
+            }
+            for (Fragment f : unacked) {
+                total += f.payload();
+            }
+            return total;
+        }
+
+        /** Descarta as mensagens ainda não enviadas por inteiro. */
+        void cancel() {
+            abortDue |= outgoingOffset > 0;
+            outgoing.clear();
+            outgoingOffset = 0;
+        }
+
+        byte[] ack() {
+            if (!ackDue) {
+                return null;
+            }
+            ackDue = false;
+            return new Segment(ackKind, 0, new byte[] {(byte) expected}).encode();
+        }
+
+        byte[] next(long now, int max) {
+            if (!unacked.isEmpty() && resendIndex > 0 && now - baseSentAt > RETRANSMIT_NANOS) {
+                resendIndex = 0; // volta ao primeiro não confirmado
+            }
+            if (resendIndex < unacked.size()) {
+                Fragment f = unacked.get(resendIndex);
+                if (f.segment().length > max) {
+                    return null; // criado antes do limite atual; espera o fim do controle (EV-10)
+                }
+                if (resendIndex++ == 0) {
+                    baseSentAt = now;
+                }
+                return f.segment().clone(); // o original é guardado para reenvio
+            }
+            if (unacked.size() >= WINDOW || max <= DATA_OVERHEAD) {
+                return null;
+            }
+            int flags;
+            byte[] body;
+            if (abortDue) {
+                abortDue = false;
+                flags = Segment.ABORT;
+                body = new byte[] {(byte) nextSeq};
+            } else if (!outgoing.isEmpty()) {
+                byte[] message = outgoing.peek();
+                int size = Math.min(max - DATA_OVERHEAD, message.length - outgoingOffset);
+                boolean last = outgoingOffset + size == message.length;
+                body = new byte[size + 1];
+                body[0] = (byte) nextSeq;
+                System.arraycopy(message, outgoingOffset, body, 1, size);
+                outgoingOffset += size;
+                if (last) {
+                    outgoing.remove();
+                    outgoingOffset = 0;
+                }
+                flags = last ? Segment.LAST : 0;
+            } else {
+                return null;
+            }
+            Fragment f = new Fragment(nextSeq, new Segment(dataKind, flags, body).encode());
+            nextSeq = nextSeq + 1 & 0xFF;
+            unacked.add(f);
+            if (resendIndex++ == 0) {
+                baseSentAt = now;
+            }
+            return f.segment().clone();
+        }
+
+        /** Falso se o fragmento formar uma mensagem inválida. */
+        boolean receive(Segment s, List<Message> received) {
+            byte[] body = s.body();
+            ackDue = true;
+            if ((body[0] & 0xFF) != expected) {
+                return true; // repetido ou fora de ordem: a confirmação informa o esperado
+            }
+            expected = expected + 1 & 0xFF;
+            if ((s.flags() & Segment.ABORT) != 0) {
+                assembly.reset();
+                assemblyBroken = false;
+                return true;
+            }
+            if (!assemblyBroken && assembly.size() + body.length - 1 <= maxMessage) {
+                assembly.write(body, 1, body.length - 1);
+            } else {
+                assemblyBroken = true;
+            }
+            if ((s.flags() & Segment.LAST) != 0) {
+                Message m = assemblyBroken ? null : decode(assembly.toByteArray(), maxMessage);
+                assembly.reset();
+                assemblyBroken = false;
+                if (m == null) {
+                    return false;
+                }
+                received.add(m);
+            }
+            return true;
+        }
+
+        void acknowledge(int next, long now) {
+            if (unacked.isEmpty()) {
+                return;
+            }
+            int count = next - unacked.getFirst().seq() & 0xFF;
+            if (count == 0 || count > unacked.size()) {
+                return; // confirmação antiga
+            }
+            unacked.subList(0, count).clear();
+            resendIndex = Math.max(0, resendIndex - count);
+            baseSentAt = now;
+        }
+    }
 
     private final int role;
     private final int features;
@@ -74,22 +258,16 @@ public final class Endpoint {
     private long nextHello = Long.MIN_VALUE;
     private long invalid;
 
-    // Envio confiável.
-    private final ArrayDeque<byte[]> outgoing = new ArrayDeque<>();
-    private int outgoingOffset;
-    private final List<Fragment> unacked = new ArrayList<>();
-    private int nextSeq;
-    private int resendIndex;
-    private long baseSentAt;
+    private final Stream main = new Stream(Segment.DATA, Segment.ACK, Message.MAX_SIZE);
+    private final Stream bulk = new Stream(Segment.BULK, Segment.BULK_ACK, Message.MAX_BULK_SIZE);
+
+    /** Intervalo mínimo entre blocos da sequência de menor prioridade. */
+    private long bulkInterval;
+
+    private long lastBulkSent = Long.MIN_VALUE / 2;
 
     // Mensagens avulsas, a mais recente de cada tipo.
     private final Map<Integer, Message> latest = new LinkedHashMap<>();
-
-    // Recepção.
-    private int expected;
-    private final ByteArrayOutputStream assembly = new ByteArrayOutputStream();
-    private boolean assemblyBroken;
-    private boolean ackDue;
 
     public Endpoint(int role, int features, long absenceNanos, Listener listener) {
         this.role = role;
@@ -121,14 +299,46 @@ public final class Endpoint {
 
     /** Mensagem confiável; falso, e descartada, sem conexão. */
     public boolean send(Message m) {
-        byte[] bytes = Message.encode(m);
+        return enqueue(main, Message.encode(m));
+    }
+
+    /**
+     * Mensagem confiável de menor prioridade, enviada só quando as demais não têm nada a enviar.
+     * Falso, e descartada, sem conexão.
+     */
+    public boolean sendBulk(Message m) {
+        return enqueue(bulk, Message.encode(m));
+    }
+
+    private boolean enqueue(Stream stream, byte[] bytes) {
         synchronized (this) {
             if (state != State.CONNECTED) {
                 return false;
             }
-            outgoing.add(bytes);
+            stream.outgoing.add(bytes);
             return true;
         }
+    }
+
+    /**
+     * Cancela as mensagens de menor prioridade ainda não enviadas por inteiro. A outra ponta
+     * descarta a parte que já recebeu.
+     */
+    public synchronized void cancelBulk() {
+        bulk.cancel();
+    }
+
+    /** Bytes de mensagens de menor prioridade ainda não confirmados; zero quando tudo chegou. */
+    public synchronized long bulkUnconfirmed() {
+        return bulk.unconfirmed();
+    }
+
+    /**
+     * Intervalo mínimo entre blocos de menor prioridade. Durante o controle, os dados também
+     * atrasam o mouse (EV-11).
+     */
+    public synchronized void bulkInterval(long nanos) {
+        bulkInterval = nanos;
     }
 
     /** Mensagem avulsa: substitui a anterior do mesmo tipo ainda não enviada. Falso sem conexão. */
@@ -143,17 +353,16 @@ public final class Endpoint {
 
     /** Há algo para enviar agora. */
     public synchronized boolean pending(long now) {
-        return ackDue
-                || now >= nextHello
+        return now >= nextHello
                 || state == State.CONNECTED
                         && (!latest.isEmpty()
-                                || resendIndex < unacked.size()
-                                || unacked.size() < WINDOW && !outgoing.isEmpty());
+                                || main.pending()
+                                || bulk.pending() && now - lastBulkSent >= bulkInterval);
     }
 
     /**
      * Próximo bloco a enviar, com até {@code max} bytes, ou {@code null}. A ordem segue o EV-09:
-     * confirmação, apresentação, mensagens avulsas e mensagens confiáveis.
+     * confirmações, apresentação, mensagens avulsas, mensagens confiáveis e as de menor prioridade.
      */
     public byte[] next(long now, int max) {
         boolean lost;
@@ -174,9 +383,14 @@ public final class Endpoint {
     }
 
     private byte[] nextSegment(long now, int max) {
-        if (ackDue && state == State.CONNECTED) {
-            ackDue = false;
-            return new Segment(Segment.ACK, 0, new byte[] {(byte) expected}).encode();
+        if (state == State.CONNECTED) {
+            byte[] ack = main.ack();
+            if (ack == null) {
+                ack = bulk.ack();
+            }
+            if (ack != null) {
+                return ack;
+            }
         }
         if (now >= nextHello) {
             nextHello = now + HELLO_NANOS;
@@ -192,43 +406,14 @@ public final class Endpoint {
                 return segment;
             }
         }
-        if (!unacked.isEmpty() && resendIndex > 0 && now - baseSentAt > RETRANSMIT_NANOS) {
-            resendIndex = 0; // volta ao primeiro não confirmado
+        byte[] out = main.next(now, max);
+        if (out == null && now - lastBulkSent >= bulkInterval) {
+            out = bulk.next(now, max);
+            if (out != null) {
+                lastBulkSent = now;
+            }
         }
-        if (resendIndex < unacked.size()) {
-            Fragment f = unacked.get(resendIndex);
-            if (f.segment().length > max) {
-                return null; // criado antes do limite atual; espera o fim do controle (EV-10)
-            }
-            if (resendIndex++ == 0) {
-                baseSentAt = now;
-            }
-            return f.segment().clone(); // o original é guardado para reenvio
-        }
-        if (unacked.size() < WINDOW && !outgoing.isEmpty() && max > DATA_OVERHEAD) {
-            byte[] message = outgoing.peek();
-            int size = Math.min(max - DATA_OVERHEAD, message.length - outgoingOffset);
-            boolean last = outgoingOffset + size == message.length;
-            byte[] body = new byte[size + 1];
-            body[0] = (byte) nextSeq;
-            System.arraycopy(message, outgoingOffset, body, 1, size);
-            outgoingOffset += size;
-            if (last) {
-                outgoing.remove();
-                outgoingOffset = 0;
-            }
-            Fragment f =
-                    new Fragment(
-                            nextSeq,
-                            new Segment(Segment.DATA, last ? Segment.LAST : 0, body).encode());
-            nextSeq = nextSeq + 1 & 0xFF;
-            unacked.add(f);
-            if (resendIndex++ == 0) {
-                baseSentAt = now;
-            }
-            return f.segment().clone();
-        }
-        return null;
+        return out;
     }
 
     private byte[] hello() {
@@ -264,41 +449,30 @@ public final class Endpoint {
             return state != State.CONNECTED;
         }
         lastHeard = now;
-        switch (s.kind()) {
-            case Segment.DATAGRAM -> {
-                Message m = decode(body);
-                if (m == null) {
-                    return false;
-                }
-                events.add(() -> listener.received(m));
-            }
-            case Segment.DATA -> {
-                ackDue = true;
-                if ((body[0] & 0xFF) != expected) {
-                    return true; // repetido ou fora de ordem: a confirmação informa o esperado
-                }
-                expected = expected + 1 & 0xFF;
-                if (!assemblyBroken && assembly.size() + body.length - 1 <= Message.MAX_SIZE) {
-                    assembly.write(body, 1, body.length - 1);
-                } else {
-                    assemblyBroken = true;
-                }
-                if ((s.flags() & Segment.LAST) != 0) {
-                    Message m = assemblyBroken ? null : decode(assembly.toByteArray());
-                    assembly.reset();
-                    assemblyBroken = false;
-                    if (m == null) {
-                        return false;
+        List<Message> received = new ArrayList<>();
+        boolean valid =
+                switch (s.kind()) {
+                    case Segment.DATAGRAM -> {
+                        Message m = decode(body, Message.MAX_SIZE);
+                        if (m != null) {
+                            received.add(m);
+                        }
+                        yield m != null;
                     }
-                    events.add(() -> listener.received(m));
-                }
-            }
-            case Segment.ACK -> acknowledge(body[0] & 0xFF, now);
-            default -> {
-                return false;
-            }
-        }
-        return true;
+                    case Segment.DATA -> main.receive(s, received);
+                    case Segment.BULK -> bulk.receive(s, received);
+                    case Segment.ACK -> {
+                        main.acknowledge(body[0] & 0xFF, now);
+                        yield true;
+                    }
+                    case Segment.BULK_ACK -> {
+                        bulk.acknowledge(body[0] & 0xFF, now);
+                        yield true;
+                    }
+                    default -> false;
+                };
+        received.forEach(m -> events.add(() -> listener.received(m)));
+        return valid;
     }
 
     private boolean hello(byte[] body, long now, List<Runnable> events) {
@@ -341,38 +515,18 @@ public final class Endpoint {
         return true;
     }
 
-    private void acknowledge(int next, long now) {
-        if (unacked.isEmpty()) {
-            return;
-        }
-        int count = next - unacked.getFirst().seq() & 0xFF;
-        if (count == 0 || count > unacked.size()) {
-            return; // confirmação antiga
-        }
-        unacked.subList(0, count).clear();
-        resendIndex = Math.max(0, resendIndex - count);
-        baseSentAt = now;
-    }
-
-    private static Message decode(byte[] bytes) {
+    private static Message decode(byte[] bytes, int maxSize) {
         try {
-            return Message.decode(bytes);
+            return Message.decode(bytes, maxSize);
         } catch (IllegalArgumentException e) {
             return null;
         }
     }
 
     private void reset() {
-        outgoing.clear();
-        outgoingOffset = 0;
-        unacked.clear();
-        nextSeq = 0;
-        resendIndex = 0;
+        main.reset();
+        bulk.reset();
         latest.clear();
-        expected = 0;
-        assembly.reset();
-        assemblyBroken = false;
-        ackDue = false;
     }
 
     private static void putInt(byte[] b, int at, int v) {

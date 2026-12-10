@@ -79,7 +79,8 @@ class LocalChannelTest {
                             },
                             baud,
                             16,
-                            3_000 * MILLI);
+                            3_000 * MILLI,
+                            null);
         }
 
         void run(long millis) {

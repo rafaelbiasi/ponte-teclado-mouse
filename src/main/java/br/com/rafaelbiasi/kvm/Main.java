@@ -7,6 +7,7 @@ import br.com.rafaelbiasi.kvm.remote.RemoteProbe;
 import br.com.rafaelbiasi.kvm.ui.RemoteWindow;
 import br.com.rafaelbiasi.kvm.windows.JavaCommand;
 import br.com.rafaelbiasi.kvm.windows.SingleInstance;
+import br.com.rafaelbiasi.kvm.windows.WindowsClipboard;
 import br.com.rafaelbiasi.kvm.windows.WindowsHidPort;
 import br.com.rafaelbiasi.kvm.windows.WindowsRemoteDesktop;
 import java.io.IOException;
@@ -92,6 +93,7 @@ public final class Main {
                                 settings,
                                 new WindowsHidPort(),
                                 new WindowsRemoteDesktop(),
+                                new WindowsClipboard(),
                                 Main::restart);
                 app.start();
                 SwingUtilities.invokeAndWait(

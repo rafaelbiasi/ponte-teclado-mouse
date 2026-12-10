@@ -2,6 +2,9 @@ package br.com.rafaelbiasi.kvm.ui;
 
 import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
+import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.core.Labeled;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
 import br.com.rafaelbiasi.kvm.remote.RemoteApplication;
 import java.awt.AWTException;
@@ -21,12 +24,16 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.util.stream.Collectors;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -46,6 +53,11 @@ public final class RemoteWindow {
     private final JLabel control = new JLabel();
     private final JTextArea screens = new JTextArea(4, 50);
     private final JTextArea log = new JTextArea(10, 60);
+    private final JComboBox<Settings.ClipboardMode> clipboardMode =
+            new JComboBox<>(Settings.ClipboardMode.values());
+    private final JLabel clipboard = new JLabel();
+    private final JButton sendCopy = new JButton("Enviar cópia");
+    private final JButton cancelCopy = new JButton("Cancelar cópia");
     private TrayIcon icon;
     private RemoteAgent.State shown;
     private long shownLog = -1;
@@ -100,10 +112,47 @@ public final class RemoteWindow {
         actions.add(local);
         actions.add(exit);
 
+        // Sem a janela de configurações neste papel, a permissão é escolhida aqui (RF-134).
+        clipboardMode.setRenderer(
+                new DefaultListCellRenderer() {
+                    @Override
+                    public java.awt.Component getListCellRendererComponent(
+                            JList<?> list,
+                            Object value,
+                            int index,
+                            boolean selected,
+                            boolean focus) {
+                        return super.getListCellRendererComponent(
+                                list,
+                                value instanceof Labeled l ? l.label() : value,
+                                index,
+                                selected,
+                                focus);
+                    }
+                });
+        clipboardMode.setSelectedItem(app.settings.get(Settings.CLIPBOARD));
+        clipboardMode.addActionListener(e -> {
+            Settings.ClipboardMode mode = (Settings.ClipboardMode) clipboardMode.getSelectedItem();
+            try {
+                app.settings.set(Settings.CLIPBOARD, mode);
+            } catch (IOException ex) {
+                app.log.warn("A configuração não pôde ser gravada: " + ex.getMessage());
+            }
+        });
+        sendCopy.addActionListener(e -> app.clipboard.sendWaiting());
+        cancelCopy.addActionListener(e -> app.clipboard.cancel());
+        JPanel copy = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+        copy.add(new JLabel("Copiar e colar com o computador local"));
+        copy.add(clipboardMode);
+        copy.add(clipboard);
+        copy.add(sendCopy);
+        copy.add(cancelCopy);
+
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
         top.add(section("Situação", situation));
         top.add(section("Telas informadas ao computador local", new JScrollPane(screens)));
+        top.add(section("Área de transferência", copy));
         top.add(section("Ações", actions));
         JPanel content = new JPanel(new BorderLayout());
         content.setBorder(BorderFactory.createEmptyBorder(6, 8, 8, 8));
@@ -202,6 +251,10 @@ public final class RemoteWindow {
                                 ? "Teclado e mouse do computador local em uso aqui."
                                 : "Controle no computador local."
                         : " ");
+        ClipboardSync.Status copy = app.clipboard.status();
+        clipboard.setText(copy.text());
+        sendCopy.setVisible(copy.canSend());
+        cancelCopy.setVisible(copy.canCancel());
         String list =
                 agent.screens().stream()
                         .map(RemoteWindow::describe)

@@ -24,7 +24,7 @@ Em caso de conflito entre requisitos, vale a ordem abaixo.
 
 1. **O usuário nunca perde o controle do computador local.** Diante de qualquer problema, teclado e mouse voltam imediatamente para ele.
 2. **Nada fica preso no computador remoto.** Toda saída do computador remoto solta todas as teclas e botões.
-3. **Entradas separadas.** O que é digitado ou clicado para o computador remoto não produz efeito no computador local, e vice-versa. A única exceção é a sincronização do RF-107.
+3. **Entradas separadas.** O que é digitado ou clicado para o computador remoto não produz efeito no computador local, e vice-versa. As exceções são a sincronização do RF-107 e, se o usuário permitir nos dois computadores, copiar e colar texto (RF-134).
 4. **Fluidez.** O ponteiro remoto acompanha a mão sem atraso acumulado.
 5. **Transparência.** O usuário sempre consegue ver quem está no controle e por quê.
 
@@ -35,12 +35,13 @@ Com o programa do computador remoto (seção 4.18), valem também, depois desses
 | Incluído | Não incluído |
 |---|---|
 | Teclado, inclusive teclas multimídia e sincronização de Num, Caps e Scroll Lock | Transmissão de vídeo ou áudio |
-| Movimento, botões e rodas do mouse | Área de transferência e arquivos compartilhados |
+| Movimento, botões e rodas do mouse | Imagens na área de transferência e arquivos compartilhados |
 | Um computador remoto, com uma ou mais telas, em qualquer lado | Mais de um computador remoto |
 | Um ou mais monitores locais | Toque e caneta usados diretamente no computador local |
 | Compatibilidade com a Área de Trabalho Remota e programas semelhantes | |
 | Configuração e diagnóstico do adaptador | |
 | Programa opcional no computador remoto com Windows: telas, configurações e posição real do ponteiro | Programa do computador remoto em outros sistemas, como o Linux |
+| Copiar e colar texto entre os computadores, opcional, com o programa do computador remoto | |
 
 ### 1.3 Premissas
 
@@ -390,6 +391,14 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 - **RF-130.** O programa do computador remoto coloca o ponteiro em um ponto exato de qualquer tela. Isso é usado na chegada e ao reposicionar (RF-104). O ponto pedido é um dado: ele é limitado às telas existentes, e as posições anteriores ao pedido são desconsideradas por até 300 ms ⚙.
 - **RF-131.** Nenhuma posição recebida transfere o controle, em nenhum sentido. Ela só é usada durante o controle do computador remoto.
 
+**Copiar e colar**
+
+- **RF-134.** Copiar e colar texto entre os dois computadores vem desligado ⚙ e precisa ser permitido em cada um deles: enviar e receber, só enviar ou só receber. Um texto só vai de um computador ao outro se o primeiro permitir enviar e o segundo permitir receber. Cada lado informa ao outro o que permite, ao conectar e a cada mudança. Só é enviado o que for copiado com isso em vigor, e o conteúdo só é lido quando poderia ser enviado. No computador remoto, a escolha fica na própria janela.
+- **RF-135.** A primeira versão trata texto. Ele é enviado em segundo plano, abaixo de todas as demais mensagens do canal (RF-118), sem atrasar teclado, mouse ou posicionamento. Durante o controle do computador remoto, valem os blocos do RF-119, no máximo um a cada 20 ms, nos dois sentidos. O texto chega exatamente igual, inclusive acentos, emojis e quebras de linha.
+- **RF-136.** Acima de 64 KB ⚙, o texto só é enviado se o usuário pedir, pelo botão **Enviar cópia**. Durante o envio, a janela mostra o progresso, e **Cancelar cópia** o interrompe; o outro computador descarta o que já recebeu. Acima de 1 MB, o texto não é enviado. Uma nova cópia, local ou recebida, substitui a que estava em envio ou esperando o pedido.
+- **RF-137.** Conteúdo marcado pelo programa de origem como confidencial, como o de gerenciadores de senhas, não é enviado. No Windows, essa marca é a presença dos formatos `ExcludeClipboardContentFromMonitorProcessing` ou `Clipboard Viewer Ignore`, ou `CanIncludeInClipboardHistory` ou `CanUploadToCloudClipboard` com valor zero.
+- **RF-138.** Um texto recebido não é devolvido ao computador de origem. O registro informa o tamanho de cada texto enviado ou recebido, nunca o conteúdo.
+
 **Teste do canal**
 
 - **RF-132.** `--teste-canal[=segundos]`, executado nos dois computadores com a Ponte fechada no computador local, troca mensagens numeradas de 8 e 63 bytes nos dois sentidos, por 20 segundos, e mostra no console as recebidas, faltantes, repetidas e inválidas. No computador local, usa só a consulta de situação e o envio de dados: nenhuma tecla, nenhum movimento e nenhuma gravação no adaptador. `--porta=` e `--velocidade=` substituem os valores memorizados.
@@ -490,6 +499,8 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Tempo para perceber a ausência do programa | 3 s | 1 a 30 s |
 | Tempo sem a posição real até usar a estimada | 300 ms | 100 a 3.000 ms |
 | Tamanho máximo dos blocos durante o controle | 16 bytes | 16 a 63 bytes |
+| Copiar e colar com o outro computador | Desligado | Desligado, enviar e receber, só enviar, só receber |
+| Enviar sem pedir confirmação até | 64 KB | 1 a 1.024 KB |
 
 ### 5.6 O que não é configurável
 
@@ -503,8 +514,8 @@ A janela principal é atualizada cerca de 10 vezes por segundo ⚙.
 |---|---|
 | **Conexão** | Porta, velocidade, endereço, **Conectar**, **Desconectar**, **Localizar**, **Liberar controle** |
 | **Segurança** | Lembrete do atalho de emergência em vigor, opção "Mapeamento confirmado", opção "Ativar portais automáticos" |
-| **Situação** | Estado, monitor de origem, tela atual do computador remoto, posição virtual (exata, estimada ou real), comandos confirmados, comandos pendentes, luzes do teclado do computador remoto, situação do programa do computador remoto (RF-115) e última mensagem |
-| **Ações** | **Enviar Ctrl+Alt+Del**, **Reposicionar ponteiro**, **Calibrar telas**, **Velocidade do adaptador**, **Configurações** |
+| **Situação** | Estado, monitor de origem, tela atual do computador remoto, posição virtual (exata, estimada ou real), comandos confirmados, comandos pendentes, luzes do teclado do computador remoto, situação do programa do computador remoto (RF-115), área de transferência (RF-134) e última mensagem |
+| **Ações** | **Enviar Ctrl+Alt+Del**, **Reposicionar ponteiro**, **Calibrar telas**, **Velocidade do adaptador**, **Configurações**, **Enviar cópia** e **Cancelar cópia** (RF-136) |
 | **Diagnóstico** | Lista de testes e botão **Enviar teste** |
 | **Monitores** | Identificação, posição e tamanho de cada monitor local |
 | **Registro** | Eventos com horário, do mais antigo ao mais recente, rolando automaticamente |
@@ -521,6 +532,8 @@ A janela **Configurações** reúne os itens da seção 5 e o editor visual do R
 | Enviar Ctrl+Alt+Del e Reposicionar ponteiro | Conexão saudável |
 | Velocidade do adaptador | Conexão saudável e controle local |
 | Enviar teste e Calibrar telas | Conexão saudável, portais desarmados e controle local |
+| Enviar cópia | Há um texto copiado esperando o pedido de envio (RF-136) |
+| Cancelar cópia | Há um texto em envio ou esperando o pedido |
 
 - **RF-87.** As opções da área de segurança refletem sempre a situação real, inclusive quando ela muda sem ação do usuário.
 - **RF-88.** Um ícone na bandeja do sistema distingue, por cor e forma, os quatro estados e a situação dos portais.
@@ -619,6 +632,10 @@ Salvo indicação, valem as configurações padrão.
 | CA-50 | Controle no computador remoto, posição real em uso | O mouse ou touchpad do próprio computador remoto move o ponteiro, e o usuário segue com o mouse local | O ponteiro continua de onde estava, sem salto |
 | CA-51 | Ponteiro na segunda tela, posição real em uso | O computador remoto é bloqueado | Teclado e mouse continuam funcionando |
 | CA-52 | Duas telas, posição real em uso | Uma janela é arrastada de uma à outra e de volta | Não é solta no caminho |
+| CA-53 | Copiar e colar permitido nos dois sentidos, nos dois computadores | Um texto com acentos e emojis é copiado em um e colado no outro | O texto é idêntico, nos dois sentidos |
+| CA-54 | Copiar e colar desligado em um dos computadores | Um texto é copiado no outro | Nada é enviado |
+| CA-55 | Copiar e colar permitido nos dois sentidos | Um texto de 200 KB é copiado | Só é enviado com **Enviar cópia**, com progresso, e **Cancelar cópia** o interrompe sem nada chegar ao outro computador |
+| CA-56 | Copiar e colar permitido nos dois sentidos | Uma senha é copiada de um gerenciador de senhas | Nada é enviado, e o registro informa o motivo |
 
 ## 10. Riscos a validar primeiro
 
@@ -774,13 +791,14 @@ Formato próprio da aplicação, carregado nos dados do comando `06` e dos quadr
 | Campo | Tamanho | Conteúdo |
 |---|---|---|
 | Marca | 1 byte | `4B` |
-| Tipo e indicações | 1 byte | Tipo nos 4 bits altos: `1` apresentação, `2` avulsa, `3` dados, `4` confirmação. Bit 0 nos dados: último fragmento |
+| Tipo e indicações | 1 byte | Tipo nos 4 bits altos: `1` apresentação, `2` avulsa, `3` dados, `4` confirmação, `5` dados de menor prioridade, `6` confirmação deles. Nos dados: bit 0, último fragmento; bit 1, mensagem cancelada |
 | Corpo | Variável | Conforme o tipo |
 | Verificação | 2 bytes | CRC-16 CCITT (polinômio `1021`, início `FFFF`) dos campos anteriores |
 
-- **Apresentação**, a cada 0,5 s: versão (`01`), papel (`01` local, `02` remoto), sessão própria (4 bytes, aleatória a cada execução), última sessão recebida da outra ponta (4 bytes) e recursos (bit 0 telas, bit 1 posição). Uma ponta só se considera conectada quando a outra devolve sua sessão; uma sessão nova da outra ponta reinicia o canal.
+- **Apresentação**, a cada 0,5 s: versão (`01`), papel (`01` local, `02` remoto), sessão própria (4 bytes, aleatória a cada execução), última sessão recebida da outra ponta (4 bytes) e recursos (bit 0 telas, bit 1 posição, bit 2 área de transferência). Uma ponta só se considera conectada quando a outra devolve sua sessão; uma sessão nova da outra ponta reinicia o canal.
 - **Dados**: número do fragmento (1 byte) e parte de uma mensagem. Até 4 fragmentos sem confirmação; sem confirmação em 200 ms, o envio recomeça do primeiro não confirmado.
 - **Confirmação**: número do próximo fragmento esperado.
+- **Dados de menor prioridade** (`5` e `6`): igual aos dados, em uma sequência própria, que só usa o canal quando nada mais tem a enviar (RF-135). Um fragmento com o bit 1 cancela a mensagem em andamento: a outra ponta descarta o que já recebeu dela.
 - **Avulsa**: uma mensagem inteira, sem número e sem reenvio.
 
 ### B.2 Mensagens
@@ -792,5 +810,7 @@ Formato próprio da aplicação, carregado nos dados do comando `06` e dos quadr
 | `03` | Telas | Remoto → local | Confiável | Até 16 telas: posição, tamanho, escala, principal, nome e monitor |
 | `04` | Configurações | Remoto → local | Confiável | Sistema, velocidade do ponteiro (1 a 20), aceleração, "Facilitar o movimento do cursor entre telas", sessão bloqueada |
 | `05` | Posição | Remoto → local | Avulsa | X, Y, último pedido de posicionamento atendido e se a posição está disponível |
+| `06` | Área de transferência: permissões | Nos dois | Confiável | Se este computador permite enviar e receber (RF-134) |
+| `07` | Área de transferência: texto | Nos dois | Menor prioridade | Texto em UTF-8 válido, até 1 MB (RF-135 e RF-136) |
 
-Mensagens de até 4.096 bytes (decimal). Valores fora dos limites, textos longos ou caracteres de controle tornam a mensagem inválida, e ela é descartada (RF-121). Durante o controle, a posição é enviada a cada mudança, no máximo a cada 8 ms, e ao menos a cada 100 ms; fora dele, só as mudanças, no máximo a cada 100 ms.
+Mensagens de até 4.096 bytes (decimal), exceto o texto (`07`), de até 1 MB (1.048.576 bytes). Valores fora dos limites, textos longos ou caracteres de controle tornam a mensagem inválida, e ela é descartada (RF-121). Durante o controle, a posição é enviada a cada mudança, no máximo a cada 8 ms, e ao menos a cada 100 ms; fora dele, só as mudanças, no máximo a cada 100 ms.

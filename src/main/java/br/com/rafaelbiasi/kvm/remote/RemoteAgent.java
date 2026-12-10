@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.remote;
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.core.Point;
 import java.io.IOException;
 import java.util.List;
@@ -65,6 +66,7 @@ public final class RemoteAgent {
     private final Port port;
     private final Desktop desktop;
     private final EventLog log;
+    private final ClipboardSync clipboard;
     private final Endpoint endpoint;
 
     private volatile State state = State.NO_ADAPTER;
@@ -91,17 +93,33 @@ public final class RemoteAgent {
     private boolean lastAvailable;
 
     public RemoteAgent(Port port, Desktop desktop, EventLog log, long absenceNanos) {
+        this(port, desktop, log, absenceNanos, null);
+    }
+
+    /** {@code clipboard}: nulo sem a área de transferência. */
+    public RemoteAgent(
+            Port port, Desktop desktop, EventLog log, long absenceNanos, ClipboardSync clipboard) {
         this.port = port;
         this.desktop = desktop;
         this.log = log;
+        this.clipboard = clipboard;
         endpoint =
                 new Endpoint(
                         Endpoint.ROLE_REMOTE,
-                        Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_POSITION,
+                        Endpoint.FEATURE_SCREENS
+                                | Endpoint.FEATURE_POSITION
+                                | (clipboard != null ? Endpoint.FEATURE_CLIPBOARD : 0),
                         absenceNanos,
                         new Endpoint.Listener() {
                             @Override
                             public void stateChanged(Endpoint.State s, int features) {
+                                if (clipboard != null) {
+                                    if (s == Endpoint.State.CONNECTED) {
+                                        clipboard.connected(RemoteAgent.this.endpoint, features);
+                                    } else {
+                                        clipboard.disconnected(RemoteAgent.this.endpoint);
+                                    }
+                                }
                                 peerChanged(s);
                             }
 
@@ -237,6 +255,9 @@ public final class RemoteAgent {
             open = false;
             port.close();
             state = State.NO_ADAPTER;
+            if (clipboard != null) {
+                clipboard.disconnected(endpoint);
+            }
         }
     }
 
@@ -272,9 +293,21 @@ public final class RemoteAgent {
         switch (m) {
             case Message.Control c -> {
                 control = c;
+                // Os dados enviados também atrasam o mouse (EV-11).
+                endpoint.bulkInterval(c.active() ? Endpoint.CONTROL_BULK_NANOS : 0);
                 positionDue = true;
             }
             case Message.Place p -> place(p);
+            case Message.ClipboardRules r -> {
+                if (clipboard != null) {
+                    clipboard.received(endpoint, r);
+                }
+            }
+            case Message.ClipboardText t -> {
+                if (clipboard != null) {
+                    clipboard.received(endpoint, t);
+                }
+            }
             default -> {
                 // Mensagens do computador remoto não são esperadas daqui.
             }

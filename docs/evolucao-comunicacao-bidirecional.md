@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Situação** | Etapas 0 a 3 concluídas e validadas com o computador remoto (Anexos A.6 a A.9). Etapas 4 a 7 propostas |
+| **Situação** | Etapas 0 a 3 concluídas e validadas com o computador remoto (Anexos A.6 a A.9). Etapa 5 implementada, **sem validação com o computador remoto**. Etapa 4 adiada, a pedido. Etapas 6 e 7 propostas |
 | **Data** | 07/12/2026 |
 | **Base** | [Especificação funcional](especificacao-funcional.md), que continua valendo até cada etapa ser implementada |
 
@@ -199,7 +199,7 @@ Nada foi testado. **Tudo nesta seção precisa ser validado** na distribuição 
 
 ## 6. Ordem de implementação
 
-Cada etapa é útil sozinha e só começa depois de a anterior ser validada com o computador remoto.
+Cada etapa é útil sozinha e só começa depois de a anterior ser validada com o computador remoto. A etapa 4 foi adiada, a pedido, e a 5 implementada antes dela; elas não dependem uma da outra.
 
 As etapas 0 a 3 foram implementadas juntas, a pedido, antes da validação da etapa 0 com o computador remoto. Elas estão na especificação, seção 4.18 e Anexo B, com estes números:
 
@@ -209,6 +209,8 @@ As etapas 0 a 3 foram implementadas juntas, a pedido, antes da validação da et
 | Programa mínimo da etapa 0 | RF-132 (`--teste-canal`) |
 | Medida da fluidez, para o CE-04 | RF-133 |
 | CE-01 a CE-10 | CA-43 a CA-52 |
+| EV-23 a EV-27 (etapa 5) | RF-134 a RF-138 |
+| CE-15 e CE-16 | CA-53 e CA-54; a etapa 5 acrescentou o CA-55 (texto grande) e o CA-56 (conteúdo confidencial) |
 
 Testadas primeiro com simulações (adaptador, canal com perdas e corrupção, e sistema do computador remoto) e depois validadas com o computador remoto (Anexos A.6 a A.9).
 
@@ -243,6 +245,18 @@ Preparação: o mesmo `kvm.jar` nos dois computadores, o adaptador a 115200 e, n
 | CE-02 (CA-44) | Com o controle no computador remoto e o programa conectado, encerrar o `java`/`javaw` do computador remoto pelo Gerenciador de Tarefas, sem parar de mover o mouse | O controle continua. Em até 3 s, o registro informa que o programa deixou de responder. Ao reabri-lo, ele volta a conectar |
 | CE-03 (CA-45) | Coberto pela simulação com perdas e corrupção (`EndpointTest`). No equipamento, basta observar o uso das etapas seguintes | Nenhum aviso de dados inválidos, e a conexão mantida |
 | CE-04 (CA-46) | Com o programa conectado, mover o mouse sem parar no computador remoto por cerca de 30 s, de preferência um mouse de 1000 Hz, e voltar. Repetir com o programa fechado, para comparar | A linha "Movimentos enviados" do registro (RF-133) mostra 99% até menos de 10 ms |
+
+**Como validar a etapa 5**
+
+Preparação: o mesmo `kvm.jar` nos dois computadores, com o programa do computador remoto conectado. No computador local, em **Configurações → Programa remoto**, escolher "Copiar e colar com o outro computador". No computador remoto, a mesma escolha fica na janela da aplicação. A linha "Área de transferência" da Situação mostra o resultado combinado dos dois lados.
+
+| Critério | Como fazer | Esperado |
+|---|---|---|
+| CE-15 (CA-53) | Com "Enviar e receber" nos dois, copiar no Bloco de Notas de um computador um texto com acentos, emojis e várias linhas, e colar no outro. Repetir no sentido contrário | Texto idêntico. O registro mostra só o tamanho |
+| CE-16 (CA-54) | Desligar em um dos computadores e copiar um texto no outro | Nada chega. A Situação mostra "Desligada no outro computador" |
+| CA-55 | Copiar um texto de cerca de 200 KB | Só é enviado com **Enviar cópia**. A Situação mostra o progresso, e **Cancelar cópia** interrompe o envio sem nada chegar |
+| CA-56 | Copiar uma senha de um gerenciador de senhas, como o KeePass ou o 1Password | Nada é enviado, e o registro informa que o conteúdo é confidencial |
+| Fluidez (RF-135) | Copiar um texto de cerca de 50 KB e passar logo ao computador remoto, movendo o mouse sem parar | O ponteiro não perde fluidez: a linha "Movimentos enviados" continua abaixo de 10 ms |
 
 ## 7. Critérios de aceitação
 

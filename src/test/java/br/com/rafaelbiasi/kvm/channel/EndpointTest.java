@@ -123,6 +123,73 @@ class EndpointTest {
         assertTrue(largest <= 16, "blocos de até 16 bytes (EV-10)");
     }
 
+    private static Message.ClipboardText text(int length, char c) {
+        return new Message.ClipboardText(String.valueOf(c).repeat(length));
+    }
+
+    @Test
+    void bulkMessagesArriveIntactDespiteLossAndCorruption() { // RF-135, EV-07
+        run(1500);
+        loss = 0.2;
+        corruption = 0.1;
+        Message.ClipboardText big = text(20_000, 'ç');
+        assertTrue(local.endpoint.sendBulk(big));
+        assertTrue(remote.endpoint.sendBulk(text(300, 'x')));
+        run(120_000);
+        assertEquals(List.of(big), remote.messages);
+        assertEquals(List.of(text(300, 'x')), local.messages);
+        assertEquals(0, local.endpoint.bulkUnconfirmed());
+    }
+
+    @Test
+    void bulkDoesNotDelayOtherMessages() { // RF-118
+        run(1500);
+        local.endpoint.sendBulk(text(60_000, 'a'));
+        run(50);
+        local.endpoint.send(new Message.Place(9, 1, 2));
+        run(20);
+        assertEquals(new Message.Place(9, 1, 2), remote.messages.getFirst());
+        assertTrue(local.endpoint.bulkUnconfirmed() > 20_000, "o texto ainda está a caminho");
+        run(20_000);
+        assertEquals(text(60_000, 'a'), remote.messages.getLast());
+    }
+
+    @Test
+    void cancelledBulkIsDiscardedByThePeer() { // RF-136
+        run(1500);
+        local.endpoint.sendBulk(text(10_000, 'a'));
+        run(30);
+        long before = local.endpoint.bulkUnconfirmed();
+        assertTrue(before > 0 && before < 10_000, "metade do caminho: " + before);
+        local.endpoint.cancelBulk();
+        local.endpoint.sendBulk(text(50, 'b'));
+        run(1000);
+        assertEquals(List.of(text(50, 'b')), remote.messages);
+        assertEquals(0, local.endpoint.bulkUnconfirmed());
+        assertEquals(0, remote.endpoint.invalid());
+    }
+
+    @Test
+    void bulkKeepsItsIntervalDuringControl() { // EV-11
+        run(1500);
+        local.endpoint.bulkInterval(Endpoint.CONTROL_BULK_NANOS);
+        local.max = 16;
+        local.endpoint.sendBulk(text(1_000, 'a'));
+        int[] blocks = {0};
+        for (int i = 0; i < 1_000; i++) {
+            now += MILLI;
+            for (byte[] s; (s = local.endpoint.next(now, local.max)) != null; ) {
+                if (Segment.decode(s).kind() == Segment.BULK) {
+                    blocks[0]++;
+                }
+                remote.endpoint.receive(s, now);
+            }
+            transfer(remote, local);
+        }
+        assertTrue(blocks[0] <= 51, blocks[0] + " blocos em 1 s");
+        assertTrue(blocks[0] >= 45, blocks[0] + " blocos em 1 s");
+    }
+
     @Test
     void onlyTheLatestPositionIsSent() { // EV-08
         run(1500);

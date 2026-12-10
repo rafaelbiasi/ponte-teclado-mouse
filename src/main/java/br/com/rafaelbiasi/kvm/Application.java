@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm;
 import br.com.rafaelbiasi.kvm.adapter.ActiveLinkFile;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager;
 import br.com.rafaelbiasi.kvm.channel.LocalChannel;
+import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.Controller;
 import br.com.rafaelbiasi.kvm.core.Point;
@@ -12,6 +13,7 @@ import br.com.rafaelbiasi.kvm.windows.Guard;
 import br.com.rafaelbiasi.kvm.windows.JavaCommand;
 import br.com.rafaelbiasi.kvm.windows.SingleInstance;
 import br.com.rafaelbiasi.kvm.windows.SystemCursor;
+import br.com.rafaelbiasi.kvm.windows.WindowsClipboard;
 import br.com.rafaelbiasi.kvm.windows.WindowsInput;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -27,6 +29,9 @@ public final class Application {
     public final Controller controller;
     public final ConnectionManager connection;
 
+    /** Copiar e colar com o computador remoto, pelo canal (RF-134). */
+    public final ClipboardSync clipboard;
+
     private final Path directory;
     private final ActiveLinkFile marker;
     private final WindowsInput input;
@@ -41,6 +46,7 @@ public final class Application {
         marker = new ActiveLinkFile(directory);
         input = new WindowsInput(new SystemEvents());
         controller = new Controller(input, settings, log);
+        clipboard = new ClipboardSync(settings, log, new WindowsClipboard());
         input.bind(controller);
         connection =
                 new ConnectionManager(
@@ -93,7 +99,8 @@ public final class Application {
                         },
                         baud,
                         settings.get(Settings.CHANNEL_BLOCK),
-                        settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L);
+                        settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L,
+                        clipboard);
         channel = c;
         return c;
     }
@@ -117,6 +124,7 @@ public final class Application {
         } catch (IOException e) {
             log.warn("O processo auxiliar de recuperação não pôde ser iniciado: " + e.getMessage());
         }
+        clipboard.start();
         startWithWindows = settings.get(Settings.START_WITH_WINDOWS);
         settings.onChange(this::settingsChanged);
         SwingUtilities.invokeAndWait(() -> window = new MainWindow(this));

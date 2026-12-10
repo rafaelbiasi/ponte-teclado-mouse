@@ -35,9 +35,10 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 | raiz | `Main`, `Application` (liga as partes, vigia a captura e encerra) e `EventLog` |
 | `core` | Regras. `Controller` decide; `RemotePointer` e `ScreenLayout` cuidam do ponteiro e das telas remotas |
 | `adapter` | `Ch9329` e `Exchange` (protocolo), `AdapterLink` (fila de envio), `ConnectionManager` (conexão, busca e reconexão) |
-| `windows` | `WindowsInput` (ganchos, Raw Input e eventos do sistema), `SystemCursor`, `SingleInstance`, `Guard`; no papel de computador remoto, `WindowsHidPort` e `WindowsRemoteDesktop` |
+| `windows` | `WindowsInput` (ganchos, Raw Input e eventos do sistema), `SystemCursor`, `SingleInstance`, `Guard`, `WindowsClipboard` (nos dois papéis); no papel de computador remoto, `WindowsHidPort` e `WindowsRemoteDesktop` |
 | `channel` | Canal com o programa do computador remoto: `Segment` e `Message` (formato), `Endpoint` (apresentação, confirmação e reenvio), `LocalChannel` (lado local) |
 | `remote` | Papel de computador remoto: `RemoteAgent` e `RemoteApplication`, sem dependência do Windows |
+| `clipboard` | `ClipboardSync`: copiar e colar pelo canal, igual nos dois papéis e sem dependência do Windows |
 | `config` | `Settings`: todas as configurações, com padrão, limites e conflitos |
 | `ui` | Janelas e bandeja |
 
@@ -60,6 +61,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 | `conexao` | Conectar, buscar, reconectar e mudar a velocidade |
 | `vigia` | A cada 100 ms, verifica a captura e aciona `Controller.tick` na thread de captura |
 | `canal`, `canal-leitura` | Somente no papel de computador remoto: envio e leitura do canal pelo HID do adaptador |
+| `area-transferencia` | Nos dois papéis: lê e grava a área de transferência. As threads do canal só entregam o que chega e nunca esperam por ela |
 | EDT | Interface |
 
 - Fora da thread de captura, chame os comandos do `Controller` por `Application.control`. As consultas e
@@ -75,7 +77,8 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 - **Quadro sem cabeçalho:** o CH9329 pode perder o `57 AB` de um quadro `87`. `FrameReader` descarta o resto em vez de
   tratá-lo como resposta inválida, que derrubaria a conexão.
 - **Canal:** nunca é falha (RF-121). O canal é atendido pela thread `adaptador` entre os comandos, e o `Controller`
-  recebe as informações dele pela thread de captura, por `input.post`.
+  recebe as informações dele pela thread de captura, por `input.post`. Mensagens grandes, como o texto da área de
+  transferência, vão por `Endpoint.sendBulk`, que só usa o canal quando nada mais tem a enviar (RF-135).
 - **Travas:** o computador local repete só as *mudanças* informadas pelo computador remoto, para não desfazer o
   que ele ainda não confirmou.
 - **Mensagens absolutas:** fora da tela principal do computador remoto, qualquer uma puxa o ponteiro de volta. Use

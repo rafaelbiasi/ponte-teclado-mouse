@@ -27,10 +27,36 @@ class MessageTest {
                                         new Message.ScreenInfo(
                                                 0, 0, 2560, 1440, 100, true, "DISPLAY1", ""))),
                         new Message.Status("Windows 11", 10, true, false, true, false),
-                        new Message.Position(-5, 7, 3, false));
+                        new Message.Position(-5, 7, 3, false),
+                        new Message.ClipboardRules(true, false),
+                        new Message.ClipboardText("Ação\r\n\tçãõ 😀 \u0000fim"));
         for (Message m : all) {
             assertEquals(m, Message.decode(Message.encode(m)));
         }
+    }
+
+    @Test
+    void clipboardTextIsExactValidUtf8UpToTheLimit() { // RF-135, RF-136, EV-12
+        String big = "é".repeat(Message.MAX_CLIPBOARD / 2);
+        byte[] bytes = Message.encode(new Message.ClipboardText(big));
+        assertThrows(
+                IllegalArgumentException.class, () -> Message.decode(bytes), "só em segundo plano");
+        assertEquals(new Message.ClipboardText(big), Message.decode(bytes, Message.MAX_BULK_SIZE));
+        byte[] tooBig = Message.encode(new Message.ClipboardText(big + "a"));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Message.decode(tooBig, Message.MAX_BULK_SIZE + 1));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Message.decode(new byte[] {Message.CLIPBOARD_TEXT, (byte) 0xC3, 0x28}));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Message.decode(new byte[] {Message.CLIPBOARD_RULES, 4}));
+    }
+
+    @Test
+    void clipboardTextNeverShowsItsContent() { // RF-138
+        assertFalse(new Message.ClipboardText("senha123").toString().contains("senha"));
     }
 
     @Test

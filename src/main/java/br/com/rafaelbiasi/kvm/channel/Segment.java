@@ -24,8 +24,16 @@ public record Segment(int kind, int flags, byte[] body) {
     public static final int DATA = 3;
     public static final int ACK = 4;
 
+    /** Dados e confirmação da sequência de menor prioridade, como a área de transferência. */
+    public static final int BULK = 5;
+
+    public static final int BULK_ACK = 6;
+
     /** Último fragmento de uma mensagem confiável. */
     public static final int LAST = 1;
+
+    /** A mensagem em andamento foi cancelada: a outra ponta descarta o que já recebeu dela. */
+    public static final int ABORT = 2;
 
     public byte[] encode() {
         byte[] out = new byte[body.length + OVERHEAD];

@@ -8,6 +8,7 @@ import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Parameters;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Phase;
 import br.com.rafaelbiasi.kvm.adapter.SerialTransport;
 import br.com.rafaelbiasi.kvm.channel.LocalChannel;
+import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Controller;
@@ -79,12 +80,15 @@ public final class MainWindow {
     private final JLabel commands = new JLabel();
     private final JLabel leds = new JLabel();
     private final JLabel channel = new JLabel();
+    private final JLabel clipboard = new JLabel();
     private final JLabel message = new JLabel();
 
     private final JButton ctrlAltDel = new JButton("Enviar Ctrl+Alt+Del");
     private final JButton recenter = new JButton("Reposicionar ponteiro");
     private final JButton calibrate = new JButton("Calibrar telas");
     private final JButton adapterBaud = new JButton("Velocidade do adaptador");
+    private final JButton sendCopy = new JButton("Enviar cópia");
+    private final JButton cancelCopy = new JButton("Cancelar cópia");
     private final JComboBox<DiagnosticTest> tests = new JComboBox<>(DiagnosticTest.values());
     private final JButton sendTest = new JButton("Enviar teste");
     private final JTextArea monitors = new JTextArea(3, 40);
@@ -148,7 +152,17 @@ public final class MainWindow {
                                 release)));
         top.add(section("Segurança", row(emergency, mapping, armed)));
         top.add(section("Situação", situation()));
-        top.add(section("Ações", row(ctrlAltDel, recenter, calibrate, adapterBaud, configure)));
+        top.add(
+                section(
+                        "Ações",
+                        row(
+                                ctrlAltDel,
+                                recenter,
+                                calibrate,
+                                adapterBaud,
+                                configure,
+                                sendCopy,
+                                cancelCopy)));
         JPanel diagnostics = new JPanel(new BorderLayout());
         diagnostics.add(row(tests, sendTest), BorderLayout.NORTH);
         JLabel note =
@@ -208,6 +222,15 @@ public final class MainWindow {
         c.gridx = 0;
         c.gridy++;
         c.weightx = 0;
+        p.add(new JLabel("Área de transferência"), c);
+        c.gridx = 1;
+        c.gridwidth = 3;
+        c.weightx = 1;
+        p.add(clipboard, c);
+        c.gridwidth = 1;
+        c.gridx = 0;
+        c.gridy++;
+        c.weightx = 0;
         p.add(new JLabel("Última mensagem"), c);
         c.gridx = 1;
         c.gridwidth = 3;
@@ -249,6 +272,8 @@ public final class MainWindow {
         recenter.addActionListener(e -> app.control(controller::recenter));
         calibrate.addActionListener(e -> new CalibrationDialog(frame, app).open());
         adapterBaud.addActionListener(e -> changeAdapterBaud());
+        sendCopy.addActionListener(e -> app.clipboard.sendWaiting());
+        cancelCopy.addActionListener(e -> app.clipboard.cancel());
         sendTest.addActionListener(e -> {
             DiagnosticTest t = (DiagnosticTest) tests.getSelectedItem();
             app.control(() -> controller.runTest(t));
@@ -447,6 +472,11 @@ public final class MainWindow {
                                         : pointer.exact() ? " (exata)" : " (estimada)")
                         : "Desconhecida");
         channel.setText(channelText());
+        // Texto grande copiado só vai com o pedido do usuário, que pode cancelar o envio (RF-136).
+        ClipboardSync.Status copy = app.clipboard.status();
+        clipboard.setText(copy.text());
+        sendCopy.setVisible(copy.canSend());
+        cancelCopy.setVisible(copy.canCancel());
         AdapterLink link = app.connection.link();
         commands.setText(
                 link == null

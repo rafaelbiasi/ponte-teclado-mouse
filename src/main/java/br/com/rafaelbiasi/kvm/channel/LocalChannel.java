@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.channel;
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.adapter.AdapterLink;
 import br.com.rafaelbiasi.kvm.adapter.Ch9329;
+import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.core.Box;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.RemoteChannel;
@@ -47,6 +48,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     private final Listener listener;
     private final int baud;
     private final int block;
+    private final ClipboardSync clipboard;
     private final Endpoint endpoint;
 
     private volatile Status status = Status.ABSENT;
@@ -58,21 +60,33 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     private boolean invalidWarned;
     private int nextPlace;
 
-    /** {@code block}: maior bloco durante o controle (EV-10). */
-    public LocalChannel(EventLog log, Listener listener, int baud, int block, long absenceNanos) {
+    /**
+     * {@code block}: maior bloco durante o controle (EV-10). {@code clipboard}: nulo sem a área de
+     * transferência.
+     */
+    public LocalChannel(
+            EventLog log,
+            Listener listener,
+            int baud,
+            int block,
+            long absenceNanos,
+            ClipboardSync clipboard) {
         this.log = log;
         this.listener = listener;
         this.baud = baud;
         this.block = block;
+        this.clipboard = clipboard;
         endpoint =
                 new Endpoint(
                         Endpoint.ROLE_LOCAL,
-                        Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_POSITION,
+                        Endpoint.FEATURE_SCREENS
+                                | Endpoint.FEATURE_POSITION
+                                | (clipboard != null ? Endpoint.FEATURE_CLIPBOARD : 0),
                         absenceNanos,
                         new Endpoint.Listener() {
                             @Override
                             public void stateChanged(Endpoint.State state, int features) {
-                                LocalChannel.this.stateChanged(state);
+                                LocalChannel.this.stateChanged(state, features);
                             }
 
                             @Override
@@ -97,14 +111,22 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
 
     // ---------------------------------------------------------------- protocolo
 
-    private void stateChanged(Endpoint.State state) {
+    private void stateChanged(Endpoint.State state, int features) {
         Status before = status;
+        if (clipboard != null) {
+            if (state == Endpoint.State.CONNECTED) {
+                clipboard.connected(endpoint, features);
+            } else {
+                clipboard.disconnected(endpoint);
+            }
+        }
         switch (state) {
             case CONNECTED -> {
                 status = Status.WAITING;
                 screens = null;
                 remoteStatus = null;
                 log.info("Programa do computador remoto encontrado.");
+                endpoint.bulkInterval(control ? Endpoint.CONTROL_BULK_NANOS : 0);
                 sendControl();
                 if ((endpoint.features() & Endpoint.FEATURE_POSITION) != 0
                         && baud < POSITION_BAUD
@@ -147,6 +169,16 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
             case Message.Position p -> {
                 if (info != null) {
                     listener.position(this, new Point(p.x(), p.y()), p.placeId(), p.available());
+                }
+            }
+            case Message.ClipboardRules r -> {
+                if (clipboard != null) {
+                    clipboard.received(endpoint, r);
+                }
+            }
+            case Message.ClipboardText t -> {
+                if (clipboard != null) {
+                    clipboard.received(endpoint, t);
                 }
             }
             default -> {
@@ -252,6 +284,9 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     @Override
     public void refused(String reason) {
         status = Status.REFUSED;
+        if (clipboard != null) {
+            clipboard.disconnected(endpoint);
+        }
         log.warn(
                 "O adaptador não aceita o envio de dados ao computador remoto; o canal não será usado. "
                         + reason);
@@ -261,6 +296,9 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     @Override
     public void closed() {
         status = Status.CLOSED;
+        if (clipboard != null) {
+            clipboard.disconnected(endpoint);
+        }
         lose();
     }
 
@@ -277,6 +315,8 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     public void controlActive(boolean active) {
         if (control != active) {
             control = active;
+            // Os dados do computador local também atrasam o mouse (EV-11).
+            endpoint.bulkInterval(active ? Endpoint.CONTROL_BULK_NANOS : 0);
             sendControl();
         }
     }

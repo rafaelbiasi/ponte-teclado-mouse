@@ -156,6 +156,32 @@ public final class Settings {
         }
     }
 
+    /** Copiar e colar com o outro computador, permitido em cada um deles (RF-134). */
+    public enum ClipboardMode implements Labeled {
+        OFF("Desligado"),
+        BOTH("Enviar e receber"),
+        SEND("Só enviar"),
+        RECEIVE("Só receber");
+        private final String label;
+
+        ClipboardMode(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String label() {
+            return label;
+        }
+
+        public boolean sends() {
+            return this == BOTH || this == SEND;
+        }
+
+        public boolean receives() {
+            return this == BOTH || this == RECEIVE;
+        }
+    }
+
     private static final String CONNECTION = "Conexão";
     private static final String PORTALS = "Tela e portais";
     private static final String INPUT = "Mouse, teclado e atalhos";
@@ -434,6 +460,21 @@ public final class Settings {
                     16,
                     16,
                     63);
+    public static final Setting<ClipboardMode> CLIPBOARD =
+            Setting.choice(
+                    "area.transferencia",
+                    CHANNEL,
+                    "Copiar e colar com o outro computador",
+                    ClipboardMode.OFF);
+    public static final Setting<Integer> CLIPBOARD_CONFIRM =
+            Setting.integer(
+                    "area.transferencia.confirmar",
+                    CHANNEL,
+                    "Enviar sem pedir confirmação até",
+                    "KB",
+                    64,
+                    1,
+                    1024);
 
     public static final Setting<Integer> CONNECT_TIMEOUT =
             Setting.integer(
@@ -573,6 +614,8 @@ public final class Settings {
                     CHANNEL_ABSENCE,
                     CHANNEL_POSITION_WAIT,
                     CHANNEL_BLOCK,
+                    CLIPBOARD,
+                    CLIPBOARD_CONFIRM,
                     CONNECT_TIMEOUT,
                     REPLY_TIMEOUT,
                     HEALTH_INTERVAL,

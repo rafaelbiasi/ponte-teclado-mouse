@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.remote;
 
 import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.io.IOException;
 
@@ -12,6 +13,10 @@ public final class RemoteApplication {
     public final EventLog log = new EventLog();
     public final Settings settings;
     public final RemoteAgent agent;
+
+    /** Copiar e colar com o computador local, pelo canal (RF-134). */
+    public final ClipboardSync clipboard;
+
     private final Runnable restart;
 
     /** {@code restart} reabre a aplicação, que passa a usar o papel memorizado. */
@@ -19,21 +24,25 @@ public final class RemoteApplication {
             Settings settings,
             RemoteAgent.Port port,
             RemoteAgent.Desktop desktop,
+            ClipboardSync.SystemClipboard systemClipboard,
             Runnable restart) {
         this.settings = settings;
         this.restart = restart;
+        clipboard = new ClipboardSync(settings, log, systemClipboard);
         agent =
                 new RemoteAgent(
                         port,
                         desktop,
                         log,
-                        settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L);
+                        settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L,
+                        clipboard);
     }
 
     public void start() {
         log.limit(settings.get(Settings.LOG_SIZE));
         settings.warnings().forEach(log::warn);
         log.info("Papel: computador remoto. Teclado e mouse deste computador não são capturados.");
+        clipboard.start();
         agent.start();
         Runtime.getRuntime().addShutdownHook(new Thread(agent::stop, "encerramento"));
     }

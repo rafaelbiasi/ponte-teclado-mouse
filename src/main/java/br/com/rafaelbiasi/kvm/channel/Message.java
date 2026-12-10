@@ -3,6 +3,8 @@ package br.com.rafaelbiasi.kvm.channel;
 import java.io.ByteArrayOutputStream;
 import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,9 +20,17 @@ public sealed interface Message {
     int SCREENS = 3;
     int STATUS = 4;
     int POSITION = 5;
+    int CLIPBOARD_RULES = 6;
+    int CLIPBOARD_TEXT = 7;
 
     /** Maior mensagem aceita, para que dados estranhos não ocupem a memória. */
     int MAX_SIZE = 4096;
+
+    /** Maior texto da área de transferência, em bytes UTF-8 (RF-136). */
+    int MAX_CLIPBOARD = 1 << 20;
+
+    /** Maior mensagem aceita na sequência de menor prioridade. */
+    int MAX_BULK_SIZE = MAX_CLIPBOARD + 1;
 
     int type();
 
@@ -91,6 +101,31 @@ public sealed interface Message {
         }
     }
 
+    /**
+     * Dos dois lados: o que este computador permite na área de transferência (RF-134). Enviada ao
+     * conectar e a cada mudança.
+     */
+    record ClipboardRules(boolean sends, boolean receives) implements Message {
+        @Override
+        public int type() {
+            return CLIPBOARD_RULES;
+        }
+    }
+
+    /** Dos dois lados: texto copiado (RF-135). Só é usado na área de transferência. */
+    record ClipboardText(String text) implements Message {
+        @Override
+        public int type() {
+            return CLIPBOARD_TEXT;
+        }
+
+        /** Não inclui o conteúdo, que nunca vai para o registro (RF-138). */
+        @Override
+        public String toString() {
+            return "ClipboardText[" + text.length() + " caracteres]";
+        }
+    }
+
     static byte[] encode(Message m) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(m.type());
@@ -132,15 +167,21 @@ public sealed interface Message {
                 out.write(p.placeId());
                 out.write(p.available() ? 1 : 0);
             }
+            case ClipboardRules r -> out.write((r.sends() ? 1 : 0) | (r.receives() ? 2 : 0));
+            case ClipboardText t -> out.writeBytes(t.text().getBytes(StandardCharsets.UTF_8));
         }
         return out.toByteArray();
+    }
+
+    static Message decode(byte[] data) {
+        return decode(data, MAX_SIZE);
     }
 
     /**
      * Lança {@link IllegalArgumentException} se os bytes não formarem uma mensagem válida (EV-12).
      */
-    static Message decode(byte[] data) {
-        if (data.length == 0 || data.length > MAX_SIZE) {
+    static Message decode(byte[] data, int maxSize) {
+        if (data.length == 0 || data.length > maxSize) {
             throw new IllegalArgumentException("tamanho inválido");
         }
         ByteBuffer b = ByteBuffer.wrap(data);
@@ -193,6 +234,15 @@ public sealed interface Message {
                                         coordinate(b.getInt()),
                                         b.get() & 0xFF,
                                         (b.get() & 1) != 0);
+                        case CLIPBOARD_RULES -> {
+                            int flags = range(b.get() & 0xFF, 0, 3);
+                            yield new ClipboardRules((flags & 1) != 0, (flags & 2) != 0);
+                        }
+                        case CLIPBOARD_TEXT -> {
+                            byte[] bytes = new byte[range(b.remaining(), 0, MAX_CLIPBOARD)];
+                            b.get(bytes);
+                            yield new ClipboardText(utf8(bytes));
+                        }
                         default -> throw new IllegalArgumentException("tipo desconhecido");
                     };
             if (b.hasRemaining()) {
@@ -201,6 +251,20 @@ public sealed interface Message {
             return m;
         } catch (BufferUnderflowException e) {
             throw new IllegalArgumentException("mensagem incompleta");
+        }
+    }
+
+    /** Somente UTF-8 válido: o texto vai para a área de transferência exatamente como veio. */
+    private static String utf8(byte[] bytes) {
+        try {
+            return StandardCharsets.UTF_8
+                    .newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(bytes))
+                    .toString();
+        } catch (CharacterCodingException e) {
+            throw new IllegalArgumentException("texto inválido");
         }
     }
 

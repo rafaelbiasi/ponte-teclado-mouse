@@ -18,7 +18,8 @@ A ideia é ganhar produtividade unindo um programa a um dispositivo físico:
 
 No computador remoto, a instalação não é necessária. Opcionalmente, a mesma aplicação pode ser executada nele, no
 papel de computador remoto: os dois lados conversam pelo próprio adaptador, e as telas e a posição real do ponteiro
-passam a ser informadas automaticamente. Outros recursos estão [em estudo](docs/evolucao-comunicacao-bidirecional.md).
+passam a ser informadas automaticamente. Também é possível copiar e colar texto entre os dois computadores, se
+permitido nos dois. Outros recursos estão [em estudo](docs/evolucao-comunicacao-bidirecional.md).
 O comportamento atual está na [especificação funcional](docs/especificacao-funcional.md).
 
 ## Adaptador
@@ -76,6 +77,11 @@ computador local as telas, a velocidade do ponteiro e, a 115200, a posição rea
 e o empurrão adicional deixam de ser necessários. Para voltar ao papel normal, use o botão da janela ou
 `--papel=local`. Sem o programa, tudo funciona como antes.
 
+**Copiar e colar** vem desligado. Para usá-lo, escolha o sentido nos dois computadores: no computador local, em
+**Configurações → Programa remoto**; no computador remoto, na janela da aplicação. Só texto é enviado, e só o que for
+copiado depois disso. Acima de 64 KB, o envio espera o botão **Enviar cópia**, e acima de 1 MB não acontece.
+Senhas copiadas de gerenciadores de senhas não são enviadas.
+
 Antes do primeiro uso, valide o canal do adaptador, com a Ponte fechada no computador local, executando nos dois
 computadores, ao mesmo tempo, em um console:
 
@@ -94,6 +100,8 @@ ao computador local. Para usar o computador remoto nessa situação, execute a a
 ## Privacidade e segurança
 
 - **O que é digitado não é armazenado**, e a aplicação não usa a rede. O registro de eventos fica só na memória.
+- **Copiar e colar** só funciona se permitido nos dois computadores. O texto vai pelo cabo do adaptador, e o registro
+  mostra só o tamanho, nunca o conteúdo.
 - **Com o controle local**, teclado e mouse funcionam normalmente. A aplicação só reconhece os atalhos e a chegada do
   ponteiro à borda.
 - **Com o controle remoto**, as entradas vão direto ao adaptador, e o ponteiro local fica oculto até a volta. A janela e
@@ -111,6 +119,7 @@ Em `src/main/java/br/com/rafaelbiasi/kvm`:
 - `adapter`: protocolo do CH9329, fila de envio, busca e reconexão
 - `channel`: canal de dados com o programa do computador remoto (formato, confirmação e reenvio)
 - `remote`: o papel de computador remoto, sem dependência do Windows
+- `clipboard`: copiar e colar pelo canal, igual nos dois papéis
 - `windows`: direcionamento do teclado e do mouse, ponteiro, execução única e processo auxiliar de recuperação
 - `config` e `ui`: configurações e interface
 
