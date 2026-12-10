@@ -97,6 +97,107 @@ As configurações ficam em `%APPDATA%\PonteTecladoMouse`. Para usar outra pasta
 Com uma janela de administrador em primeiro plano, o Windows não permite reter as entradas, e o controle volta
 ao computador local. Para usar o computador remoto nessa situação, execute a aplicação como administrador.
 
+## Telas
+
+As imagens mostram a aplicação sem conexão com o adaptador. Conectada, a situação e os botões de ação passam a
+refletir o uso.
+
+### Janela principal
+
+![Janela principal, ainda desconectada](docs/imagens/tela-principal.png)
+
+Abre ao iniciar a aplicação no computador local e é atualizada continuamente.
+
+- **Conexão:** porta, velocidade e endereço do adaptador. **Conectar** usa esses valores; **Localizar** procura o
+  adaptador nas portas disponíveis. **Liberar controle** devolve o teclado e o mouse ao computador local e desarma os
+  portais, a qualquer momento.
+- **Segurança:** lembra o atalho de emergência. **Mapeamento confirmado** indica que o ponteiro remoto alcança os
+  cantos da tela; sem ele, os portais não podem ser armados. **Ativar portais automáticos** arma ou desarma a
+  passagem pela borda.
+- **Situação:** o estado em destaque (Desconectado, Local, Remoto ou Falha) e se os portais estão armados. Abaixo, o
+  monitor local de onde o ponteiro saiu, a tela e a posição do ponteiro no computador remoto (exata, estimada ou
+  real), os comandos confirmados e pendentes do adaptador, as luzes do teclado remoto, o programa do computador
+  remoto, a área de transferência e a última mensagem.
+- **Ações:** enviar Ctrl+Alt+Del, levar o ponteiro ao centro da tela principal remota, calibrar as telas remotas,
+  ler e gravar a velocidade do adaptador e abrir as configurações. **Enviar cópia** e **Cancelar cópia** aparecem
+  quando um texto grande copiado espera o pedido de envio. Os botões que dependem do adaptador ficam
+  indisponíveis sem conexão.
+- **Diagnóstico:** testes que conferem o adaptador e o mapeamento da tela sem passar o controle, como levar o
+  ponteiro a cada canto, digitar "a" ou clicar. O resultado deve ser observado no computador remoto.
+- **Monitores:** nome, posição e tamanho de cada monitor do computador local.
+- **Registro:** os eventos com horário, como conexões, trocas de controle e falhas. Nunca contém o que é digitado.
+
+### Ícone da bandeja
+
+Mostra o estado por cor e forma. O menu do ícone abre a janela, conecta ou desconecta, arma ou desarma os portais,
+libera o controle, envia Ctrl+Alt+Del e encerra a aplicação.
+
+| Ícone | Estado |
+|---|---|
+| <img src="docs/imagens/icone-desconectado.png" width="24" alt="Círculo cinza"> | Desconectado |
+| <img src="docs/imagens/icone-local.png" width="24" alt="Monitor verde vazado"> | Local, com os portais desarmados |
+| <img src="docs/imagens/icone-local-armado.png" width="24" alt="Monitor verde cheio"> | Local, com os portais armados |
+| <img src="docs/imagens/icone-remoto.png" width="24" alt="Seta azul"> | Remoto: teclado e mouse no computador remoto |
+| <img src="docs/imagens/icone-falha.png" width="24" alt="X vermelho"> | Falha: o controle voltou ao computador local |
+
+### Configurações
+
+Aberta pelo botão **Configurações**. Cada item mostra o padrão e os limites, e o botão **Padrão** o restaura.
+**Restaurar todos os padrões** vale para todas as abas, e nada muda até **Salvar**.
+
+**Conexão:** porta, velocidade e endereço usados ao iniciar, a busca automática do adaptador, as portas que ela deve
+evitar e a reconexão após uma falha.
+
+![Aba Conexão das configurações](docs/imagens/configuracoes-conexao.png)
+
+**Tela e portais:** à esquerda, os monitores locais em sua disposição real. Arraste o retângulo "Remoto" para o lado
+onde fica o outro computador; as bordas em laranja são os portais. À direita, reproduza as telas do computador
+remoto, com resolução e tela principal. Abaixo, as regras dos portais: quais bordas e monitores participam, quando
+armar e desarmar e as distâncias que evitam passagens acidentais. Com o programa do computador remoto em uso, as
+telas são informadas por ele.
+
+![Aba Tela e portais das configurações](docs/imagens/configuracoes-tela-e-portais.png)
+
+**Mouse, teclado e atalhos:** sensibilidade do ponteiro, roda, botões laterais, teclas multimídia, sincronização de
+Num, Caps e Scroll Lock e os quatro atalhos.
+
+![Aba Mouse, teclado e atalhos das configurações](docs/imagens/configuracoes-mouse-teclado-atalhos.png)
+
+**Aplicação:** iniciar com o Windows, comportamento ao minimizar e ao fechar, notificações, tamanho do registro e o
+papel deste computador.
+
+![Aba Aplicação das configurações](docs/imagens/configuracoes-aplicacao.png)
+
+**Programa remoto:** uso do programa do computador remoto, velocidade do ponteiro com a posição real e o sentido de
+copiar e colar, desligado por padrão.
+
+![Aba Programa remoto das configurações](docs/imagens/configuracoes-programa-remoto.png)
+
+**Avançadas:** tempos de espera, limites da fila de envio e parâmetros dos testes de diagnóstico. Em geral, não
+precisam ser alterados.
+
+![Aba Avançadas das configurações](docs/imagens/configuracoes-avancadas.png)
+
+### Calibrar telas
+
+Com mais de uma tela no computador remoto e sem o programa dele, o botão **Calibrar telas** abre um assistente. Para
+cada tela, a aplicação leva o ponteiro de uma borda à oposta, e o usuário ajusta o deslocamento até que ele encoste
+nela. Ao final, o ponteiro percorre as telas para conferência. Só fica disponível com o adaptador conectado e os
+portais desarmados.
+
+### Janela do computador remoto
+
+![Janela do papel de computador remoto, procurando o adaptador](docs/imagens/tela-computador-remoto.png)
+
+Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela não a encerra; ela continua na bandeja.
+
+- **Situação:** "Adaptador não encontrado", "Aguardando o computador local", "Conectado ao computador local" ou
+  "Versão incompatível com a do computador local", com o motivo quando há um problema.
+- **Telas informadas ao computador local:** posição, tamanho e escala de cada tela deste computador.
+- **Área de transferência:** escolhe o sentido de copiar e colar neste computador.
+- **Ações:** **Usar como computador local** reabre a aplicação no papel normal; **Encerrar** a fecha.
+- **Registro:** os eventos deste lado.
+
 ## Privacidade e segurança
 
 - **O que é digitado não é armazenado**, e a aplicação não usa a rede. O registro de eventos fica só na memória.
