@@ -24,10 +24,14 @@ public final class LocalProbe {
                         + ", "
                         + seconds
                         + " s.");
+        return run(new SerialTransport(portName, baud), address, seconds, out);
+    }
+
+    /** O mesmo teste, por um transporte qualquer. */
+    static boolean run(Transport transport, int address, int seconds, PrintStream out) {
         Probe.Tally fromRemote = new Probe.Tally();
         Probe.Tally echoes = new Probe.Tally();
         int[] invalid = {0};
-        SerialTransport transport = new SerialTransport(portName, baud);
         try {
             transport.open();
         } catch (IOException e) {
