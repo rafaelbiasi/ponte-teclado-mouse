@@ -672,8 +672,9 @@ Estes pontos dependem de equipamentos ou programas externos. Recomenda-se um pro
 | 2 | Arrastar entre telas do computador remoto | CA-32, com as formas de envio de botões do Anexo A.8 |
 | 3 | Entradas geradas por programas | CA-22 e CA-57, com o teclado virtual e um programa de acesso remoto |
 | 4 | Teclas multimídia no adaptador | CA-26 e tabela do Anexo A.6 |
-| 5 | Canal de dados do adaptador no computador remoto | Teste do canal (RF-132), antes dos CA-43 a CA-52. **Validado** em 09/12/2026, a 115200 |
+| 5 | Canal de dados do adaptador no computador remoto | Teste do canal (RF-132), antes dos CA-43 a CA-52. **Validado** em 09/12/2026, a 115200 (Anexo C) |
 | 6 | Canal cifrado no equipamento: as mensagens ganham 19 bytes, e o pedido de posicionamento na chegada passa de 1 para 3 blocos durante o controle | CA-46, CA-49 e CA-60 a CA-63 |
+| 7 | Travamento do sentido serial → USB, visto uma vez (Anexo A.9, defeito 2) | Repetir a mudança de velocidade em outra controladora USB. Na dúvida, desligar as duas pontas do cabo após a mudança |
 
 ---
 
@@ -777,7 +778,7 @@ Posições em decimal, contadas a partir de 1:
 | 8 a 50 | Demais parâmetros |
 
 - Para mudar a velocidade, a configuração é lida, somente as posições 4 a 7 são alteradas e o conjunto é gravado.
-- A mudança vale após o reinício (`0F`).
+- A mudança vale após o reinício (`0F`) ou o religamento. Até lá, o chip segue na velocidade anterior, embora a leitura já mostre a nova. Depois de religado, o adaptador em uso manteve 115200.
 - O manual aceita, na gravação, modos de funcionamento de `00` a `03`, mas o equipamento em uso informa `80` na leitura. Mesmo assim, ele aceitou a gravação com `80` e passou de 9600 para 115200 (08/12/2026).
 - Adaptadores novos costumam vir a 9600. O primeiro uso os encontra pela busca (RF-09). Há relatos de adaptadores que retornam a 9600 depois de religados, o que justifica o RF-21.
 
@@ -807,6 +808,52 @@ O limite da posição absoluta é do próprio Windows. Superá-lo exigiria um dr
 - No envio **automático**, os botões usam mensagens absolutas com uma única tela e relativas com mais de uma.
 - No envio relativo, todo o movimento com botão pressionado também é relativo, mesmo na tela principal. A posição é corrigida depois da soltura, no movimento seguinte.
 - Com mais de uma tela e alcance restrito à principal, a opção **absoluto** não permite arrastar entre telas. A aplicação avisa o usuário.
+
+### A.9 Canal de dados
+
+Medido com um único adaptador e as duas pontas no mesmo computador, com Windows, salvo indicação. O que a aplicação transmite por ele está no Anexo B.
+
+| Sentido | Envio | Recebimento |
+|---|---|---|
+| Serial → USB | Comando `06` com N bytes. Resposta `86` com `00` | Relatório HID de 64 bytes: N, dados e zeros |
+| USB → serial | Relatório HID de 64 bytes: N, dados e zeros | Quadro `87` com N bytes, sem pedido e sem resposta |
+
+- No Windows, os relatórios têm 65 bytes, com o identificador `00` no início, e o acesso usa o driver HID padrão do sistema.
+- Dispositivo: VID `1A86`, PID `E129`, interface `MI_03`, página de uso `FFA0`, uso `01`. Segundo o manual, o PID muda conforme o modo.
+- **N de até 63** (decimal). O chip não valida esse valor: com 79, ele enviou restos da própria memória.
+
+**Desempenho**
+
+| Medida | 9600 | 115200 |
+|---|---|---|
+| Serial → USB, 63 bytes | 778 B/s, 72 ms | 7.394 B/s, 7 ms |
+| USB → serial, 63 bytes | 828 B/s, 76 ms | 6.259 B/s, 10 ms |
+| USB → serial, 63 bytes, sem esperar | 861 B/s | 8.676 B/s |
+| Dois sentidos juntos, em cada um | 758 B/s | 6.130 B/s |
+| 8 bytes, serial → USB e USB → serial | 15 e 18 ms | 2 e 5 ms |
+| Mouse relativo | 50/s (calculado) | 315/s |
+| Mouse absoluto | 48/s | 296/s |
+| Teclado | 45/s (calculado) | 291/s |
+
+Mouse no ritmo máximo junto com o canal, a 115200:
+
+| Dados | Movimentos por segundo | Intervalo, 99% até | Canal |
+|---|---|---|---|
+| Nenhum | 315 | 3,4 ms | – |
+| Recebendo 8 B sem parar | 238 | 5,8 ms | 2.875 B/s |
+| Recebendo 63 B sem parar | 127 | 8,9 ms | 7.980 B/s |
+| Enviando 16 B a cada 5 movimentos | 249 | 7,6 ms | 797 B/s |
+| Enviando 63 B a cada 10 movimentos | 248 | 11,7 ms | 1.561 B/s |
+| 63 B nos dois sentidos, com teclas e cliques | 98 | 47,9 ms | 591 B/s enviando, 7.957 B/s recebendo |
+
+Nenhum dos 12.600 eventos de mouse e 500 de teclado dos testes combinados se perdeu. A 115200, com o mouse parado, um texto chega a cerca de 6 KB/s, e com o mouse em uso o envio ao computador remoto fica de 5 a 9 vezes mais lento (RF-136). 115200 é o limite do CH9329; a variante CH9329F aceita velocidades maiores, mas não foi testada.
+
+**Defeitos observados**
+
+1. **Mensagem sem cabeçalho.** No sentido USB → serial, com o mouse em uso, 4 de 6.014 mensagens de 8 bytes se perderam. Nas três gravadas em detalhe, faltavam os bytes `57 AB`, logo após a confirmação de um movimento, e o quadro terminava com 2 bytes do anterior. Não ocorreu em 5.366 mensagens de 63 bytes, o que não garante que não possa ocorrer. Justifica o RF-116, o RF-121 e o descarte descrito no A.4.
+2. **Travamento do sentido serial → USB.** Ocorreu uma vez, depois de mudar para 115200 e reiniciar o chip por comando (`0F`). O chip confirmava os envios, mas nada chegava ao USB. Após religar o cabo, 7.400 de 7.400 mensagens passaram. A causa não foi determinada; a suspeita é a controladora USB usada no teste ou o próprio reinício por comando, que a aplicação também usa no RF-19 (seção 10, risco 7).
+
+**Ainda não testado:** outros adaptadores, Linux, teclas multimídia a 115200 e uso por horas.
 
 ## Anexo B: Canal com o programa do computador remoto
 
@@ -853,3 +900,61 @@ Cada ponta tem uma identidade X25519 (RF-143) e cria um par temporário a cada c
 5. Cada ponta, quando confia na identidade da outra, pareada antes ou confirmada pelo usuário, envia a confirmação cifrada. A conexão começa ao receber a da outra ponta.
 
 Depois disso, cada mensagem da sequência dos dados e da de menor prioridade vai como número de envio (2 bytes, os 16 bits mais baixos), seguido do conteúdo cifrado com ChaCha20-Poly1305 e da marca de 16 bytes. O conteúdo é um byte de tipo (`00` confirmação da troca, `01` mensagem, `02` mensagem comprimida com Deflate) e a mensagem do B.2. O nonce reúne a sequência e o número de envio, que nunca se repete com a mesma chave; um número menor ou igual ao último aceito é recusado.
+
+## Anexo C: Validação com o computador remoto
+
+Roteiros e resultados da validação da seção 4.18 no equipamento: o adaptador ligado aos dois computadores, com Windows, e o mesmo `kvm.jar` nos dois. Os resultados abaixo foram obtidos com a versão `01` do canal, sem cifra; a versão `02` (RF-141 a RF-145) ainda não foi validada no equipamento (seção 10, risco 6). Com ela, a primeira conexão pede o pareamento nos dois computadores (RF-142).
+
+### C.1 Teste do canal (RF-132)
+
+1. No Gerenciador de Dispositivos do computador remoto, confirmar um dispositivo com `VID_1A86&PID_E129&MI_03`.
+2. Fechar a Ponte no computador local.
+3. Executar `java -jar kvm.jar --teste-canal` nos dois computadores; no computador remoto, uma vez antes com `--papel=remoto`.
+4. Trocar mensagens nos dois sentidos, na velocidade em uso. Iniciar primeiro no computador remoto.
+
+**Resultado** em 09/12/2026, a 115200, por 20 s, com o mouse parado. O teste foi iniciado cerca de 3 s antes no computador local.
+
+| Sentido | Resultado |
+|---|---|
+| Computador local → remoto | 200 mensagens confirmadas pelo adaptador. 169 devolvidas pelo computador remoto: as 31 restantes foram enviadas antes de o teste começar nele |
+| Computador remoto → local | 180 recebidas, nenhuma faltando e nenhuma repetida. As últimas chegaram depois do fim da escuta no computador local |
+| Integridade | Nenhuma mensagem inválida e nenhum byte descartado pelo leitor |
+
+- O canal funciona nos dois sentidos com o computador remoto, com mensagens de 8 e 63 bytes.
+- 9600 não foi testado com o computador remoto, e o teste não é necessário: a velocidade só afeta o trecho serial, já medido a 9600 no Anexo A.9, e o computador remoto usa o USB do mesmo modo nas duas. Mudar a velocidade só para testar exigiria a gravação e o reinício do adaptador, ligados ao defeito 2 do Anexo A.9.
+
+### C.2 Papel de computador remoto e canal (CA-43 a CA-46)
+
+Preparação: o adaptador a 115200 e, no computador remoto, a aplicação aberta uma vez com `--papel=remoto`. O papel fica memorizado.
+
+| Critério | Como fazer | Esperado |
+|---|---|---|
+| CA-43 | Com o programa do computador remoto fechado, usar a Ponte normalmente: ir e voltar pelo portal, digitar, clicar, rolar, usar o atalho de alternar | Tudo como antes. Em Situação, o programa remoto aparece como ausente |
+| Reconhecimento (RF-112) | Abrir o programa do computador remoto com a Ponte já aberta; depois, o contrário; depois, reabrir cada lado com o outro em execução | Em até 3 s, a Situação mostra "Conectado", com sistema e telas, nas duas janelas |
+| CA-44 | Com o controle no computador remoto e o programa conectado, encerrar o `java`/`javaw` do computador remoto pelo Gerenciador de Tarefas, sem parar de mover o mouse | O controle continua. Em até 3 s, o registro informa que o programa deixou de responder. Ao reabri-lo, ele volta a conectar |
+| CA-45 | Coberto pela simulação com perdas e corrupção (`EndpointTest`). No equipamento, basta observar o uso dos demais critérios | Nenhum aviso de dados inválidos, e a conexão mantida |
+| CA-46 | Com o programa conectado, mover o mouse sem parar no computador remoto por cerca de 30 s, de preferência um mouse de 1000 Hz, e voltar. Repetir com o programa fechado, para comparar | A linha "Movimentos enviados" do registro (RF-133) mostra 99% até menos de 10 ms |
+
+**Resultado** em 09/12/2026, a 115200: CA-43 a CA-46 atendidos, segundo o usuário. Os valores medidos (RF-133) não foram registrados.
+
+### C.3 Telas do computador remoto (CA-47 e CA-48)
+
+**Resultado** em 09/12/2026: CA-47 e CA-48 atendidos, segundo o usuário.
+
+### C.4 Posição real (CA-49 a CA-52)
+
+**Resultado** em 09/12/2026, a 115200, com duas telas no computador remoto: chegada na tela voltada para o portal (RF-127), CA-49 a CA-52 e reposicionamento atendidos, segundo o usuário.
+
+### C.5 Copiar e colar (CA-53 a CA-56)
+
+Preparação: o programa do computador remoto conectado. No computador local, em **Configurações → Programa remoto**, escolher "Copiar e colar com o outro computador". No computador remoto, a mesma escolha fica na janela da aplicação. A linha "Área de transferência" da Situação mostra o resultado combinado dos dois lados.
+
+| Critério | Como fazer | Esperado |
+|---|---|---|
+| CA-53 | Com "Enviar e receber" nos dois, copiar no Bloco de Notas de um computador um texto com acentos, emojis e várias linhas, e colar no outro. Repetir no sentido contrário | Texto idêntico. O registro mostra só o tamanho |
+| CA-54 | Desligar em um dos computadores e copiar um texto no outro | Nada chega. A Situação mostra "Desligada no outro computador" |
+| CA-55 | Copiar um texto de cerca de 200 KB | Só é enviado com **Enviar cópia**. A Situação mostra o progresso, e **Cancelar cópia** interrompe o envio sem nada chegar |
+| CA-56 | Copiar uma senha de um gerenciador de senhas, como o KeePass ou o 1Password | Nada é enviado, e o registro informa que o conteúdo é confidencial |
+| Fluidez (RF-135) | Copiar um texto de cerca de 50 KB e passar logo ao computador remoto, movendo o mouse sem parar | O ponteiro não perde fluidez: a linha "Movimentos enviados" continua abaixo de 10 ms |
+
+**Resultado** em 10/12/2026: CA-53 a CA-56 e a fluidez com texto em envio atendidos, segundo o usuário. A gravação na área de transferência foi conferida nos dois computadores.
