@@ -193,9 +193,9 @@ final class RemoteProgram {
     }
 
     /** Brilho no computador remoto (RF-150); sem o programa, não há onde mostrá-lo. */
-    void glow(Side facing, int rgb, Point spot, int level) {
+    void glow(Side facing, Glow.Look look, Point spot, int level) {
         if (channel != null) {
-            channel.glow(facing, rgb, spot, level);
+            channel.glow(facing, look, spot, level);
         }
     }
 

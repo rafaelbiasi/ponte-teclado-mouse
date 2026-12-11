@@ -54,7 +54,8 @@ esquerda, que é o padrão, empurre o ponteiro pela borda esquerda para ir e pel
 - **Brilho na borda:** ao chegar perto do portal, um brilho discreto acende na borda dos dois computadores, mais
   forte onde o ponteiro vai passar, para mostrar com antecedência onde ele vai surgir. O mesmo vale na volta. O brilho
   fica acima das janelas, mas não recebe cliques. No computador remoto, ele exige o programa do computador remoto.
-  Cor, distância e desligar ficam em **Configurações**, na aba "Tela e portais".
+  Cor, concentração em volta do ponteiro (de difuso a concentrado), distância e desligar ficam em **Configurações**,
+  na aba "Tela e portais".
 - **Num, Caps e Scroll Lock:** ficam sincronizados. O computador remoto assume a situação do computador local na ida
   e, durante o uso, as luzes do teclado acompanham o computador remoto. Pode ser desligado em **Configurações**.
 

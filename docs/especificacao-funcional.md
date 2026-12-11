@@ -428,7 +428,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
   - **com o controle remoto**, depois que o ponteiro se afasta da borda de retorno pelo menos o afastamento do RF-31 desde a ida: no computador remoto, brilha a borda de retorno, mais forte na altura do ponteiro; no computador local, brilha a borda do monitor principal do lado do computador remoto, mais forte no ponto em que o ponteiro vai reaparecer (RF-59);
   - o brilho apaga quando o ponteiro se afasta, na travessia, no retorno, quando os portais são desarmados e em qualquer falha ou mudança de sessão. Ele só indica, não muda as regras de travessia e retorno: com uma tecla ou um botão pressionado, ele aparece mesmo sem travessia (RF-33 e RF-58).
 - **RF-151.** O brilho é discreto e fica acima de todas as janelas, sem receber cliques, movimentos, rolagem ou foco: tudo passa para a janela de baixo, inclusive junto à borda. Ele não aparece na barra de tarefas e não depende da janela da aplicação. Mostrá-lo nunca faz a captura esperar (RQ-02). Se o Windows não permitir mostrá-lo, um aviso vai ao registro uma vez, e o resto da aplicação continua funcionando.
-- **RF-152.** O brilho pode ser desligado ⚙. A cor (azul, `#3AA0FF` ⚙) e a distância são definidas no computador local, que as informa ao computador remoto. No computador remoto, o brilho exige o programa do computador remoto e o canal (seção 4.18); sem eles, só o computador local brilha. O ponto de passagem vai pelo canal sem confirmação (Anexo B): enquanto o brilho está aceso, o computador local o repete a cada 100 ms, e o computador remoto apaga o brilho sozinho se ficar 0,5 s sem notícias.
+- **RF-152.** O brilho pode ser desligado ⚙. A cor (azul, `#3AA0FF` ⚙), a concentração e a distância são definidas no computador local, que as informa ao computador remoto. No computador remoto, o brilho exige o programa do computador remoto e o canal (seção 4.18); sem eles, só o computador local brilha. O ponto de passagem vai pelo canal sem confirmação (Anexo B): enquanto o brilho está aceso, o computador local o repete a cada 100 ms, e o computador remoto apaga o brilho sozinho se ficar 0,5 s sem notícias.
 
 ## 5. Configurações
 
@@ -469,6 +469,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 | Distância do ponteiro à borda no retorno | 12 px | 1 a 499 px |
 | Brilho na borda ao se aproximar dela | Ligado | Ligado, desligado |
 | Cor do brilho | `#3AA0FF` (azul) | Qualquer cor, no formato `#RRGGBB` |
+| Concentração do brilho em volta do ponteiro | 75% | 0% (difuso: toda a borda acesa) a 100% (só em volta do ponteiro) |
 | Distância da borda para acender o brilho | 64 px | 8 a 1.000 px |
 
 A distância de retorno deve ser menor que o afastamento. Todas as distâncias devem ser compatíveis com o menor monitor participante.
@@ -914,7 +915,7 @@ Formato próprio da aplicação, versão `02`, carregado nos dados do comando `0
 | `05` | Posição | Remoto → local | Bloco `7` | X, Y, último pedido de posicionamento atendido e se a posição está disponível |
 | `06` | Área de transferência: permissões | Nos dois | Confiável | Se este computador permite enviar e receber (RF-134) |
 | `07` | Área de transferência: texto | Nos dois | Menor prioridade | Texto em UTF-8 válido, até 4 MB (RF-135 e RF-136) |
-| `08` | Brilho: borda e cor | Local → remoto | Confiável | Borda do computador remoto voltada para o computador local (`00` esquerda, `01` direita, `02` acima, `03` abaixo) e cor em 3 bytes (RF-150 e RF-152) |
+| `08` | Brilho: borda e cor | Local → remoto | Confiável | Borda do computador remoto voltada para o computador local (`00` esquerda, `01` direita, `02` acima, `03` abaixo) cor em 3 bytes e concentração, de 0 a 100 (RF-150 e RF-152) |
 | `09` | Brilho: ponto | Local → remoto | Bloco `7`, com o bit 1 | X, Y e intensidade, de 1 a 255; 0 apaga (RF-150) |
 
 Mensagens de até 4.096 bytes (decimal), exceto o texto (`07`), de até 4 MB (4.194.304 bytes), antes da compressão. Valores fora dos limites e textos longos tornam a mensagem inválida, e ela é descartada (RF-121). Dos textos, exceto o da área de transferência, são retirados os caracteres de controle e de formatação e o `<` (RF-139). Durante o controle, a posição é enviada a cada mudança, no máximo a cada 8 ms, e ao menos a cada 100 ms; fora dele, só as mudanças, no máximo a cada 100 ms. O ponto do brilho vai a cada mudança e é repetido a cada 100 ms enquanto o brilho está aceso; o pedido para apagar vai quatro vezes. As mensagens `08` e `09` só são usadas se os dois lados suportarem o brilho (RF-112).

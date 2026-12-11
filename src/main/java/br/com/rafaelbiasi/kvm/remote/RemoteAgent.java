@@ -53,10 +53,10 @@ public final class RemoteAgent {
         void moveCursor(Point p);
 
         /**
-         * Mostra o brilho na borda, com a cor em {@code 0xRRGGBB}, ou o apaga com {@code null}
-         * (RF-150). Não espera.
+         * Mostra o brilho na borda, com a aparência indicada, ou o apaga com {@code null} (RF-150).
+         * Não espera.
          */
-        void glow(Glow glow, int rgb);
+        void glow(Glow glow, Glow.Look look);
 
         /** Onde avisar o que o sistema não permitiu fazer, como mostrar o brilho. */
         default void warnings(java.util.function.Consumer<String> warn) {}
@@ -438,7 +438,7 @@ public final class RemoteAgent {
                         layout.returnStrips(facing.opposite()),
                         facing.horizontal() ? g.y() : g.x(),
                         g.level() / 255.0),
-                style.rgb());
+                style.look());
     }
 
     private synchronized void expireGlow(long now) {
@@ -450,7 +450,7 @@ public final class RemoteAgent {
     private synchronized void glowOff() {
         if (glowShown) {
             glowShown = false;
-            desktop.glow(null, 0);
+            desktop.glow(null, null);
         }
     }
 

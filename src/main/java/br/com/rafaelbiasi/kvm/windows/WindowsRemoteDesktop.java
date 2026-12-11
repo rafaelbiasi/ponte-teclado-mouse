@@ -47,7 +47,7 @@ public final class WindowsRemoteDesktop implements RemoteAgent.Desktop {
     }
 
     @Override
-    public void glow(Glow g, int rgb) {
+    public void glow(Glow g, Glow.Look look) {
         EdgeGlowWindow w;
         synchronized (this) {
             if (glow == null) {
@@ -58,7 +58,7 @@ public final class WindowsRemoteDesktop implements RemoteAgent.Desktop {
             }
             w = glow;
         }
-        w.show(g, rgb);
+        w.show(g, look);
     }
 
     @Override

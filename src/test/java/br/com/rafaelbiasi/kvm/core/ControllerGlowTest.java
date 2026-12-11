@@ -132,4 +132,13 @@ class ControllerGlowTest {
         assertNull(b.glow());
         assertEquals(0, ch.glowLevels.getLast());
     }
+
+    @Test
+    void colorAndConcentrationGoToTheRemoteComputer() { // RF-152
+        b.set(Settings.GLOW_COLOR, 0xFF0000);
+        b.set(Settings.GLOW_CONCENTRATION, 20);
+        connectProgram();
+        b.move(-960, 0);
+        assertEquals(new Glow.Look(0xFF0000, 20), ch.glowLook);
+    }
 }

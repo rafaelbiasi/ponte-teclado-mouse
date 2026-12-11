@@ -38,6 +38,32 @@ public record Glow(Side side, List<Strip> strips, int spot, double strength) {
         }
     }
 
+    /**
+     * Aparência do brilho (RF-152): a cor, em {@code 0xRRGGBB}, e a concentração em volta do ponto
+     * de passagem, de 0 (difuso, toda a borda acesa) a 100 (só em volta do ponto).
+     */
+    public record Look(int rgb, int concentration) {
+        static final double DIFFUSE_RADIUS = 480;
+        static final double CONCENTRATED_RADIUS = 32;
+        static final double DIFFUSE_BASE = 0.3;
+
+        /**
+         * Alcance do ponto mais forte, ao longo da borda, em pixels; menor quanto mais concentrado.
+         */
+        public double radius() {
+            return DIFFUSE_RADIUS
+                    * Math.pow(CONCENTRATED_RADIUS / DIFFUSE_RADIUS, concentration / 100.0);
+        }
+
+        /**
+         * Opacidade do restante da borda, longe do ponto, com o ponteiro encostado nela; nenhuma
+         * com a concentração máxima.
+         */
+        public double base() {
+            return DIFFUSE_BASE * (1 - concentration / 100.0);
+        }
+    }
+
     public Glow {
         strips = List.copyOf(strips);
     }

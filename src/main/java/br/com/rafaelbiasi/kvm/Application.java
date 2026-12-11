@@ -71,7 +71,7 @@ public final class Application {
         pairing = Pairing.load(new WindowsVault(directory.resolve(VAULT)), log::warn);
         input.bind(controller);
         EdgeGlowWindow glow = new EdgeGlowWindow(log::warn);
-        controller.onGlow(g -> glow.show(g, settings.get(Settings.GLOW_COLOR)));
+        controller.onGlow(g -> glow.show(g, Controller.glowLook(settings)));
         connection =
                 new ConnectionManager(
                         settings,

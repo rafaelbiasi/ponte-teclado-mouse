@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.channel;
 
+import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Side;
 import java.io.ByteArrayOutputStream;
 import java.nio.BufferUnderflowException;
@@ -130,10 +131,10 @@ public sealed interface Message {
     }
 
     /**
-     * Do computador local: a borda do computador remoto voltada para ele e a cor do brilho, em
-     * {@code 0xRRGGBB} (RF-150 e RF-152). Enviada quando muda.
+     * Do computador local: a borda do computador remoto voltada para ele e a aparência do brilho
+     * (RF-150 e RF-152). Enviada quando muda.
      */
-    record GlowStyle(Side facing, int rgb) implements Message {
+    record GlowStyle(Side facing, Glow.Look look) implements Message {
         @Override
         public int type() {
             return GLOW_STYLE;
@@ -196,9 +197,10 @@ public sealed interface Message {
             case ClipboardText t -> out.writeBytes(t.text().getBytes(StandardCharsets.UTF_8));
             case GlowStyle g -> {
                 out.write(g.facing().ordinal());
-                out.write(g.rgb() >> 16);
-                out.write(g.rgb() >> 8);
-                out.write(g.rgb());
+                out.write(g.look().rgb() >> 16);
+                out.write(g.look().rgb() >> 8);
+                out.write(g.look().rgb());
+                out.write(g.look().concentration());
             }
             case GlowSpot g -> {
                 int32(out, g.x());
@@ -283,7 +285,8 @@ public sealed interface Message {
                             Side facing = Side.values()[range(b.get() & 0xFF, 0, 3)];
                             int rgb =
                                     (b.get() & 0xFF) << 16 | (b.get() & 0xFF) << 8 | b.get() & 0xFF;
-                            yield new GlowStyle(facing, rgb);
+                            int concentration = range(b.get() & 0xFF, 0, 100);
+                            yield new GlowStyle(facing, new Glow.Look(rgb, concentration));
                         }
                         case GLOW_SPOT ->
                                 new GlowSpot(

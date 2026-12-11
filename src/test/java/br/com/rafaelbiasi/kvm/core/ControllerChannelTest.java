@@ -23,6 +23,7 @@ class ControllerChannelTest {
 
         final List<Integer> glowLevels = new ArrayList<>();
         Side glowFacing;
+        Glow.Look glowLook;
 
         @Override
         public int place(Point p) {
@@ -36,8 +37,9 @@ class ControllerChannelTest {
         }
 
         @Override
-        public void glow(Side facing, int rgb, Point spot, int level) {
+        public void glow(Side facing, Glow.Look look, Point spot, int level) {
             glowFacing = facing;
+            glowLook = look;
             glowSpots.add(spot);
             glowLevels.add(level);
         }

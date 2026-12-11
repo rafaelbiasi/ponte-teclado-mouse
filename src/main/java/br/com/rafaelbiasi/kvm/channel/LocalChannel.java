@@ -6,6 +6,7 @@ import br.com.rafaelbiasi.kvm.adapter.AdapterLink;
 import br.com.rafaelbiasi.kvm.adapter.Ch9329;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.core.Box;
+import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Labeled;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.RemoteChannel;
@@ -351,11 +352,11 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     }
 
     @Override
-    public void glow(Side facing, int rgb, Point spot, int level) {
+    public void glow(Side facing, Glow.Look look, Point spot, int level) {
         if ((endpoint.features() & Endpoint.FEATURE_GLOW) == 0) {
             return;
         }
-        Message.GlowStyle style = new Message.GlowStyle(facing, rgb);
+        Message.GlowStyle style = new Message.GlowStyle(facing, look);
         if (level > 0 && !style.equals(glowStyle) && endpoint.send(style)) {
             glowStyle = style;
         }

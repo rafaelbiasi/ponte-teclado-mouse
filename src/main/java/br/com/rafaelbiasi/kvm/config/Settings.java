@@ -206,6 +206,8 @@ public final class Settings {
 
     public static final Setting<Integer> GLOW_COLOR =
             Setting.color("portal.brilho.cor", PORTALS, 0x3AA0FF);
+    public static final Setting<Integer> GLOW_CONCENTRATION =
+            Setting.integer("portal.brilho.concentracao", PORTALS, "concentration", 75, 0, 100);
     public static final Setting<Integer> GLOW_DISTANCE =
             Setting.integer("portal.brilho.distancia", PORTALS, "px", 64, 8, 1000);
 
@@ -328,6 +330,7 @@ public final class Settings {
                     RETURN_INSET,
                     GLOW,
                     GLOW_COLOR,
+                    GLOW_CONCENTRATION,
                     GLOW_DISTANCE,
                     SENSITIVITY,
                     WHEEL_STEPS,

@@ -34,12 +34,7 @@ public final class EdgeGlowWindow {
     /** Espessura do brilho, a partir da borda. */
     static final int THICKNESS = 12;
 
-    /** Alcance do ponto mais forte, ao longo da borda. */
-    static final double SPOT_RADIUS = 160;
-
-    /** Opacidade, no ponto mais intenso, do restante da borda e do ponto de passagem. */
-    static final double BASE = 0.2;
-
+    /** Opacidade no ponto de passagem, com o ponteiro encostado na borda. */
     static final double PEAK = 0.85;
 
     private static final int WM_GLOW = WinUser.WM_USER + 1;
@@ -48,9 +43,9 @@ public final class EdgeGlowWindow {
     private static final int WS_EX_NOACTIVATE = 0x0800_0000;
     private static final HWND HWND_TOPMOST = new HWND(Pointer.createConstant(-1L));
 
-    private record Request(Glow glow, int rgb) {}
+    private record Request(Glow glow, Glow.Look look) {}
 
-    private static final Request OFF = new Request(null, 0);
+    private static final Request OFF = new Request(null, null);
 
     private final Consumer<String> problem;
     private final AtomicReference<Request> pending = new AtomicReference<>();
@@ -67,9 +62,9 @@ public final class EdgeGlowWindow {
         Thread.ofPlatform().daemon().name("brilho").start(this::run);
     }
 
-    /** Mostra o brilho, com a cor em {@code 0xRRGGBB}, ou o apaga com {@code null}. Não espera. */
-    public void show(Glow glow, int rgb) {
-        if (pending.getAndSet(glow == null ? OFF : new Request(glow, rgb)) == null) {
+    /** Mostra o brilho, com a aparência indicada, ou o apaga com {@code null}. Não espera. */
+    public void show(Glow glow, Glow.Look look) {
+        if (pending.getAndSet(glow == null ? OFF : new Request(glow, look)) == null) {
             int id = threadId;
             if (id != 0) {
                 User32.INSTANCE.PostThreadMessage(id, WM_GLOW, new WPARAM(0), new LPARAM(0));
@@ -119,7 +114,7 @@ public final class EdgeGlowWindow {
             if (i == layers.size()) {
                 layers.add(new Layer());
             }
-            if (!layers.get(i).draw(r.glow(), strips.get(i), r.rgb())) {
+            if (!layers.get(i).draw(r.glow(), strips.get(i), r.look())) {
                 fail(Texts.get("glow.windowError", Kernel32.INSTANCE.GetLastError()));
                 return;
             }
@@ -136,24 +131,26 @@ public final class EdgeGlowWindow {
 
     /**
      * Pixels de um trecho, em ARGB pré-multiplicado, linha a linha: mais forte junto à borda e no
-     * ponto de passagem.
+     * ponto de passagem, tanto mais concentrado nele quanto maior a concentração (RF-152).
      */
-    static int[] pixels(Glow glow, Glow.Strip strip, int rgb, int width, int height) {
+    static int[] pixels(Glow glow, Glow.Strip strip, Glow.Look look, int width, int height) {
         Side side = glow.side();
         int length = strip.to() - strip.from();
+        double radius = look.radius();
+        double base = look.base();
         double[] along = new double[length];
         for (int i = 0; i < length; i++) {
-            double d = (strip.from() + i - glow.spot()) / SPOT_RADIUS;
-            along[i] = glow.strength() * (BASE + (PEAK - BASE) * Math.exp(-d * d));
+            double d = (strip.from() + i - glow.spot()) / radius;
+            along[i] = glow.strength() * (base + (PEAK - base) * Math.exp(-d * d));
         }
         double[] depth = new double[THICKNESS];
         for (int k = 0; k < THICKNESS; k++) {
             double t = 1 - k / (double) THICKNESS;
             depth[k] = t * t;
         }
-        int red = rgb >> 16 & 0xFF;
-        int green = rgb >> 8 & 0xFF;
-        int blue = rgb & 0xFF;
+        int red = look.rgb() >> 16 & 0xFF;
+        int green = look.rgb() >> 8 & 0xFF;
+        int blue = look.rgb() & 0xFF;
         int[] out = new int[width * height];
         for (int row = 0; row < height; row++) {
             for (int col = 0; col < width; col++) {
@@ -186,7 +183,7 @@ public final class EdgeGlowWindow {
         private int height;
         private boolean visible;
 
-        boolean draw(Glow glow, Glow.Strip strip, int rgb) {
+        boolean draw(Glow glow, Glow.Strip strip, Glow.Look look) {
             Side side = glow.side();
             int length = strip.to() - strip.from();
             int w = side.horizontal() ? THICKNESS : length;
@@ -206,7 +203,7 @@ public final class EdgeGlowWindow {
             if (!prepare(w, h)) {
                 return false;
             }
-            int[] p = pixels(glow, strip, rgb, w, h);
+            int[] p = pixels(glow, strip, look, w, h);
             bits.write(0, p, 0, p.length);
             WinUser.BLENDFUNCTION blend = new WinUser.BLENDFUNCTION();
             blend.BlendOp = WinUser.AC_SRC_OVER;

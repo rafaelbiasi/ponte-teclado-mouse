@@ -1248,6 +1248,12 @@ public final class Controller {
         }
     }
 
+    /** Cor e concentração do brilho em vigor (RF-152). */
+    public static Glow.Look glowLook(Settings settings) {
+        return new Glow.Look(
+                settings.get(Settings.GLOW_COLOR), settings.get(Settings.GLOW_CONCENTRATION));
+    }
+
     private void glowOff() {
         glow(null, null, 0);
     }
@@ -1255,7 +1261,7 @@ public final class Controller {
     private void sendGlow() {
         program.glow(
                 side.opposite(),
-                settings.get(Settings.GLOW_COLOR),
+                glowLook(settings),
                 remoteSpot != null ? remoteSpot : new Point(0, 0),
                 remoteLevel);
     }
