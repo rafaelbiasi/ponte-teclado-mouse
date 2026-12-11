@@ -229,6 +229,20 @@ class RemoteAgentTest {
     }
 
     @Test
+    void aNewLookChangesTheLitGlowAtOnce() { // RF-152
+        until(() -> !agent.screens().isEmpty());
+        local.send(new Message.GlowStyle(Side.RIGHT, new Glow.Look(0x112233, 40, 30)));
+        until(() -> {
+            local.latest(new Message.GlowSpot(4479, 700, 255));
+            return glow != null;
+        });
+        Glow.Look changed = new Glow.Look(0xFF0000, 90, 60);
+        local.send(new Message.GlowStyle(Side.RIGHT, changed));
+        until(() -> changed.equals(glowLook));
+        assertEquals(700, glow.spot(), "no mesmo ponto, sem um ponto novo");
+    }
+
+    @Test
     void glowGoesOutByItselfWhenTheLocalComputerStopsRepeatingIt() { // RF-150
         until(() -> !agent.screens().isEmpty());
         local.send(new Message.GlowStyle(Side.RIGHT, new Glow.Look(0x3AA0FF, 75, 12)));

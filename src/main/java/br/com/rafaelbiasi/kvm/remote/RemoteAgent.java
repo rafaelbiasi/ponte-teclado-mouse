@@ -115,6 +115,7 @@ public final class RemoteAgent {
 
     // Brilho na borda (RF-150), com a trava do próprio objeto.
     private Message.GlowStyle glowStyle;
+    private Message.GlowSpot glowSpot;
     private boolean glowShown;
     private long glowTime;
 
@@ -413,8 +414,12 @@ public final class RemoteAgent {
 
     // ---------------------------------------------------------------- brilho na borda (RF-150)
 
+    /** Aparência nova: o brilho aceso muda na hora, sem esperar o próximo ponto (RF-152). */
     private synchronized void glowStyle(Message.GlowStyle g) {
         glowStyle = g;
+        if (glowShown && glowSpot != null) {
+            glow(glowSpot);
+        }
     }
 
     /**
@@ -423,6 +428,7 @@ public final class RemoteAgent {
      * computador.
      */
     private synchronized void glow(Message.GlowSpot g) {
+        glowSpot = g;
         Message.GlowStyle style = glowStyle;
         ScreenLayout layout = layout(screens);
         if (g.level() == 0 || style == null || layout == null) {

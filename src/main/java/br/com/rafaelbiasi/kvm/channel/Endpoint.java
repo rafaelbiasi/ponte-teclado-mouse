@@ -399,7 +399,9 @@ public final class Endpoint {
 
     /**
      * Próximo bloco a enviar, com até {@code max} bytes, ou {@code null}. A ordem segue o RF-118:
-     * confirmações, apresentação, posição, mensagens confiáveis e as de menor prioridade.
+     * confirmações, apresentação, posição, mensagens confiáveis, brilho e as de menor prioridade. O
+     * brilho muda a cada movimento do mouse: antes das confiáveis, não as deixaria passar, como a
+     * aparência dele e o posicionamento do ponteiro.
      */
     public byte[] next(long now, int max) {
         List<Runnable> events = new ArrayList<>();
@@ -448,14 +450,14 @@ public final class Endpoint {
                 return segment;
             }
         }
-        if (state == State.CONNECTED && glow != null) {
+        byte[] out = main.next(now, max);
+        if (out == null && state == State.CONNECTED && glow != null) {
             byte[] segment = sealedShort(Segment.SEALED_DATAGRAM, GLOW_DATAGRAM, encodeGlow(glow));
             if (segment.length <= max) {
                 glow = null;
                 return segment;
             }
         }
-        byte[] out = main.next(now, max);
         if (out == null && state == State.CONNECTED && now - lastBulkSent >= bulkInterval) {
             out = bulk.next(now, max);
             if (out != null) {
