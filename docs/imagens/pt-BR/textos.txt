@@ -30,6 +30,7 @@ Distância do ponteiro à borda no retorno | Padrão: 12. Limites: 1 a 499 px
 Brilho na borda ao se aproximar dela | Padrão: Ligado
 Cor do brilho | Padrão: #3AA0FF. Limites: cor no formato #RRGGBB
 Concentração do brilho em volta do ponteiro | Padrão: 75. Limites: 0 a 100 % (0: difuso; 100: só em volta do ponteiro)
+Espessura do brilho, a partir da borda | Padrão: 12. Limites: 2 a 200 px
 Distância da borda para acender o brilho | Padrão: 64. Limites: 8 a 1000 px
 
 [Configurações: Mouse, teclado e atalhos]
