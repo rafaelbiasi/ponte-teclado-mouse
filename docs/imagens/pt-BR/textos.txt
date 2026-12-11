@@ -53,6 +53,7 @@ Tamanho do registro | Padrão: 24000. Limites: 1000 a 1000000 caracteres
 Gravar o registro em arquivo | Padrão: Desligado
 Tamanho de cada arquivo do registro | Padrão: 1024. Limites: 16 a 102400 KB
 Arquivos anteriores do registro mantidos | Padrão: 3. Limites: 0 a 10
+Idioma (vale ao reabrir) | Padrão: Automático (idioma do sistema)
 Papel deste computador (vale ao reabrir) | Padrão: Computador local
 
 [Configurações: Programa remoto]
@@ -90,7 +91,6 @@ Velocidade do adaptador
 Enviar cópia
 Cancelar cópia
 Enviar teste
-computador remoto
 COM100
 Liberar controle
 Configurações
@@ -101,8 +101,7 @@ Endereço
 Segurança
 Situação
 Ações
-A confirmação do adaptador indica comando aceito;
-observe o efeito no computador remoto.
+A confirmação do adaptador indica comando aceito; observe o efeito no computador remoto.
 Diagnóstico
 Monitores
 Registro
@@ -117,60 +116,57 @@ Programa remoto
 Controle liberado; portais desarmados.
 Mais de um adaptador foi encontrado. Qual deles usar?
 Não foi possível consultar a velocidade do adaptador.
-Velocidade gravada no adaptador:
-.\n\nAo alterar, o adaptador é reiniciado e a conexão é refeita.\n
-115200 não é suportada se o adaptador for alimentado com 3,3 V.\n\nNova velocidade:
-Gravar a velocidade
-no adaptador?
-Emergência:
+Velocidade gravada no adaptador: %d.
+Ao alterar, o adaptador é reiniciado e a conexão é refeita.
+115200 não é suportada se o adaptador for alimentado com 3,3 V.
+Nova velocidade:
+Gravar a velocidade %d no adaptador?
+Emergência: %s
 , portais armados
 , portais desarmados
 Nenhum
 Nenhuma
-(real)
-(exata)
-(estimada)
+%d, %d (real)
+%d, %d (exata)
+%d, %d (estimada)
 Desconhecida
-confirmados,
-pendentes
+%d confirmados, %d pendentes
 Desconhecido
-Num
-, Caps
-, Scroll
+Num %s, Caps %s, Scroll %s
 Desligado
 Sem conexão
 Pareamento: aguardando a confirmação no computador remoto
 ligado
 desligado
-(principal)
+%d (principal)
 
 [RemoteWindow]
-(computador remoto)
+%s %s (computador remoto)
 Enviar cópia
 Cancelar cópia
-computador local
 Este computador não envia teclado e mouse; ele os recebe pelo adaptador.
 Usar como computador local
-Reabrir a aplicação no papel de computador local?\n
+Reabrir a aplicação no papel de computador local?
 Nesse papel, ela captura teclado e mouse e usa a porta serial do adaptador.
 Encerrar
 Apagar dados e encerrar
-A configuração não pôde ser gravada:
+Idioma
+A configuração não pôde ser gravada: %s
 Copiar e colar com o computador local
 Situação
 Telas informadas ao computador local
 Área de transferência
 Ações
 Registro
+O idioma vale ao reabrir a aplicação. Reabrir agora?
 Abrir
 Pareamento: aguardando a confirmação no computador local
 Procurando o adaptador…
-Adaptador:
+Adaptador: %s
 Teclado e mouse do computador local em uso aqui.
 Controle no computador local.
-(principal)
-: posição (
-, escala
+%s (principal): posição (%d, %d), %d × %d, escala %d%%
+%s: posição (%d, %d), %d × %d, escala %d%%
 
 [SettingsDialog]
 Configurações
@@ -179,12 +175,12 @@ Apagar dados e encerrar
 Salvar
 Cancelar
 Padrão
-Restaurar o padrão de:
-Padrão: uma tela de 1920 × 1080. Limites:
+Restaurar o padrão de: %s
+Padrão: uma tela de 1920 × 1080. Limites: %s
 Todos
-Padrão:
 Nenhuma
-. Limites:
+Padrão: %s
+Padrão: %s. Limites: %s
 Ligado
 Ctrl
 Alt
@@ -193,17 +189,17 @@ Nenhum
 Ctrl+
 Alt+
 Shift+
-DISPLAY
-Monitor
 Monitores participantes: escolha ao menos um ou marque Todos.
-As alterações valem agora, mas não puderam ser gravadas:
-Aumentar a precisão do ponteiro
-Facilitar o movimento do cursor entre telas
-Deslocamento máximo por mensagem
-Calibrar telas
+As alterações valem agora, mas não puderam ser gravadas: %s
+Para que o ponteiro seja preciso em todas as telas, desligue no Windows do computador remoto:
+•  "Aumentar a precisão do ponteiro"
+•  "Facilitar o movimento do cursor entre telas"
+Se preferir mantê-las ligadas, reduza o "Deslocamento máximo por mensagem", em Avançadas.
+Em seguida, use "Calibrar telas" na janela principal.
 Várias telas
 Com o envio absoluto dos botões, não é possível arrastar itens entre as telas do computador remoto.
-O papel vale ao reabrir a aplicação. Reabrir agora como
+O papel vale ao reabrir a aplicação. Reabrir agora como %s?
+O idioma vale ao reabrir a aplicação. Reabrir agora?
 
 [LayoutEditor]
 Adicionar tela
@@ -213,8 +209,6 @@ Posição: arraste o computador remoto para um dos lados
 Telas: reproduza a disposição do computador remoto
 Tela selecionada
 Telas: informadas pelo computador remoto, automaticamente
-DISPLAY
-Monitor
 Remoto
-Tela
-, principal
+Tela %d, principal
+Tela %d

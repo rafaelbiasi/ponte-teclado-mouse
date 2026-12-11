@@ -1,0 +1,214 @@
+# Textos mostrados nas imagens desta pasta, gravados junto com elas pelo gerador:
+#   ./mvnw test -Dtest=DocumentationImages -Dkvm.capturas=true
+# Se o código passar a mostrar outros, os testes avisam que as imagens estão desatualizadas.
+Título: Keyboard and Mouse Bridge 1.0.0
+
+[Configurações: Connection]
+Port | Default: COM3. Limits: available ports
+Baud rate | Default: 115200. Limits: value from the list or another positive number
+Adapter address | Default: 0. Limits: 0 to 254
+Connect on startup | Default: On
+Locate the adapter automatically | Default: On
+Ports excluded from the search | Default: None. Limits: ports separated by commas
+Reconnect automatically | Default: On
+Interval between reconnections | Default: 5. Limits: 1 to 300 s
+
+[Configurações: Screen and portals]
+Default: one 1920 × 1080 screen. Limits: 1 to 16 screens, from 320 × 200 to 15360 × 8640
+Reach of exact positioning | Default: Primary screen
+Extra push to return, outside the primary screen | Default: 50. Limits: 0 to 1000 px
+Side of the remote computer | Default: Left
+Edges that work as a portal | Default: All
+Participating monitors | Default: All. Limits: all or a selection
+Confirm mapping on connect | Default: On
+Arm portals on connect | Default: On
+Disarm portals when the monitors change | Default: On
+Restore portals when the session returns | Default: On
+Ends excluded from the portal | Default: 8. Limits: 0 to 200 px
+Distance for the portal to become ready | Default: 32. Limits: 2 to 500 px
+Pointer distance from the edge on return | Default: 12. Limits: 1 to 499 px
+
+[Configurações: Mouse, keyboard and shortcuts]
+Remote pointer sensitivity | Default: 1.0. Limits: 0.1 to 10.0
+Wheel steps per physical step | Default: 1. Limits: 1 to 10
+Wheel direction | Default: Normal
+Side buttons | Default: Equivalent action
+Horizontal wheel | Default: Equivalent action
+Motion from position sources | Default: Automatic
+Target of the media keys | Default: Remote computer
+Synchronize Num, Caps and Scroll Lock | Default: On
+Emergency shortcut | Default: Ctrl + Alt + Shift + F12. Limits: valid combination
+Shortcut to switch control | Default: Ctrl + Alt + Shift + F11. Limits: valid combination or none
+Shortcut to send Ctrl+Alt+Del | Default: Ctrl + Alt + Shift + F10. Limits: valid combination or none
+Shortcut to recenter the pointer | Default: Ctrl + Alt + Shift + F9. Limits: valid combination or none
+
+[Configurações: Application]
+Start with Windows | Default: Off
+Start minimized to the tray | Default: Off
+On minimize | Default: Go to the tray
+On closing the window | Default: Exit
+Windows notifications | Default: Failures only
+Window updates per second | Default: 10. Limits: 1 to 60
+Log size | Default: 24000. Limits: 1000 to 1000000 characters
+Write the log to a file | Default: Off
+Size of each log file | Default: 1024. Limits: 16 to 102400 KB
+Previous log files kept | Default: 3. Limits: 0 to 10
+Language (applies on reopening) | Default: Automatic (system language)
+Role of this computer (applies on reopening) | Default: Local computer
+
+[Configurações: Remote program]
+Use the remote computer's program, if present | Default: On
+Pointer speed with the real position | Default: From the remote computer
+Time to notice the program is absent | Default: 3. Limits: 1 to 30 s
+Time without the real position before using the estimate | Default: 300. Limits: 100 to 3000 ms
+Maximum block size during control | Default: 16. Limits: 16 to 63 bytes
+Copy and paste with the other computer | Default: Off
+Send without asking for confirmation up to (compressed) | Default: 64. Limits: 1 to 4096 KB
+
+[Configurações: Advanced]
+Maximum duration of a connection attempt | Default: 5. Limits: 1 to 30 s
+Wait for the adapter's response | Default: 500. Limits: 100 to 2000 ms
+Health check interval | Default: 250. Limits: 100 to 5000 ms
+Maximum queued commands | Default: 128. Limits: 16 to 1024
+Capture stall timeout | Default: 1.5. Limits: 0.5 to 5.0 s
+Wait for the capture to start | Default: 10. Limits: 1 to 60 s
+Wait for the adapter on exit | Default: 3. Limits: 0 to 10 s
+Maximum displacement per message | Default: 127. Limits: 1 to 127 units
+Sending of mouse buttons | Default: Automatic
+Displacement of the hybrid test | Default: 64. Limits: 1 to 127 units
+Direction of the hybrid test | Default: Below
+
+[MainWindow]
+Connect
+Disconnect
+Locate
+Mapping confirmed
+Enable automatic portals
+Send Ctrl+Alt+Del
+Recenter pointer
+Calibrate screens
+Adapter baud rate
+Send copy
+Cancel copy
+Send test
+COM100
+Release control
+Settings
+Connection
+Port
+Baud rate
+Address
+Safety
+Status
+Actions
+The adapter's confirmation means the command was accepted; watch the effect on the remote computer.
+Diagnostics
+Monitors
+Log
+Source monitor
+Commands
+Remote screen
+Remote keyboard
+Virtual position
+Remote program
+Clipboard
+Last message
+Control released; portals disarmed.
+More than one adapter was found. Which one should be used?
+Could not query the adapter's baud rate.
+Baud rate stored in the adapter: %d.
+When it changes, the adapter restarts and the connection is made again.
+115200 is not supported if the adapter is powered with 3.3 V.
+New baud rate:
+Write baud rate %d to the adapter?
+Emergency: %s
+, portals armed
+, portals disarmed
+None
+None
+%d, %d (real)
+%d, %d (exact)
+%d, %d (estimated)
+Unknown
+%d confirmed, %d pending
+Unknown
+Num %s, Caps %s, Scroll %s
+Off
+No connection
+Pairing: waiting for confirmation on the remote computer
+on
+off
+%d (primary)
+
+[RemoteWindow]
+%s %s (remote computer)
+Send copy
+Cancel copy
+This computer does not send keyboard and mouse; it receives them through the adapter.
+Use as local computer
+Reopen the application in the local computer role?
+In that role, it captures keyboard and mouse and uses the adapter's serial port.
+Exit
+Erase data and exit
+Language
+The setting could not be saved: %s
+Copy and paste with the local computer
+Status
+Screens reported to the local computer
+Clipboard
+Actions
+Log
+The language applies when the application is reopened. Reopen now?
+Open
+Pairing: waiting for confirmation on the local computer
+Searching for the adapter…
+Adapter: %s
+The local computer's keyboard and mouse are in use here.
+Control on the local computer.
+%s (primary): position (%d, %d), %d × %d, scale %d%%
+%s: position (%d, %d), %d × %d, scale %d%%
+
+[SettingsDialog]
+Settings
+Restore all defaults
+Erase data and exit
+Save
+Cancel
+Default
+Restore the default of: %s
+Default: one 1920 × 1080 screen. Limits: %s
+All
+None
+Default: %s
+Default: %s. Limits: %s
+On
+Ctrl
+Alt
+Shift
+None
+Ctrl+
+Alt+
+Shift+
+Participating monitors: choose at least one or check All.
+The changes apply now, but could not be saved: %s
+For the pointer to be precise on every screen, turn off in Windows on the remote computer:
+•  "Enhance pointer precision"
+•  "Ease cursor movement between displays"
+If you prefer to keep them on, reduce "Maximum displacement per message", in Advanced.
+Then use "Calibrate screens" in the main window.
+Several screens
+With absolute sending of the buttons, items cannot be dragged between the remote computer's screens.
+The role applies when the application is reopened. Reopen now as %s?
+The language applies when the application is reopened. Reopen now?
+
+[LayoutEditor]
+Add screen
+Remove
+Make primary
+Position: drag the remote computer to one of the sides
+Screens: reproduce the remote computer's arrangement
+Selected screen
+Screens: reported by the remote computer, automatically
+Remote
+Screen %d, primary
+Screen %d
