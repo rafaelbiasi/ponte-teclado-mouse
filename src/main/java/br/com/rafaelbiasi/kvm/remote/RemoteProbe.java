@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.remote;
 
 import br.com.rafaelbiasi.kvm.channel.Probe;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -12,17 +13,14 @@ public final class RemoteProbe {
 
     /** Verdadeiro se houve troca de dados nos dois sentidos. */
     public static boolean run(RemoteAgent.Port port, int seconds, PrintStream out) {
-        out.println("Teste do canal no computador remoto, " + seconds + " s.");
+        out.println(Texts.get("probe.remote.start", seconds));
         try {
             port.open();
         } catch (IOException e) {
             out.println(e.getMessage());
             return false;
         }
-        out.println(
-                "Canal encontrado: "
-                        + port.description()
-                        + ". No computador local, execute o teste também.");
+        out.println(Texts.get("probe.remote.found", port.description()));
         Probe.Tally fromLocal = new Probe.Tally();
         AtomicInteger invalid = new AtomicInteger();
         ConcurrentLinkedQueue<byte[]> echoes = new ConcurrentLinkedQueue<>();
@@ -42,7 +40,7 @@ public final class RemoteProbe {
                                         echoes.add(Probe.echo(data));
                                     }
                                 } catch (IOException e) {
-                                    out.println("O canal deixou de responder: " + e.getMessage());
+                                    out.println(Texts.get("probe.remote.lost", e.getMessage()));
                                     return;
                                 }
                             }
@@ -65,14 +63,18 @@ public final class RemoteProbe {
                 }
                 if (now >= report) {
                     report += 1_000_000_000L;
-                    out.printf(
-                            "  recebidas do computador local %d, devolvidas %d, enviadas %d%n",
-                            fromLocal.received(), echoed, sent);
+                    out.println(
+                            "  "
+                                    + Texts.get(
+                                            "probe.remote.progress",
+                                            fromLocal.received(),
+                                            echoed,
+                                            sent));
                 }
                 Thread.sleep(5);
             }
         } catch (IOException e) {
-            out.println("Falha ao enviar: " + e.getMessage());
+            out.println(Texts.get("probe.remote.sendFailed", e.getMessage()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } finally {
@@ -80,17 +82,16 @@ public final class RemoteProbe {
             port.close();
         }
         out.println();
-        out.printf(
-                "Computador local → remoto: %d recebidas, %d faltando, %d repetidas, %d inválidas%n",
-                fromLocal.received(), fromLocal.missing(), fromLocal.duplicates(), invalid.get());
-        out.printf(
-                "Computador remoto → local: %d enviadas (a contagem do que chegou aparece no computador local)%n",
-                sent);
-        boolean ok = fromLocal.received() > 0 && sent > 0;
         out.println(
-                ok
-                        ? "Resultado: dados recebidos do computador local; confira o resultado no computador local."
-                        : "Resultado: nada chegou do computador local. Confira se o teste está em execução nele.");
+                Texts.get(
+                        "probe.remote.received",
+                        fromLocal.received(),
+                        fromLocal.missing(),
+                        fromLocal.duplicates(),
+                        invalid.get()));
+        out.println(Texts.get("probe.remote.sent", sent));
+        boolean ok = fromLocal.received() > 0 && sent > 0;
+        out.println(ok ? Texts.get("probe.remote.ok") : Texts.get("probe.remote.failed"));
         return ok;
     }
 }

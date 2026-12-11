@@ -6,6 +6,7 @@ import br.com.rafaelbiasi.kvm.Version;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.function.Consumer;
@@ -56,7 +57,7 @@ public final class RemoteApplication {
         // Antes de tudo, para que os avisos da inicialização também cheguem ao arquivo.
         logFile = new LogFile(directory, log);
         logFile.apply(settings);
-        log.info("Versão " + Version.FULL + ".");
+        log.info(Texts.get("app.version", Version.full()));
         clipboard = new ClipboardSync(settings, log, systemClipboard);
         agent =
                 new RemoteAgent(
@@ -71,7 +72,7 @@ public final class RemoteApplication {
     public void start() {
         log.limit(settings.get(Settings.LOG_SIZE));
         settings.warnings().forEach(log::warn);
-        log.info("Papel: computador remoto. Teclado e mouse deste computador não são capturados.");
+        log.info(Texts.get("remoteApp.role"));
         clipboard.start();
         agent.start();
         Runtime.getRuntime().addShutdownHook(new Thread(this::stop, "encerramento"));
@@ -90,9 +91,14 @@ public final class RemoteApplication {
         try {
             settings.set(Settings.ROLE, Settings.Role.LOCAL);
         } catch (IOException e) {
-            log.warn("O papel não pôde ser gravado: " + e.getMessage());
+            log.warn(Texts.get("remoteApp.roleNotSaved", e.getMessage()));
             return;
         }
+        reopen();
+    }
+
+    /** Reabre a aplicação, que passa a usar o papel e o idioma memorizados (RF-149). */
+    public void reopen() {
         agent.stop();
         restart.run();
     }
@@ -110,7 +116,7 @@ public final class RemoteApplication {
     public void eraseAndExit() {
         settings.stopSaving();
         erase = true;
-        log.info("Os dados da aplicação neste computador serão apagados no encerramento.");
+        log.info(Texts.get("app.erasing"));
         exit();
     }
 }

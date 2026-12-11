@@ -4,8 +4,8 @@ import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
@@ -43,8 +43,6 @@ public final class ClipboardSync {
 
     /** Vazão do canal com o mouse parado, para a estimativa de tempo (Anexo A.9). */
     static final int CHANNEL_BYTES_PER_SECOND = 6_000;
-
-    private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
     private record Incoming(Endpoint from, String text) {}
 
@@ -94,7 +92,7 @@ public final class ClipboardSync {
                         try {
                             step();
                         } catch (RuntimeException e) {
-                            log.warn("Erro na área de transferência: " + e);
+                            log.warn(Texts.get("clipboard.error", e));
                         }
                         try {
                             Thread.sleep(POLL_MILLIS);
@@ -161,35 +159,30 @@ public final class ClipboardSync {
         String w = waiting;
         String text;
         if (mode == Settings.ClipboardMode.OFF) {
-            text = "Desligada neste computador";
+            text = Texts.get("clipboard.offHere");
         } else if (peer == null) {
-            text = "Sem o programa do outro computador";
+            text = Texts.get("clipboard.noProgram");
         } else if (r == null) {
-            text = "Aguardando o outro computador";
+            text = Texts.get("clipboard.waitingPeer");
         } else if (total > 0) {
             long done = Math.clamp(total - sendingLeft, 0, total);
-            text = "Enviando " + size(sendingBytes) + ": " + done * 100 / total + "%";
+            text = Texts.get("clipboard.sending", size(sendingBytes), done * 100 / total);
         } else if (w != null) {
             Endpoint.Packed packed = waitingPacked;
-            text =
-                    "Texto de "
-                            + size(waitingBytes)
-                            + " copiado ("
-                            + estimate(packed)
-                            + "); o envio aguarda o seu pedido";
+            text = Texts.get("clipboard.waiting", size(waitingBytes), estimate(packed));
         } else {
             boolean out = mode.sends() && r.receives();
             boolean in = mode.receives() && r.sends();
             text =
                     out && in
-                            ? "Ativa: envia e recebe"
+                            ? Texts.get("clipboard.both")
                             : out
-                                    ? "Ativa: só envia"
+                                    ? Texts.get("clipboard.sendOnly")
                                     : in
-                                            ? "Ativa: só recebe"
+                                            ? Texts.get("clipboard.receiveOnly")
                                             : r.sends() || r.receives()
-                                                    ? "Os sentidos permitidos nos dois computadores não combinam"
-                                                    : "Desligada no outro computador";
+                                                    ? Texts.get("clipboard.mismatch")
+                                                    : Texts.get("clipboard.offThere");
         }
         return new Status(text, w != null, w != null || total > 0);
     }
@@ -214,7 +207,7 @@ public final class ClipboardSync {
             cancelRequested = false;
             if (sendingTotal > 0 || waiting != null) {
                 stopSending();
-                log.info("Envio da área de transferência cancelado.");
+                log.info(Texts.get("clipboard.cancelled"));
             }
         }
         if (sendRequested) {
@@ -249,9 +242,9 @@ public final class ClipboardSync {
         long bytes = i.text().getBytes(StandardCharsets.UTF_8).length;
         if (clipboard.write(i.text())) {
             synced = i.text();
-            log.info("Área de transferência recebida do outro computador: " + size(bytes) + ".");
+            log.info(Texts.get("clipboard.received", size(bytes)));
         } else {
-            log.warn("Não foi possível gravar na área de transferência o texto recebido.");
+            log.warn(Texts.get("clipboard.notWritten"));
         }
     }
 
@@ -274,7 +267,7 @@ public final class ClipboardSync {
             stopSending(); // o conteúdo mudou: o anterior deixa de valer
         }
         if (c.confidential()) {
-            log.info("O conteúdo copiado foi marcado como confidencial e não foi enviado.");
+            log.info(Texts.get("clipboard.confidential"));
             return;
         }
         String text = c.text();
@@ -283,10 +276,7 @@ public final class ClipboardSync {
         }
         long bytes = text.getBytes(StandardCharsets.UTF_8).length;
         if (bytes > Message.MAX_CLIPBOARD) {
-            log.warn(
-                    "O texto copiado passa de "
-                            + size(Message.MAX_CLIPBOARD)
-                            + " e não é enviado ao outro computador.");
+            log.warn(Texts.get("clipboard.tooLarge", size(Message.MAX_CLIPBOARD)));
         } else {
             // O limite vale pelo que passa no canal, depois da compressão (RF-136 e RF-144).
             Endpoint.Packed packed = Endpoint.pack(new Message.ClipboardText(text));
@@ -294,12 +284,7 @@ public final class ClipboardSync {
                 waitingBytes = bytes;
                 waitingPacked = packed;
                 waiting = text;
-                log.info(
-                        "Texto de "
-                                + size(bytes)
-                                + " copiado ("
-                                + estimate(packed)
-                                + "). Para enviá-lo ao outro computador, use Enviar cópia.");
+                log.info(Texts.get("clipboard.copiedLarge", size(bytes), estimate(packed)));
             } else {
                 transmit(text, packed);
             }
@@ -328,10 +313,12 @@ public final class ClipboardSync {
         long wire = packed.wireSize();
         long seconds =
                 Math.max(1, (wire + CHANNEL_BYTES_PER_SECOND - 1) / CHANNEL_BYTES_PER_SECOND);
-        return size(wire)
-                + " comprimido, cerca de "
-                + (seconds < 60 ? seconds + " s" : (seconds + 59) / 60 + " min")
-                + " com o mouse parado";
+        return Texts.get(
+                "clipboard.estimate",
+                size(wire),
+                seconds < 60
+                        ? Texts.get("clipboard.seconds", seconds)
+                        : Texts.get("clipboard.minutes", (seconds + 59) / 60));
     }
 
     private void progress() {
@@ -340,8 +327,7 @@ public final class ClipboardSync {
             return;
         }
         if (sendingTo != peer) {
-            log.warn(
-                    "O envio da área de transferência foi interrompido: o outro computador deixou de responder.");
+            log.warn(Texts.get("clipboard.interrupted"));
             sendingTotal = 0;
             synced = null;
             return;
@@ -350,12 +336,7 @@ public final class ClipboardSync {
         sendingLeft = left;
         if (left == 0) {
             sendingTotal = 0;
-            log.info(
-                    "Área de transferência enviada ao outro computador: "
-                            + size(sendingBytes)
-                            + " ("
-                            + size(total)
-                            + " pelo canal).");
+            log.info(Texts.get("clipboard.sent", size(sendingBytes), size(total)));
         }
     }
 
@@ -372,11 +353,11 @@ public final class ClipboardSync {
     /** Tamanho para o registro e a interface; o conteúdo nunca é mostrado (RF-138). */
     static String size(long bytes) {
         if (bytes < 1024) {
-            return bytes + (bytes == 1 ? " byte" : " bytes");
+            return Texts.get(bytes == 1 ? "clipboard.byte" : "clipboard.bytes", bytes);
         }
         if (bytes < 1024 * 1024) {
-            return String.format(PT_BR, "%.1f KB", bytes / 1024.0);
+            return Texts.get("clipboard.kb", bytes / 1024.0);
         }
-        return String.format(PT_BR, "%.1f MB", bytes / (1024.0 * 1024));
+        return Texts.get("clipboard.mb", bytes / (1024.0 * 1024));
     }
 }

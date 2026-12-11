@@ -2,6 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -71,9 +72,10 @@ final class RemoteKeyboard {
         if (target == null) {
             held.put(id, IGNORED);
             log.warn(
-                    String.format(
-                            "Tecla sem correspondência: código virtual %02X, físico %02X%s.",
-                            e.vk(), e.scan(), e.extended() ? " estendido" : ""));
+                    Texts.get(
+                            e.extended() ? "keyboard.unmappedExtended" : "keyboard.unmapped",
+                            e.vk(),
+                            e.scan()));
             return true;
         }
         switch (target.kind()) {
@@ -93,8 +95,7 @@ final class RemoteKeyboard {
             case KEY -> {
                 if (keys.size() >= MAX_KEYS) {
                     held.put(id, IGNORED);
-                    log.warn(
-                            "Limite de 6 teclas simultâneas do adaptador; a excedente foi ignorada.");
+                    log.warn(Texts.get("keyboard.sixKeys"));
                 } else {
                     held.put(id, target);
                     keys.put(id, target.code());
@@ -160,7 +161,7 @@ final class RemoteKeyboard {
      */
     void type(List<LocalDesktop.Stroke> strokes) {
         if (strokes.isEmpty()) {
-            log.warn("Um caractere recebido não tem tecla correspondente no layout local.");
+            log.warn(Texts.get("keyboard.noKeyForCharacter"));
             return;
         }
         List<Report> out = new ArrayList<>();

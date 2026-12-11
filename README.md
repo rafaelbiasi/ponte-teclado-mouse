@@ -1,303 +1,313 @@
-# Ponte de Teclado e Mouse
+# Keyboard and Mouse Bridge
 
-> **In English:** one keyboard and one mouse for two computers on the same desk. Push the pointer past the screen edge
-> to move from one to the other, as in Synergy, with no KVM button to press. A Java 21 application on the local Windows
-> computer sends the input over a serial port to a CH9329 adapter, which the other computer sees as a standard USB
-> keyboard and mouse. It supports multiple monitors on both sides, an emergency shortcut and automatic recovery from
-> failures. The interface and the documentation are in Brazilian Portuguese.
+**English** · [Português](LEIAME.md)
 
-Um só teclado e um só mouse para dois computadores na mesma mesa. Basta empurrar o ponteiro pela borda da tela para
-passar de um ao outro, como no Synergy, sem o botão de alternância de um KVM comum.
+One keyboard and one mouse for two computers on the same desk. Push the pointer past the edge of the screen to move
+from one to the other, as in Synergy, without the switch button of an ordinary KVM.
 
-![O ponteiro passa de um computador ao outro pela borda da tela, e um texto é digitado em cada um](docs/imagens/demonstracao.gif)
+![The pointer moves from one computer to the other through the screen edge, and text is typed on each](docs/imagens/demonstracao.gif)
 
-A ideia é ganhar produtividade unindo um programa a um dispositivo físico:
+The idea is to gain productivity by combining a program with a physical device:
 
-- no **computador local**, esta aplicação decide para onde vão o teclado e o mouse;
-- um **adaptador CH9329** os leva por cabo ao outro, o **computador remoto**, que o reconhece como teclado e mouse USB.
+- on the **local computer**, this application decides where the keyboard and mouse go;
+- a **CH9329 adapter** carries them by cable to the other one, the **remote computer**, which recognizes it as a USB
+  keyboard and mouse.
 
-No computador remoto, a instalação não é necessária. Opcionalmente, a mesma aplicação pode ser executada nele, no
-papel de computador remoto: os dois lados conversam pelo próprio adaptador, e as telas e a posição real do ponteiro
-passam a ser informadas automaticamente. Também é possível copiar e colar texto entre os dois computadores, se
-permitido nos dois. Outros recursos estão [em estudo](docs/evolucao-comunicacao-bidirecional.md).
-O comportamento atual está na [especificação funcional](docs/especificacao-funcional.md).
+Nothing needs to be installed on the remote computer. Optionally, the same application can run there, in the remote
+computer role: both sides talk through the adapter itself, and the screens and the real pointer position are reported
+automatically. Text can also be copied and pasted between the two computers, if allowed on both. Other features are
+[under study](docs/evolucao-comunicacao-bidirecional.md) (in Portuguese). The current behavior is defined in the
+[functional specification](docs/especificacao-funcional.md) (in Portuguese).
 
-## Adaptador
+The application is available in English, Spanish (Mexico) and Portuguese (Brazil).
 
-![Cabo com o CH340 em uma ponta e o CH9329 na outra](docs/imagens/ligacao.png)
+## Adapter
 
-O adaptador é um cabo USB com dois chips. A ponta **CH340** vai ao computador local e aparece nele como porta serial.
-A ponta **CH9329** vai ao computador remoto, que a reconhece como teclado e mouse USB comuns, sem driver.
+![Cable with the CH340 at one end and the CH9329 at the other](docs/imagens/ligacao.png)
 
-## Gerar e executar
+The adapter is a USB cable with two chips. The **CH340** end goes to the local computer and shows up there as a serial
+port. The **CH9329** end goes to the remote computer, which recognizes it as an ordinary USB keyboard and mouse, with
+no driver.
 
-Requer Windows de 64 bits e Java 21. O Maven vem pelo Maven Wrapper, que baixa a versão do projeto na primeira vez:
-`./mvnw` no PowerShell e no Git Bash, `mvnw` no Prompt de Comando.
+## Build and run
+
+Requires 64-bit Windows and Java 21. Maven comes through the Maven Wrapper, which downloads the project's version the
+first time: `./mvnw` in PowerShell and Git Bash, `mvnw` in the Command Prompt.
 
 ```
 ./mvnw package
 javaw -jar target/kvm.jar
 ```
 
-Também é possível executar a classe `br.com.rafaelbiasi.kvm.Main` pela IDE. Só pode haver uma execução por vez.
+The class `br.com.rafaelbiasi.kvm.Main` can also be run from the IDE. Only one instance can run at a time.
 
-Para contribuir, veja [CONTRIBUTING.md](CONTRIBUTING.md).
+To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese).
 
-## Usar
+## Use
 
-Ao abrir, a aplicação conecta ao adaptador (por padrão, COM3 a 115200) e arma os portais. Com o computador remoto à
-esquerda, que é o padrão, empurre o ponteiro pela borda esquerda para ir e pela borda direita dele para voltar.
+When it opens, the application connects to the adapter (by default, COM3 at 115200) and arms the portals. With the
+remote computer on the left, which is the default, push the pointer past the left edge to go and past its right edge
+to come back.
 
-- **Outros equipamentos seriais:** se o adaptador não responder, a aplicação o procura nas demais portas. Abrir a porta
-  pode reiniciar alguns equipamentos, como um Arduino. Desligue-os no primeiro uso e depois os inclua em **Portas
-  excluídas da busca**, nas configurações.
-- **Vários monitores:** a saída pode ser por qualquer monitor, e a chegada é sempre no principal do outro
-  computador, em altura proporcional à de saída. O lado e as telas do computador remoto ficam em **Configurações**,
-  na aba "Tela e portais".
-- **Várias telas no computador remoto:** desarme os portais e use **Calibrar telas**.
-- **Num, Caps e Scroll Lock:** ficam sincronizados. O computador remoto assume a situação do computador local na ida
-  e, durante o uso, as luzes do teclado acompanham o computador remoto. Pode ser desligado em **Configurações**.
+- **Other serial devices:** if the adapter does not respond, the application looks for it on the other ports. Opening
+  a port can reset some devices, such as an Arduino. Unplug them the first time and then add them to **Ports excluded
+  from the search**, in the settings.
+- **Multiple monitors:** you can leave through any monitor, and you always arrive on the other computer's primary
+  screen, at a height proportional to the one you left from. The side and the screens of the remote computer are in
+  **Settings**, on the "Screen and portals" tab.
+- **Multiple screens on the remote computer:** disarm the portals and use **Calibrate screens**.
+- **Num, Caps and Scroll Lock:** they stay synchronized. The remote computer takes on the local computer's state when
+  you go there and, while it is in use, the keyboard lights follow the remote computer. This can be turned off in
+  **Settings**.
 
-| Atalho | Ação |
+| Shortcut | Action |
 |---|---|
-| Ctrl + Alt + Shift + F12 | Emergência: devolve o controle na hora e desarma os portais |
-| Ctrl + Alt + Shift + F11 | Alterna o controle, na última posição do ponteiro em cada computador |
-| Ctrl + Alt + Shift + F10 | Envia Ctrl+Alt+Del ao computador remoto |
-| Ctrl + Alt + Shift + F9 | Leva o ponteiro ao centro da tela principal do computador remoto |
+| Ctrl + Alt + Shift + F12 | Emergency: hands control back immediately and disarms the portals |
+| Ctrl + Alt + Shift + F11 | Switches control, at the last pointer position on each computer |
+| Ctrl + Alt + Shift + F10 | Sends Ctrl+Alt+Del to the remote computer |
+| Ctrl + Alt + Shift + F9 | Moves the pointer to the center of the remote computer's primary screen |
 
-### No computador remoto (opcional)
+### On the remote computer (optional)
 
-Copie o mesmo `kvm.jar` e execute-o uma vez com o papel de computador remoto. O papel é memorizado.
+Copy the same `kvm.jar` and run it once with the remote computer role. The role is remembered.
 
 ```
 javaw -jar kvm.jar --papel=remoto
 ```
 
-Nesse papel, a aplicação não captura teclado e mouse nem usa portas seriais: ela fica na bandeja, informa ao
-computador local as telas, a velocidade do ponteiro e, a 115200, a posição real do ponteiro. Com isso, a calibração
-e o empurrão adicional deixam de ser necessários. Para voltar ao papel normal, use o botão da janela ou
-`--papel=local`. Sem o programa, tudo funciona como antes.
+In this role, the application does not capture the keyboard and mouse nor use serial ports: it stays in the tray and
+reports to the local computer the screens, the pointer speed and, at 115200, the real pointer position. With that,
+calibration and the extra push are no longer needed. To go back to the normal role, use the button in the window or
+`--papel=local`. Without the program, everything works as before.
 
-**Pareamento:** na primeira conexão, os dois computadores mostram um código de 6 dígitos. Confirme nos dois só se
-for o mesmo. As conexões seguintes são automáticas. Se um dos computadores voltar a perguntar sem que você tenha
-reinstalado nada, recuse: outra identidade está se apresentando. Para refazer o pareamento, apague o arquivo
-`canal.chave` da pasta de configurações e reabra a aplicação. Se esse arquivo não puder ser lido, a aplicação o
-mantém como `canal.chave.invalida` e pede o pareamento de novo.
+**Pairing:** on the first connection, both computers show a 6-digit code. Confirm on both only if it is the same.
+Later connections are automatic. If one of the computers asks again without you having reinstalled anything, refuse:
+another identity is presenting itself. To pair again, delete the `canal.chave` file from the settings folder and
+reopen the application. If that file cannot be read, the application keeps it as `canal.chave.invalida` and asks for
+pairing again.
 
-**Copiar e colar** vem desligado. Para usá-lo, escolha o sentido nos dois computadores: no computador local, em
-**Configurações → Programa remoto**; no computador remoto, na janela da aplicação. Só texto é enviado, e só o que for
-copiado depois disso. O texto é comprimido; se ainda passar de 64 KB, o envio espera o botão **Enviar cópia**, que
-mostra o tempo estimado (cerca de 6 KB/s com o mouse parado). Acima de 4 MB, o envio não acontece.
-Senhas copiadas de gerenciadores de senhas não são enviadas.
+**Copy and paste** is off by default. To use it, choose the direction on both computers: on the local computer, in
+**Settings → Remote program**; on the remote computer, in the application's window. Only text is sent, and only what
+is copied after that. The text is compressed; if it is still over 64 KB, sending waits for the **Send copy** button,
+which shows the estimated time (about 6 KB/s with the mouse still). Above 4 MB, nothing is sent. Passwords copied
+from password managers are not sent.
 
-Antes do primeiro uso, valide o canal do adaptador, com a Ponte fechada no computador local, executando nos dois
-computadores, ao mesmo tempo, em um console:
+Before the first use, validate the adapter's channel, with the Bridge closed on the local computer, by running on both
+computers at the same time, in a console:
 
 ```
 java -jar kvm.jar --teste-canal
 ```
 
-No computador local, `--porta=COM3 --velocidade=115200` substituem os valores memorizados. O teste não envia teclas
-nem movimentos e não grava nada no adaptador.
+On the local computer, `--porta=COM3 --velocidade=115200` replace the remembered values. The test sends no keys or
+movements and writes nothing to the adapter.
 
-As configurações ficam em `%APPDATA%\PonteTecladoMouse`. Para usar outra pasta: `-Dkvm.home=<pasta>`.
+The settings are kept in `%APPDATA%\PonteTecladoMouse`. To use another folder: `-Dkvm.home=<folder>`.
 
-**Apagar dados e encerrar**, em **Configurações** (ou na janela do computador remoto), apaga tudo o que a aplicação
-gravou no computador e a encerra: a pasta de configurações, com a identidade do canal e o registro em arquivo, o
-início com o Windows e a biblioteca que o JNA extrai na pasta temporária. Só o `.jar` fica. Ao abrir de novo, ela
-começa como na primeira vez, e o pareamento precisa ser refeito.
+**Language:** the application is in English, Spanish (Mexico) and Portuguese (Brazil). The first time, it follows the
+Windows language (any other language uses English). To change it, use **Language** in **Settings → Application** or
+in the remote computer's window; the new language applies when the application is reopened, which it offers to do.
 
-Com uma janela de administrador em primeiro plano, o Windows não permite reter as entradas, e o controle volta
-ao computador local. Para usar o computador remoto nessa situação, execute a aplicação como administrador.
+**Erase data and exit**, in **Settings** (or in the remote computer's window), erases everything the application saved
+on the computer and closes it: the settings folder, with the channel identity and the log file, starting with
+Windows, and the library that JNA extracts to the temporary folder. Only the `.jar` remains. When opened again, it
+starts as it did the first time, and pairing must be done again.
 
-## Linha de comando
+With an administrator window in the foreground, Windows does not allow holding back input, and control returns to the
+local computer. To use the remote computer in that situation, run the application as administrator.
+
+## Command line
 
 ```
-javaw -jar kvm.jar [opções]
+javaw -jar kvm.jar [options]
 ```
 
-Sem opções, a aplicação abre no papel memorizado, que na primeira execução é o de computador local. As opções que
-escrevem no console, como `--versao` e `--teste-canal`, precisam de `java` no lugar de `javaw`.
+Without options, the application opens in the remembered role, which on the first run is the local computer. The
+options that write to the console, such as `--versao` and `--teste-canal`, need `java` instead of `javaw`. The option
+names are the same in every language.
 
-| Opção | Efeito |
+| Option | Effect |
 |---|---|
-| `--papel=local` ou `--papel=remoto` | Escolhe o papel deste computador, memoriza-o e abre a aplicação nele |
-| `--teste-canal[=segundos]` | Testa o canal do adaptador no papel memorizado, mostra o resultado no console e encerra, sem abrir a aplicação. Dura 20 segundos, ou o tempo indicado, entre 1 e 3600 |
-| `--porta=COM3` | No teste do canal, no computador local, usa esta porta no lugar da memorizada |
-| `--velocidade=115200` | No teste do canal, no computador local, usa esta velocidade no lugar da memorizada |
-| `--versao` | Mostra a versão e o commit de origem e encerra, sem abrir a aplicação |
+| `--papel=local` or `--papel=remoto` | Chooses the role of this computer (local or remote), remembers it and opens the application in it |
+| `--teste-canal[=seconds]` | Tests the adapter's channel in the remembered role, shows the result in the console and exits, without opening the application. Lasts 20 seconds, or the given time, from 1 to 3600 |
+| `--porta=COM3` | In the channel test, on the local computer, uses this port instead of the remembered one |
+| `--velocidade=115200` | In the channel test, on the local computer, uses this baud rate instead of the remembered one |
+| `--versao` | Shows the version and the source commit and exits, without opening the application |
 
-- `--papel` pode ser combinado com `--teste-canal`: o papel é memorizado e o teste usa o novo papel.
-- `--porta` e `--velocidade` não mudam as configurações e são ignoradas fora do teste do canal.
-- O teste do canal usa a porta: no computador local, só com a Ponte fechada. Ele não envia teclas nem movimentos e
-  não grava nada no adaptador.
+- `--papel` can be combined with `--teste-canal`: the role is remembered and the test uses the new role.
+- `--porta` and `--velocidade` do not change the settings and are ignored outside the channel test.
+- The channel test uses the port: on the local computer, only with the Bridge closed. It sends no keys or movements
+  and writes nothing to the adapter.
 
-A pasta das configurações é uma propriedade do Java, indicada antes de `-jar`:
+The settings folder is a Java property, given before `-jar`:
 
 ```
-javaw -Dkvm.home=C:\caminho\da\pasta -jar kvm.jar
+javaw -Dkvm.home=C:\path\to\folder -jar kvm.jar
 ```
 
-**Códigos de saída:** 0 em caso de sucesso; 1 se o teste do canal falhar ou receber um valor inválido, ou se a
-aplicação não puder ser aberta; 2 para uma opção desconhecida ou um papel inválido. Nos erros de opção, a lista das
-opções é mostrada.
+**Exit codes:** 0 on success; 1 if the channel test fails or receives an invalid value, or if the application cannot
+be opened; 2 for an unknown option or an invalid role. For option errors, the list of options is shown.
 
-## Telas
+## Windows
 
-As imagens mostram a aplicação sem conexão com o adaptador. Conectada, a situação e os botões de ação passam a
-refletir o uso.
+The images show the application without a connection to the adapter. Once connected, the status and the action
+buttons reflect the use.
 
-### Janela principal
+### Main window
 
-![Janela principal, ainda desconectada](docs/imagens/tela-principal.png)
+![Main window, still disconnected](docs/imagens/en-US/tela-principal.png)
 
-Abre ao iniciar a aplicação no computador local e é atualizada continuamente.
+Opens when the application starts on the local computer and is updated continuously.
 
-- **Conexão:** porta, velocidade e endereço do adaptador. **Conectar** usa esses valores; **Localizar** procura o
-  adaptador nas portas disponíveis. **Liberar controle** devolve o teclado e o mouse ao computador local e desarma os
-  portais, a qualquer momento.
-- **Segurança:** lembra o atalho de emergência. **Mapeamento confirmado** indica que o ponteiro remoto alcança os
-  cantos da tela; sem ele, os portais não podem ser armados. **Ativar portais automáticos** arma ou desarma a
-  passagem pela borda.
-- **Situação:** o estado em destaque (Desconectado, Local, Remoto ou Falha) e se os portais estão armados. Abaixo, o
-  monitor local de onde o ponteiro saiu, a tela e a posição do ponteiro no computador remoto (exata, estimada ou
-  real), os comandos confirmados e pendentes do adaptador, as luzes do teclado remoto, o programa do computador
-  remoto, a área de transferência e a última mensagem.
-- **Ações:** enviar Ctrl+Alt+Del, levar o ponteiro ao centro da tela principal remota, calibrar as telas remotas,
-  ler e gravar a velocidade do adaptador e abrir as configurações. **Enviar cópia** e **Cancelar cópia** aparecem
-  quando um texto grande copiado espera o pedido de envio. Os botões que dependem do adaptador ficam
-  indisponíveis sem conexão.
-- **Diagnóstico:** testes que conferem o adaptador e o mapeamento da tela sem passar o controle, como levar o
-  ponteiro a cada canto, digitar "a" ou clicar. O resultado deve ser observado no computador remoto.
-- **Monitores:** nome, posição e tamanho de cada monitor do computador local.
-- **Registro:** os eventos com horário, como conexões, trocas de controle e falhas. Nunca contém o que é digitado.
+- **Connection:** port, baud rate and address of the adapter. **Connect** uses these values; **Locate** looks for the
+  adapter on the available ports. **Release control** returns the keyboard and mouse to the local computer and
+  disarms the portals, at any time.
+- **Safety:** reminds you of the emergency shortcut. **Mapping confirmed** means that the remote pointer reaches the
+  corners of the screen; without it, the portals cannot be armed. **Enable automatic portals** arms or disarms
+  crossing through the edge.
+- **Status:** the highlighted state (Disconnected, Local, Remote or Failure) and whether the portals are armed. Below,
+  the local monitor the pointer left from, the screen and the pointer position on the remote computer (exact,
+  estimated or real), the adapter's confirmed and pending commands, the remote keyboard lights, the remote
+  computer's program, the clipboard and the last message.
+- **Actions:** send Ctrl+Alt+Del, move the pointer to the center of the remote primary screen, calibrate the remote
+  screens, read and write the adapter's baud rate and open the settings. **Send copy** and **Cancel copy** appear
+  when a large copied text is waiting for the request to send it. Buttons that depend on the adapter are unavailable
+  without a connection.
+- **Diagnostics:** tests that check the adapter and the screen mapping without handing over control, such as moving
+  the pointer to each corner, typing "a" or clicking. The result must be observed on the remote computer.
+- **Monitors:** name, position and size of each monitor of the local computer.
+- **Log:** events with their time, such as connections, control switches and failures. It never contains what is
+  typed.
 
-### Ícone da bandeja
+### Tray icon
 
-Mostra o estado por cor e forma. O menu do ícone abre a janela, conecta ou desconecta, arma ou desarma os portais,
-libera o controle, envia Ctrl+Alt+Del e encerra a aplicação.
+Shows the state by color and shape. The icon's menu opens the window, connects or disconnects, arms or disarms the
+portals, releases control, sends Ctrl+Alt+Del and exits the application.
 
-| Ícone | Estado |
+| Icon | State |
 |---|---|
-| <img src="docs/imagens/icone-desconectado.png" width="24" alt="Círculo cinza"> | Desconectado |
-| <img src="docs/imagens/icone-local.png" width="24" alt="Monitor verde vazado"> | Local, com os portais desarmados |
-| <img src="docs/imagens/icone-local-armado.png" width="24" alt="Monitor verde cheio"> | Local, com os portais armados |
-| <img src="docs/imagens/icone-remoto.png" width="24" alt="Seta azul"> | Remoto: teclado e mouse no computador remoto |
-| <img src="docs/imagens/icone-falha.png" width="24" alt="X vermelho"> | Falha: o controle voltou ao computador local |
+| <img src="docs/imagens/icone-desconectado.png" width="24" alt="Gray circle"> | Disconnected |
+| <img src="docs/imagens/icone-local.png" width="24" alt="Hollow green monitor"> | Local, with the portals disarmed |
+| <img src="docs/imagens/icone-local-armado.png" width="24" alt="Filled green monitor"> | Local, with the portals armed |
+| <img src="docs/imagens/icone-remoto.png" width="24" alt="Blue arrow"> | Remote: keyboard and mouse on the remote computer |
+| <img src="docs/imagens/icone-falha.png" width="24" alt="Red X"> | Failure: control returned to the local computer |
 
-### Configurações
+### Settings
 
-Aberta pelo botão **Configurações**. Cada item mostra o padrão e os limites, e o botão **Padrão** o restaura.
-**Restaurar todos os padrões** vale para todas as abas, e nada muda até **Salvar**.
+Opened with the **Settings** button. Each item shows its default and limits, and the **Default** button restores it.
+**Restore all defaults** applies to every tab, and nothing changes until **Save**.
 
-**Conexão:** porta, velocidade e endereço usados ao iniciar, a busca automática do adaptador, as portas que ela deve
-evitar e a reconexão após uma falha.
+**Connection:** port, baud rate and address used on startup, the automatic search for the adapter, the ports it
+should avoid and reconnection after a failure.
 
-![Aba Conexão das configurações](docs/imagens/configuracoes-conexao.png)
+![Connection tab of the settings](docs/imagens/en-US/configuracoes-conexao.png)
 
-**Tela e portais:** à esquerda, os monitores locais em sua disposição real. Arraste o retângulo "Remoto" para o lado
-onde fica o outro computador; as bordas em laranja são os portais. À direita, reproduza as telas do computador
-remoto, com resolução e tela principal. Abaixo, as regras dos portais: quais bordas e monitores participam, quando
-armar e desarmar e as distâncias que evitam passagens acidentais. Com o programa do computador remoto em uso, as
-telas são informadas por ele.
+**Screen and portals:** on the left, the local monitors in their real arrangement. Drag the "Remote" rectangle to the
+side where the other computer is; the orange edges are the portals. On the right, reproduce the remote computer's
+screens, with resolution and primary screen. Below, the portal rules: which edges and monitors take part, when to
+arm and disarm, and the distances that prevent accidental crossings. With the remote computer's program in use, the
+screens are reported by it.
 
-![Aba Tela e portais das configurações](docs/imagens/configuracoes-tela-e-portais.png)
+![Screen and portals tab of the settings](docs/imagens/en-US/configuracoes-tela-e-portais.png)
 
-**Mouse, teclado e atalhos:** sensibilidade do ponteiro, roda, botões laterais, teclas multimídia, sincronização de
-Num, Caps e Scroll Lock e os quatro atalhos.
+**Mouse, keyboard and shortcuts:** pointer sensitivity, wheel, side buttons, media keys, synchronization of Num, Caps
+and Scroll Lock, and the four shortcuts.
 
-![Aba Mouse, teclado e atalhos das configurações](docs/imagens/configuracoes-mouse-teclado-atalhos.png)
+![Mouse, keyboard and shortcuts tab of the settings](docs/imagens/en-US/configuracoes-mouse-teclado-atalhos.png)
 
-**Aplicação:** iniciar com o Windows, comportamento ao minimizar e ao fechar, notificações, tamanho do registro,
-gravação do registro em arquivo e o papel deste computador.
+**Application:** start with Windows, behavior on minimize and on close, notifications, log size, writing the log to a
+file, the role of this computer and the language.
 
-![Aba Aplicação das configurações](docs/imagens/configuracoes-aplicacao.png)
+![Application tab of the settings](docs/imagens/en-US/configuracoes-aplicacao.png)
 
-**Programa remoto:** uso do programa do computador remoto, velocidade do ponteiro com a posição real e o sentido de
-copiar e colar, desligado por padrão.
+**Remote program:** use of the remote computer's program, pointer speed with the real position and the direction of
+copy and paste, off by default.
 
-![Aba Programa remoto das configurações](docs/imagens/configuracoes-programa-remoto.png)
+![Remote program tab of the settings](docs/imagens/en-US/configuracoes-programa-remoto.png)
 
-**Avançadas:** tempos de espera, limites da fila de envio e parâmetros dos testes de diagnóstico. Em geral, não
-precisam ser alterados.
+**Advanced:** timeouts, limits of the send queue and parameters of the diagnostic tests. In general, they do not need
+to be changed.
 
-![Aba Avançadas das configurações](docs/imagens/configuracoes-avancadas.png)
+![Advanced tab of the settings](docs/imagens/en-US/configuracoes-avancadas.png)
 
-### Calibrar telas
+### Calibrate screens
 
-Com mais de uma tela no computador remoto e sem o programa dele, o botão **Calibrar telas** abre um assistente. Para
-cada tela, a aplicação leva o ponteiro de uma borda à oposta, e o usuário ajusta o deslocamento até que ele encoste
-nela. Ao final, o ponteiro percorre as telas para conferência. Só fica disponível com o adaptador conectado e os
-portais desarmados.
+With more than one screen on the remote computer and without its program, the **Calibrate screens** button opens a
+wizard. For each screen, the application moves the pointer from one edge to the opposite one, and the user adjusts the
+displacement until it touches that edge. At the end, the pointer tours the screens for checking. It is only available
+with the adapter connected and the portals disarmed.
 
-### Janela do computador remoto
+### Remote computer window
 
-![Janela do papel de computador remoto, procurando o adaptador](docs/imagens/tela-computador-remoto.png)
+![Window of the remote computer role, searching for the adapter](docs/imagens/en-US/tela-computador-remoto.png)
 
-Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela não a encerra; ela continua na bandeja.
+Appears when the application runs with `--papel=remoto`. Closing the window does not exit it; it stays in the tray.
 
-- **Situação:** "Adaptador não encontrado", "Aguardando o computador local", "Conectado ao computador local",
-  "Versão incompatível com a do computador local" ou "Desativado por dados com marca inválida", com o motivo
-  quando há um problema.
-- **Telas informadas ao computador local:** posição, tamanho e escala de cada tela deste computador.
-- **Área de transferência:** escolhe o sentido de copiar e colar neste computador.
-- **Ações:** **Usar como computador local** reabre a aplicação no papel normal; **Encerrar** a fecha.
-- **Registro:** os eventos deste lado.
+- **Status:** "Adapter not found", "Waiting for the local computer", "Connected to the local computer", "Version
+  incompatible with the local computer's" or "Disabled due to data with an invalid tag", with the reason when there
+  is a problem.
+- **Screens reported to the local computer:** position, size and scale of each screen of this computer.
+- **Clipboard:** chooses the direction of copy and paste on this computer.
+- **Actions:** **Use as local computer** reopens the application in the normal role; **Language** chooses the
+  language, which applies on reopening; **Exit** closes it.
+- **Log:** the events on this side.
 
-## Privacidade e segurança
+## Privacy and security
 
-- **O que é digitado não é armazenado**, e a aplicação não usa a rede. O registro de eventos fica na memória e, se
-  ativado em **Configurações → Aplicação**, também em `registro.txt`, na pasta de configurações, com o mesmo
-  conteúdo.
-- **Copiar e colar** só funciona se permitido nos dois computadores. O texto vai pelo cabo do adaptador, e o registro
-  mostra só o tamanho, nunca o conteúdo.
-- **O canal entre os computadores é cifrado e autenticado** (ChaCha20-Poly1305), com chaves novas a cada conexão, e
-  só funciona entre computadores pareados. A identidade de cada um fica em `canal.chave`, protegida pelo Windows para
-  o usuário.
-- **Com o controle local**, teclado e mouse funcionam normalmente. A aplicação só reconhece os atalhos e a chegada do
-  ponteiro à borda.
-- **Com o controle remoto**, as entradas vão direto ao adaptador, e o ponteiro local fica oculto até a volta. A janela e
-  o ícone da bandeja mostram qual computador está em uso.
-- **Só o teclado e o mouse físicos** controlam o computador remoto. Entradas geradas por programas, como o teclado
-  virtual, o AutoHotkey ou um programa de acesso remoto ao computador local, nunca são enviadas a ele nem acionam
-  atalhos ou portais. Com o controle remoto, elas são descartadas.
-- **No computador remoto**, a aplicação usa o canal do adaptador sozinha: outros programas não leem o que chega nem
-  enviam por ele. Os nomes recebidos do computador remoto aparecem sempre como texto simples.
-- **Se a aplicação for encerrada à força**, um pequeno processo auxiliar devolve o ponteiro, tenta soltar as
-  teclas e termina.
+- **What is typed is not stored**, and the application does not use the network. The event log stays in memory and,
+  if enabled in **Settings → Application**, also in `registro.txt`, in the settings folder, with the same content.
+- **Copy and paste** only works if allowed on both computers. The text goes through the adapter's cable, and the log
+  shows only its size, never its content.
+- **The channel between the computers is encrypted and authenticated** (ChaCha20-Poly1305), with new keys on every
+  connection, and only works between paired computers. Each one's identity is kept in `canal.chave`, protected by
+  Windows for the user.
+- **With local control**, the keyboard and mouse work normally. The application only recognizes the shortcuts and the
+  pointer reaching the edge.
+- **With remote control**, input goes straight to the adapter, and the local pointer stays hidden until you come
+  back. The window and the tray icon show which computer is in use.
+- **Only the physical keyboard and mouse** control the remote computer. Input generated by programs, such as the
+  on-screen keyboard, AutoHotkey or a remote access program on the local computer, is never sent to it nor triggers
+  shortcuts or portals. With remote control, it is discarded.
+- **On the remote computer**, the application uses the adapter's channel alone: other programs neither read what
+  arrives nor send through it. Names received from the remote computer are always shown as plain text.
+- **If the application is forcibly closed**, a small helper process restores the pointer, tries to release the keys
+  and ends.
 
-Use em computadores próprios ou com a autorização do responsável.
+Use it on your own computers or with the authorization of whoever is responsible for them.
 
-## Código
+## Code
 
-Em `src/main/java/br/com/rafaelbiasi/kvm`:
+In `src/main/java/br/com/rafaelbiasi/kvm`:
 
-- `core`: regras de travessia, retorno, teclado, sessão e telas, sem dependência do Windows ou do adaptador
-- `adapter`: protocolo do CH9329, fila de envio, busca e reconexão
-- `channel`: canal de dados com o programa do computador remoto (formato, confirmação e reenvio)
-- `remote`: o papel de computador remoto, sem dependência do Windows
-- `clipboard`: copiar e colar pelo canal, igual nos dois papéis
-- `windows`: direcionamento do teclado e do mouse, ponteiro, execução única e processo auxiliar de recuperação
-- `config` e `ui`: configurações e interface
+- `core`: rules for crossing, returning, keyboard, session and screens, with no dependency on Windows or the adapter
+- `adapter`: CH9329 protocol, send queue, search and reconnection
+- `channel`: data channel with the remote computer's program (format, acknowledgment and retransmission)
+- `remote`: the remote computer role, with no dependency on Windows
+- `clipboard`: copy and paste through the channel, the same in both roles
+- `windows`: routing of the keyboard and mouse, pointer, single instance and recovery helper process
+- `i18n`: languages and texts; the translations are in `src/main/resources/br/com/rafaelbiasi/kvm/i18n`
+- `config` and `ui`: settings and interface
 
-O protocolo do adaptador está no Anexo A da [especificação](docs/especificacao-funcional.md), e o do canal, no
-Anexo B. Orientações para agentes de código estão em [AGENTS.md](AGENTS.md).
+The adapter's protocol is in Annex A of the [specification](docs/especificacao-funcional.md), and the channel's, in
+Annex B. Guidelines for coding agents are in [AGENTS.md](AGENTS.md). Comments and technical documentation are in
+Portuguese.
 
-As imagens das janelas e dos ícones, em `docs/imagens`, são refeitas por um comando, depois de commitar a mudança
-na interface, para que a versão no título não apareça "com alterações":
+The images of the windows and icons, in `docs/imagens`, are made again by a command, after committing the interface
+change, so that the version in the title does not show uncommitted changes. The windows are captured in English, in
+`docs/imagens/en-US`, for this README, and in Portuguese, in `docs/imagens/pt-BR`, for the LEIAME:
 
 ```
 ./mvnw test -Dtest=DocumentationImages -Dkvm.capturas=true
 ```
 
-Ele monta só as janelas, com as configurações padrão e uma pasta temporária: não usa o adaptador, não captura teclado
-e mouse e pode rodar com a Ponte aberta. As janelas aparecem por alguns segundos, e o registro delas mostra os
-monitores do computador em que o comando roda. `ligacao.png` e `demonstracao.gif` são feitas à mão.
+It builds only the windows, with the default settings and a temporary folder: it does not use the adapter, does not
+capture the keyboard and mouse and can run with the Bridge open. The windows appear for a few seconds, and their log
+shows the monitors of the computer where the command runs. `ligacao.png` and `demonstracao.gif` are made by hand.
 
-O comando também grava em `docs/imagens/textos.txt` os textos que as imagens mostram. Quando a interface passa a
-mostrar outros, ou um ícone muda, os testes avisam no commit e no CI que as imagens estão desatualizadas, sem impedir
-o commit.
+The command also writes to `textos.txt`, in each language's folder, the texts that the images show. When the
+interface starts showing others, or an icon changes, the tests warn on commit and in CI that the images are out of
+date, without preventing the commit.
 
-## Licença
+## License
 
 [MIT](LICENSE).

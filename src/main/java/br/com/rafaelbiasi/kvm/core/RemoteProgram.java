@@ -2,6 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 
 /**
  * O programa do computador remoto visto pelo controle (seção 4.18): as telas que ele informa, a
@@ -65,8 +66,7 @@ final class RemoteProgram {
         if (newInfo != null
                 && newInfo.layout() == null
                 && (before == null || before.layout() != null)) {
-            log.warn(
-                    "As telas informadas pelo computador remoto não formam um conjunto válido; valem as configuradas.");
+            log.warn(Texts.get("program.invalidScreens"));
         }
         return true;
     }
@@ -151,7 +151,7 @@ final class RemoteProgram {
         if (!wanted) {
             pointer.untrack();
             if (capturing) {
-                log.info("A posição real do ponteiro deixou de chegar; em uso a posição estimada.");
+                log.info(Texts.get("program.realPositionLost"));
             }
         } else if (pointer.buttons() == 0) {
             pointer.track(
@@ -159,7 +159,7 @@ final class RemoteProgram {
                     settings.get(Settings.CHANNEL_SPEED) == Settings.PointerSpeed.ONE_TO_ONE);
             pointer.real(realPosition);
             if (capturing) {
-                log.info("Posição real do ponteiro em uso.");
+                log.info(Texts.get("program.realPosition"));
             }
         }
     }

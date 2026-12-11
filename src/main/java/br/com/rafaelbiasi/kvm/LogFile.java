@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm;
 
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -124,13 +125,7 @@ public final class LogFile {
                 } catch (IOException e) {
                     failed = true;
                     closeWriter();
-                    log.warn(
-                            "O registro não pôde ser gravado em "
-                                    + NAME
-                                    + " ("
-                                    + e.getMessage()
-                                    + "); a gravação fica suspensa até as configurações serem"
-                                    + " salvas de novo ou a aplicação ser reaberta.");
+                    log.warn(Texts.get("logFile.failed", NAME, e.getMessage()));
                 }
             }
         } catch (InterruptedException e) {
@@ -144,7 +139,7 @@ public final class LogFile {
         }
         long lost = dropped.getAndSet(0);
         if (lost > 0) {
-            line = "(" + lost + " linhas do registro não foram gravadas a tempo)\n" + line;
+            line = Texts.get("logFile.lost", lost) + "\n" + line;
         }
         long bytes = line.getBytes(StandardCharsets.UTF_8).length;
         if (size > 0 && size + bytes > maxBytes) {

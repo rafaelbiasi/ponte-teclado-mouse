@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.adapter;
 
 import br.com.rafaelbiasi.kvm.channel.Probe;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.io.PrintStream;
 
@@ -16,14 +17,7 @@ public final class LocalProbe {
     /** Verdadeiro se houve troca de dados nos dois sentidos. */
     public static boolean run(
             String portName, int baud, int address, int seconds, PrintStream out) {
-        out.println(
-                "Teste do canal no computador local: porta "
-                        + portName
-                        + ", velocidade "
-                        + baud
-                        + ", "
-                        + seconds
-                        + " s.");
+        out.println(Texts.get("probe.local.start", portName, baud, seconds));
         return run(new SerialTransport(portName, baud), address, seconds, out);
     }
 
@@ -35,7 +29,7 @@ public final class LocalProbe {
         try {
             transport.open();
         } catch (IOException e) {
-            out.println(e.getMessage() + " Feche a Ponte de Teclado e Mouse antes do teste.");
+            out.println(Texts.get("probe.local.closeFirst", e.getMessage()));
             return false;
         }
         try (transport) {
@@ -60,13 +54,10 @@ public final class LocalProbe {
                             });
             byte[] info = x.call(Ch9329.GET_INFO);
             if (info[1] != 1) {
-                out.println(
-                        "O adaptador respondeu, mas o computador remoto não o reconheceu pelo USB.");
+                out.println(Texts.get("probe.local.noUsb"));
                 return false;
             }
-            out.println(
-                    "Adaptador encontrado e reconhecido pelo computador remoto. Enviando 10 mensagens por "
-                            + "segundo; no computador remoto, execute o teste também.");
+            out.println(Texts.get("probe.local.found"));
             int sent = 0;
             long start = System.nanoTime();
             long end = start + seconds * 1_000 * MILLI;
@@ -79,10 +70,7 @@ public final class LocalProbe {
                         x.call(Ch9329.CHANNEL_SEND, Probe.message(Probe.LOCAL, sent));
                     } catch (AdapterException e) {
                         if (e.cause == AdapterException.Cause.REFUSED) {
-                            out.println(
-                                    "O adaptador recusou o envio de dados: "
-                                            + e.getMessage()
-                                            + " Ele pode estar em um modo sem o canal.");
+                            out.println(Texts.get("probe.local.refused", e.getMessage()));
                             return false;
                         }
                         throw e;
@@ -93,32 +81,32 @@ public final class LocalProbe {
                 x.pump();
                 if (now >= report) {
                     report += 1_000 * MILLI;
-                    out.printf(
-                            "  enviadas %d, devolvidas %d, recebidas do computador remoto %d%n",
-                            sent, echoes.received(), fromRemote.received());
+                    out.println(
+                            "  "
+                                    + Texts.get(
+                                            "probe.local.progress",
+                                            sent,
+                                            echoes.received(),
+                                            fromRemote.received()));
                 }
                 Thread.sleep(5);
             }
             out.println();
-            out.printf(
-                    "Computador local → remoto: %d enviadas e confirmadas pelo adaptador, %d devolvidas, "
-                            + "%d sem devolução%n",
-                    sent, echoes.received(), sent - echoes.received());
-            out.printf(
-                    "Computador remoto → local: %d recebidas, %d faltando, %d repetidas%n",
-                    fromRemote.received(), fromRemote.missing(), fromRemote.duplicates());
-            out.printf(
-                    "Mensagens inválidas: %d; bytes descartados pelo leitor: %d%n",
-                    invalid[0], x.discarded());
-            boolean ok = echoes.received() > 0 && fromRemote.received() > 0;
             out.println(
-                    ok
-                            ? "Resultado: o canal funciona nos dois sentidos."
-                            : "Resultado: não houve troca nos dois sentidos. Confira se o teste está em execução no "
-                                    + "computador remoto.");
+                    Texts.get(
+                            "probe.local.sent", sent, echoes.received(), sent - echoes.received()));
+            out.println(
+                    Texts.get(
+                            "probe.local.received",
+                            fromRemote.received(),
+                            fromRemote.missing(),
+                            fromRemote.duplicates()));
+            out.println(Texts.get("probe.local.invalid", invalid[0], x.discarded()));
+            boolean ok = echoes.received() > 0 && fromRemote.received() > 0;
+            out.println(ok ? Texts.get("probe.ok") : Texts.get("probe.local.failed"));
             return ok;
         } catch (IOException e) {
-            out.println("Falha na comunicação com o adaptador: " + e.getMessage());
+            out.println(Texts.get("probe.local.error", e.getMessage()));
             return false;
         } catch (InterruptedException e) {
             return false;

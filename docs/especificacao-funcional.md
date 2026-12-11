@@ -336,6 +336,7 @@ Só o teclado e o mouse do computador local controlam o computador remoto. Assim
   - depois do fim do processo, por um processo auxiliar, a biblioteca que o JNA extrai na pasta temporária do usuário, presa enquanto a aplicação roda, e a pasta dela, se ficar vazia. O auxiliar também apaga de novo os arquivos da pasta de configurações, caso algum tenha sido gravado no encerramento.
 
   O arquivo da aplicação não é apagado. Como a marca de conexão em uso também é apagada, se o computador remoto não puder ser levado ao estado neutro no encerramento, não há a tentativa seguinte do RF-82.
+- **RF-149.** A interface, as mensagens, o registro e as notificações estão em português do Brasil, inglês dos Estados Unidos e espanhol do México. O padrão ⚙ é seguir o idioma do Windows: português de qualquer país usa o do Brasil, espanhol de qualquer país usa o do México, e qualquer outro idioma usa o inglês. O idioma é escolhido ao abrir a aplicação, antes da primeira janela, e vale até ela ser reaberta: ao trocá-lo, na janela **Configurações** no papel de computador local ou na janela do papel de computador remoto, a aplicação oferece reabrir. Os botões das caixas de diálogo e os números, como o separador decimal, acompanham o idioma; ao ler um número digitado, vírgula e ponto valem como separador decimal. O arquivo de configurações não muda com o idioma, e um texto que falte em uma tradução nunca interrompe a aplicação.
 
 ### 4.17 Telas do computador remoto
 
@@ -362,7 +363,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 **Papel e conexão**
 
 - **RF-110.** O mesmo `.jar` funciona nos dois computadores. O papel, **computador local** (padrão ⚙) ou **computador remoto**, é escolhido nas configurações ou pela linha de comando (`--papel=local` ou `--papel=remoto`), é memorizado e vale ao reabrir a aplicação. Ao mudar o papel nas configurações, a aplicação oferece reabrir.
-- **RF-111.** No papel de computador remoto, a aplicação não captura teclado e mouse, não usa portas seriais e roda como usuário comum. Ela fica na bandeja, mostra se encontrou o adaptador e se há conexão com o computador local, as telas informadas e o registro, e permite voltar ao papel de computador local e apagar os dados da aplicação (RF-148).
+- **RF-111.** No papel de computador remoto, a aplicação não captura teclado e mouse, não usa portas seriais e roda como usuário comum. Ela fica na bandeja, mostra se encontrou o adaptador e se há conexão com o computador local, as telas informadas e o registro, e permite voltar ao papel de computador local, escolher o idioma (RF-149) e apagar os dados da aplicação (RF-148).
 - **RF-140.** No computador remoto, a aplicação usa o canal do adaptador com exclusividade: enquanto ela o usa, nenhum outro programa lê o que chega nem envia por ele. Se outro programa já o estiver usando, a aplicação não se conecta e informa que o canal está em uso.
 - **RF-112.** Os dois lados se reconhecem sozinhos, em qualquer ordem de início e após reinícios de qualquer um deles, e trocam a versão do protocolo e os recursos que suportam. Um recurso só é usado se os dois lados o suportarem.
 - **RF-113.** Versões incompatíveis desativam o canal, com um aviso nos dois lados. Teclado e mouse continuam funcionando.
@@ -491,6 +492,7 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Tamanho de cada arquivo do registro | 1.024 KB | 16 a 102.400 KB |
 | Arquivos anteriores do registro mantidos | 3 | 0 a 10 |
 | Papel deste computador (vale ao reabrir) | Computador local | Computador local, computador remoto |
+| Idioma (vale ao reabrir) | Automático (idioma do sistema) | Automático, English (US), Español (México), Português (Brasil) (RF-149) |
 
 ### 5.5 Avançadas
 
@@ -593,7 +595,7 @@ Os testes verificam o adaptador e o mapeamento da tela sem transferir o controle
 - **RQ-04. Privacidade:** a aplicação não armazena o que é digitado e não usa a rede. A Área de Trabalho Remota e programas semelhantes são externos a ela.
 - **RQ-05. Testabilidade:** as regras de travessia, retorno, teclado, sessão e falha podem ser verificadas sem adaptador nem computador remoto, nos quatro lados.
 - **RQ-06. Configurabilidade:** nenhum valor da seção 5 é fixo. Sem alterações do usuário, valem os padrões.
-- **RQ-07. Idioma:** interface e mensagens em português do Brasil.
+- **RQ-07. Idioma:** interface e mensagens em português do Brasil, inglês dos Estados Unidos e espanhol do México, conforme o RF-149, com os mesmos textos nos três.
 
 ## 9. Critérios de aceitação
 
@@ -669,6 +671,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-66 | Canal conectado | Blocos com marca de autenticidade inválida chegam sem parar | O canal recomeça com chaves novas duas vezes e, na terceira, fica desativado, com um aviso; teclado e mouse continuam funcionando |
 | CA-67 | Gravar o registro em arquivo ligado, com 16 KB por arquivo e 2 anteriores | A aplicação é usada até gerar muitos eventos e depois encerrada à força | `registro.txt`, `registro.1.txt` e `registro.2.txt` existem, nenhum passa de 16 KB, e o arquivo atual tem os eventos até pouco antes do encerramento |
 | CA-68 | Aplicação usada nos dois papéis, com pareamento, registro em arquivo e início com o Windows ligados | **Apagar dados e encerrar** é confirmado | A aplicação encerra, e não restam a pasta de configurações, a entrada de início com o Windows nem a biblioteca do JNA na pasta temporária; ao abrir de novo, ela começa como na primeira execução e pede o pareamento |
+| CA-69 | Windows em inglês e aplicação nunca executada | A aplicação é aberta, Idioma é trocado para Português (Brasil) e ela é reaberta pela oferta | Na primeira abertura, janelas, mensagens e registro estão em inglês; depois de reabrir, em português, com as demais configurações mantidas |
 
 ## 10. Riscos a validar primeiro
 

@@ -9,6 +9,7 @@ import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.Controller;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import br.com.rafaelbiasi.kvm.ui.MainWindow;
 import br.com.rafaelbiasi.kvm.windows.Guard;
 import br.com.rafaelbiasi.kvm.windows.JavaCommand;
@@ -61,7 +62,7 @@ public final class Application {
         // Antes de tudo, para que os avisos da inicialização também cheguem ao arquivo.
         logFile = new LogFile(directory, log);
         logFile.apply(settings);
-        log.info("Versão " + Version.FULL + ".");
+        log.info(Texts.get("app.version", Version.full()));
         marker = new ActiveLinkFile(directory);
         input = new WindowsInput(new SystemEvents());
         controller = new Controller(input, settings, log);
@@ -132,8 +133,7 @@ public final class Application {
         boolean unclean = marker.exists();
         if (unclean) {
             SystemCursor.restore();
-            log.warn(
-                    "A execução anterior não foi encerrada normalmente; o ponteiro local foi restaurado.");
+            log.warn(Texts.get("app.unclean"));
         }
         input.ensureRunning(settings.get(Settings.CAPTURE_START));
         Runtime.getRuntime().addShutdownHook(new Thread(this::cleanUp, "encerramento"));
@@ -143,7 +143,7 @@ public final class Application {
         try {
             Guard.launch(directory);
         } catch (IOException e) {
-            log.warn("O processo auxiliar de recuperação não pôde ser iniciado: " + e.getMessage());
+            log.warn(Texts.get("app.guardFailed", e.getMessage()));
         }
         clipboard.start();
         startWithWindows = settings.get(Settings.START_WITH_WINDOWS);
@@ -152,7 +152,7 @@ public final class Application {
         if (settings.get(Settings.CONNECT_ON_START)) {
             connection.connect(connection.remembered());
         } else if (unclean && marker.release()) {
-            log.info("Computador remoto levado ao estado neutro.");
+            log.info(Texts.get("app.remoteNeutral"));
         }
     }
 
@@ -171,8 +171,7 @@ public final class Application {
             try {
                 JavaCommand.startWithWindows(Main.class, wanted);
             } catch (IOException e) {
-                log.warn(
-                        "Não foi possível alterar o início com o Windows: " + e.getMessage() + ".");
+                log.warn(Texts.get("app.startupFailed", e.getMessage()));
             }
         }
     }
@@ -182,10 +181,10 @@ public final class Application {
         try {
             long silence = input.pulse();
             if (controller.capturing() && silence > settings.get(Settings.CAPTURE_STALL) * 1e9) {
-                connection.fail("A captura de teclado e mouse deixou de reagir.", false);
+                connection.fail(Texts.get("app.captureStalled"), false);
             }
         } catch (RuntimeException e) {
-            log.warn("Erro na verificação da captura: " + e);
+            log.warn(Texts.get("app.watchError", e));
         }
     }
 
@@ -206,7 +205,7 @@ public final class Application {
     public void eraseAndExit() {
         settings.stopSaving();
         erase = true;
-        log.info("Os dados da aplicação neste computador serão apagados no encerramento.");
+        log.info(Texts.get("app.erasing"));
         exit();
     }
 

@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.windows;
 
 import br.com.rafaelbiasi.kvm.channel.Pairing;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import com.sun.jna.platform.win32.Crypt32Util;
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
@@ -28,7 +29,7 @@ public final class WindowsVault implements Pairing.Vault {
         try {
             return Crypt32Util.cryptUnprotectData(protectedData);
         } catch (RuntimeException e) {
-            throw new IOException("o Windows não liberou o arquivo " + file.getFileName(), e);
+            throw new IOException(Texts.get("vault.notUnprotected", file.getFileName()), e);
         }
     }
 
@@ -38,7 +39,7 @@ public final class WindowsVault implements Pairing.Vault {
         try {
             protectedData = Crypt32Util.cryptProtectData(data);
         } catch (RuntimeException e) {
-            throw new IOException("o Windows não protegeu o arquivo " + file.getFileName(), e);
+            throw new IOException(Texts.get("vault.notProtected", file.getFileName()), e);
         }
         Files.createDirectories(file.getParent());
         Path temporary = file.resolveSibling(file.getFileName() + ".novo");
@@ -66,6 +67,6 @@ public final class WindowsVault implements Pairing.Vault {
                 // Guardado antes: tenta o próximo nome.
             }
         }
-        throw new IOException("há cópias demais de " + file.getFileName() + " guardadas");
+        throw new IOException(Texts.get("vault.tooManyCopies", file.getFileName()));
     }
 }

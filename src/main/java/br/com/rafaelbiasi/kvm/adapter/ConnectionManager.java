@@ -5,6 +5,7 @@ import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.ButtonMode;
 import br.com.rafaelbiasi.kvm.core.Controller;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -196,7 +197,7 @@ public final class ConnectionManager {
             closeLink(() -> controller.detach(false));
             phase = Phase.IDLE;
             progress = "";
-            log.info(active ? "Desconectado." : "Conexão cancelada.");
+            log.info(Texts.get(active ? "connection.disconnected" : "connection.cancelled"));
         });
     }
 
@@ -213,7 +214,7 @@ public final class ConnectionManager {
             try {
                 l.finished().get(1, TimeUnit.SECONDS);
             } catch (Exception e) {
-                log.warn("O adaptador não confirmou o estado neutro antes da suspensão.");
+                log.warn(Texts.get("connection.suspendUnconfirmed"));
             }
         }
         submit(() -> {
@@ -221,7 +222,7 @@ public final class ConnectionManager {
             closeLink(() -> controller.detach(true));
             phase = Phase.IDLE;
             progress = "";
-            log.info("Computador em suspensão; porta liberada.");
+            log.info(Texts.get("connection.suspended"));
         });
     }
 
@@ -229,7 +230,7 @@ public final class ConnectionManager {
         submit(() -> {
             if (resumeAfterSuspend) {
                 resumeAfterSuspend = false;
-                log.info("Computador retomado.");
+                log.info(Texts.get("connection.resumed"));
                 if (settings.get(Settings.AUTO_RECONNECT)) {
                     lastReason = "";
                     attempt(renew(), true);
@@ -264,7 +265,7 @@ public final class ConnectionManager {
                 scheduleRetry(t);
             } else {
                 phase = Phase.IDLE;
-                progress = "Use Conectar para reiniciar a captura.";
+                progress = Texts.get("connection.restartCapture");
             }
         });
     }
@@ -282,7 +283,7 @@ public final class ConnectionManager {
                 l.finished().get(settings.get(Settings.EXIT_TIMEOUT), TimeUnit.SECONDS);
                 marker.clear();
             } catch (Exception e) {
-                log.warn("O adaptador não confirmou o encerramento a tempo.");
+                log.warn(Texts.get("connection.exitUnconfirmed"));
             }
         }
         executor.shutdownNow();
@@ -311,7 +312,7 @@ public final class ConnectionManager {
             try {
                 task.run();
             } catch (RuntimeException e) {
-                log.failure("Erro inesperado na conexão: " + e);
+                log.failure(Texts.get("connection.unexpected", e));
                 phase = Phase.IDLE;
             }
         };
@@ -343,7 +344,7 @@ public final class ConnectionManager {
         }
         phase = automatic ? Phase.RECONNECTING : Phase.CONNECTING;
         Parameters p = target;
-        progress = "Conectando a " + p.port() + "…";
+        progress = Texts.get("connection.connecting", p.port());
         if (!prepare()) {
             return;
         }
@@ -393,7 +394,7 @@ public final class ConnectionManager {
                     l.close();
                     throw new AdapterException(
                             AdapterException.Cause.NO_RESPONSE,
-                            "A tentativa de conexão a " + p.port() + " passou do tempo limite.");
+                            Texts.get("connection.timeout", p.port()));
                 }
             } catch (ExecutionException e) {
                 await(l);
@@ -401,10 +402,11 @@ public final class ConnectionManager {
                         ? a
                         : new AdapterException(
                                 AdapterException.Cause.OTHER,
-                                "Erro na comunicação: " + e.getCause());
+                                Texts.get("link.error", e.getCause()));
             } catch (InterruptedException e) {
                 l.close();
-                throw new AdapterException(AdapterException.Cause.OTHER, "Conexão interrompida.");
+                throw new AdapterException(
+                        AdapterException.Cause.OTHER, Texts.get("connection.interrupted"));
             }
         }
         if (t.cancelled) {
@@ -421,19 +423,14 @@ public final class ConnectionManager {
         try {
             marker.write(p.port(), p.baud(), p.address(), absoluteButtons);
         } catch (IOException e) {
-            log.warn("Não foi possível gravar o arquivo de recuperação: " + e.getMessage());
+            log.warn(Texts.get("connection.markerNotWritten", e.getMessage()));
         }
         link = l;
         target = p;
         lastReason = "";
         phase = Phase.CONNECTED;
         progress = "";
-        log.info(
-                "Conectado a "
-                        + p.port()
-                        + ", velocidade "
-                        + p.baud()
-                        + ". Estado neutro confirmado.");
+        log.info(Texts.get("connection.connected", p.port(), p.baud()));
         synchronized (this) {
             known = p;
         }
@@ -444,7 +441,7 @@ public final class ConnectionManager {
             }
         });
         if (!l.healthy() && !t.cancelled) {
-            linkFailed(l, "A conexão foi perdida logo após ser estabelecida.");
+            linkFailed(l, Texts.get("controller.lostAtOnce"));
         }
     }
 
@@ -467,7 +464,7 @@ public final class ConnectionManager {
         try {
             settings.update(changes);
         } catch (IOException e) {
-            log.warn("Não foi possível gravar as configurações: " + e.getMessage());
+            log.warn(Texts.get("connection.settingsNotWritten", e.getMessage()));
         }
     }
 
@@ -510,8 +507,8 @@ public final class ConnectionManager {
         phase = Phase.RECONNECTING;
         progress =
                 settings.get(Settings.ADAPTER_SEEN)
-                        ? "Nova tentativa a cada " + seconds + " s."
-                        : "Ligue o adaptador ou use Conectar.";
+                        ? Texts.get("connection.retry", seconds)
+                        : Texts.get("connection.plugIn");
         executor.schedule(guarded(() -> attempt(t, true)), seconds, TimeUnit.SECONDS);
     }
 
@@ -558,7 +555,7 @@ public final class ConnectionManager {
         phase = Phase.SEARCHING;
         searchedPorts = ports.get();
         Parameters wanted = target;
-        log.info("Procurando o adaptador nas portas disponíveis.");
+        log.info(Texts.get("connection.searching"));
         List<AdapterFinder.Found> found =
                 AdapterFinder.search(wanted, settings, () -> t.cancelled, s -> progress = s);
         progress = "";
@@ -568,11 +565,11 @@ public final class ConnectionManager {
         try {
             if (found.isEmpty()) {
                 throw new AdapterException(
-                        AdapterException.Cause.NO_RESPONSE, "Nenhum adaptador foi encontrado.");
+                        AdapterException.Cause.NO_RESPONSE, Texts.get("connection.notFound"));
             }
             AdapterFinder.Found chosen = found.getFirst();
             if (found.size() > 1) {
-                progress = "Escolha um dos adaptadores encontrados.";
+                progress = Texts.get("connection.choose");
                 Integer index = chooser.apply(found.stream().map(Object::toString).toList());
                 progress = "";
                 if (t.cancelled) {
@@ -581,19 +578,14 @@ public final class ConnectionManager {
                 if (index == null) {
                     phase = Phase.IDLE;
                     capture.post(() -> controller.detach(false));
-                    log.info("Nenhum adaptador foi escolhido.");
+                    log.info(Texts.get("connection.noneChosen"));
                     return;
                 }
                 chosen = found.get(index);
             }
-            log.info("Adaptador encontrado em " + chosen + ".");
+            log.info(Texts.get("connection.foundAt", chosen));
             if (chosen.baud() != wanted.baud()) {
-                log.warn(
-                        "O adaptador estava na velocidade "
-                                + chosen.baud()
-                                + ", e não em "
-                                + wanted.baud()
-                                + ".");
+                log.warn(Texts.get("connection.otherBaud", chosen.baud(), wanted.baud()));
             }
             open(t, new Parameters(chosen.port(), chosen.baud(), wanted.address()));
         } catch (IOException e) {
@@ -607,7 +599,7 @@ public final class ConnectionManager {
     public CompletableFuture<Integer> readBaud() {
         AdapterLink l = link;
         return l == null
-                ? CompletableFuture.failedFuture(new IOException("Não há conexão."))
+                ? CompletableFuture.failedFuture(new IOException(Texts.get("connection.none")))
                 : l.request(Ch9329.GET_CONFIG).thenApply(Ch9329::baudOf);
     }
 
@@ -616,13 +608,13 @@ public final class ConnectionManager {
         submit(() -> {
             AdapterLink l = link;
             if (l == null || !l.healthy() || controller.capturing()) {
-                result.accept("A alteração exige conexão saudável e controle local.");
+                result.accept(Texts.get("connection.baudNeedsLocal"));
                 return;
             }
             Token t = token;
             int previous = target.baud();
             phase = Phase.CONFIGURING;
-            progress = "Gravando a velocidade " + baud + "…";
+            progress = Texts.get("connection.writingBaud", baud);
             try {
                 byte[] config = l.request(Ch9329.GET_CONFIG).get(3, TimeUnit.SECONDS);
                 l.request(Ch9329.SET_CONFIG, Ch9329.withBaud(config, baud))
@@ -634,10 +626,11 @@ public final class ConnectionManager {
                     progress = "";
                 }
                 String message =
-                        "A velocidade não foi alterada. "
-                                + (cause instanceof AdapterException
+                        Texts.get(
+                                "connection.baudNotChanged",
+                                cause instanceof AdapterException
                                         ? cause.getMessage()
-                                        : "A conexão foi interrompida ou o adaptador não respondeu a tempo.");
+                                        : Texts.get("connection.baudNoAnswer"));
                 log.warn(message);
                 result.accept(message);
                 return;
@@ -654,22 +647,17 @@ public final class ConnectionManager {
             phase = Phase.CONFIGURING;
             String message;
             if (reopen(next, baud, 12)) {
-                message = "Adaptador reconectado na velocidade " + baud + ".";
+                message = Texts.get("connection.baudChanged", baud);
             } else if (reopen(next, previous, 6)) {
-                message =
-                        "A velocidade "
-                                + baud
-                                + " não funcionou. Reconectado na anterior, "
-                                + previous
-                                + ".";
+                message = Texts.get("connection.baudReverted", baud, previous);
             } else if (!next.cancelled) {
                 search(next);
                 message =
                         link != null
-                                ? "Adaptador reencontrado na velocidade " + target.baud() + "."
-                                : "O adaptador não foi reencontrado após a alteração.";
+                                ? Texts.get("connection.baudFound", target.baud())
+                                : Texts.get("connection.baudLost");
             } else {
-                message = "Alteração interrompida; confira a velocidade do adaptador.";
+                message = Texts.get("connection.baudInterrupted");
             }
             log.info(message);
             result.accept(message);
@@ -678,7 +666,7 @@ public final class ConnectionManager {
 
     /** Insiste enquanto o adaptador reinicia e o computador remoto volta a reconhecê-lo. */
     private boolean reopen(Token t, int baud, int seconds) {
-        progress = "Reconectando na velocidade " + baud + "…";
+        progress = Texts.get("connection.reconnectingAt", baud);
         long start = System.nanoTime();
         boolean answered = false;
         while (!t.cancelled) {

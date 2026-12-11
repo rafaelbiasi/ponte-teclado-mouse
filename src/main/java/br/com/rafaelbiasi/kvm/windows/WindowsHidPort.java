@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.windows;
 
 import br.com.rafaelbiasi.kvm.adapter.Ch9329;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
 import com.sun.jna.Library;
 import com.sun.jna.Memory;
@@ -68,17 +69,12 @@ public final class WindowsHidPort implements RemoteAgent.Port {
         close();
         Found f = find();
         if (f == null) {
-            throw new IOException(
-                    "O canal do adaptador não foi encontrado. Confira se o cabo USB do adaptador está "
-                            + "ligado a este computador e se o Gerenciador de Dispositivos mostra VID_1A86&PID_E129&MI_03.");
+            throw new IOException(Texts.get("hid.notFound"));
         }
         WinNT.HANDLE[] pair = openExclusive(f.path());
         if (pair == null) {
             int error = Native.getLastError();
-            throw new IOException(
-                    "O canal do adaptador está em uso por outro programa (erro "
-                            + error
-                            + "). A aplicação só usa o canal sozinha; feche o outro programa.");
+            throw new IOException(Texts.get("hid.inUse", error));
         }
         reading = pair[0];
         writing = pair[1];
@@ -105,13 +101,12 @@ public final class WindowsHidPort implements RemoteAgent.Port {
             length = inputLength;
         }
         if (h == null) {
-            throw new IOException("O canal não está aberto.");
+            throw new IOException(Texts.get("hid.closed"));
         }
         byte[] report = new byte[length];
         IntByReference read = new IntByReference();
         if (!Kernel32.INSTANCE.ReadFile(h, report, length, read, null)) {
-            throw new IOException(
-                    "leitura recusada pelo Windows (erro " + Native.getLastError() + ")");
+            throw new IOException(Texts.get("hid.readRefused", Native.getLastError()));
         }
         int n = report[1] & 0xFF;
         // O chip não confere a quantidade; acima de 63, o conteúdo não é confiável (Anexo A.9).
@@ -133,18 +128,17 @@ public final class WindowsHidPort implements RemoteAgent.Port {
             length = outputLength;
         }
         if (h == null) {
-            throw new IOException("O canal não está aberto.");
+            throw new IOException(Texts.get("hid.closed"));
         }
         if (data.length > Ch9329.MAX_CHANNEL_DATA || data.length > length - 2) {
-            throw new IllegalArgumentException("Bloco grande demais para o canal.");
+            throw new IllegalArgumentException(Texts.get("hid.tooLarge"));
         }
         byte[] report = new byte[length];
         report[1] = (byte) data.length;
         System.arraycopy(data, 0, report, 2, data.length);
         IntByReference written = new IntByReference();
         if (!Kernel32.INSTANCE.WriteFile(h, report, length, written, null)) {
-            throw new IOException(
-                    "envio recusado pelo Windows (erro " + Native.getLastError() + ")");
+            throw new IOException(Texts.get("hid.writeRefused", Native.getLastError()));
         }
     }
 

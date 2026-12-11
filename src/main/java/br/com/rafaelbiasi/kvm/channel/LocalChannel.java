@@ -6,11 +6,13 @@ import br.com.rafaelbiasi.kvm.adapter.AdapterLink;
 import br.com.rafaelbiasi.kvm.adapter.Ch9329;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.core.Box;
+import br.com.rafaelbiasi.kvm.core.Labeled;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.RemoteChannel;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.core.Screen;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,24 +21,16 @@ import java.util.List;
  * thread da conexão e entrega as informações do computador remoto ao ouvinte, que não pode esperar.
  */
 public final class LocalChannel implements AdapterLink.DataChannel, RemoteChannel {
-    public enum Status {
-        ABSENT("Ausente"),
-        WAITING("Conectado, aguardando as informações"),
-        CONNECTED("Conectado"),
-        PAIRING("Pareamento: confira o código nos dois computadores"),
-        REJECTED(
-                "Pareamento recusado; reinicie o programa do computador remoto para tentar de novo"),
-        INCOMPATIBLE("Versão incompatível"),
-        BLOCKED(
-                "Desativado por dados com marca inválida; reconecte o adaptador para tentar de novo"),
-        REFUSED("Recusado pelo adaptador"),
-        CLOSED("Sem conexão");
-
-        public final String label;
-
-        Status(String label) {
-            this.label = label;
-        }
+    public enum Status implements Labeled {
+        ABSENT,
+        WAITING,
+        CONNECTED,
+        PAIRING,
+        REJECTED,
+        INCOMPATIBLE,
+        BLOCKED,
+        REFUSED,
+        CLOSED
     }
 
     /** Chamado pela thread da conexão. */
@@ -148,39 +142,31 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                 status = Status.WAITING;
                 screens = null;
                 remoteStatus = null;
-                log.info("Programa do computador remoto encontrado.");
+                log.info(Texts.get("channel.found"));
                 endpoint.bulkInterval(control ? Endpoint.CONTROL_BULK_NANOS : 0);
                 sendControl();
                 if ((endpoint.features() & Endpoint.FEATURE_POSITION) != 0
                         && baud < POSITION_BAUD
                         && !slowWarned) {
                     slowWarned = true;
-                    log.warn(
-                            "A posição real do ponteiro exige a velocidade "
-                                    + POSITION_BAUD
-                                    + "; altere-a em Velocidade do adaptador.");
+                    log.warn(Texts.get("channel.slow", POSITION_BAUD));
                 }
             }
             case ABSENT -> {
                 status = Status.ABSENT;
                 if (before == Status.CONNECTED || before == Status.WAITING) {
-                    log.info(
-                            "O programa do computador remoto deixou de responder; teclado e mouse continuam.");
+                    log.info(Texts.get("channel.lost"));
                 }
                 lose();
             }
             case PAIRING -> {
                 status = Status.PAIRING;
-                log.info(
-                        "O programa do computador remoto pede pareamento: confira se o código é o "
-                                + "mesmo nos dois computadores.");
+                log.info(Texts.get("channel.pairing"));
                 lose();
             }
             case REJECTED -> {
                 status = Status.REJECTED;
-                log.warn(
-                        "Pareamento recusado: o canal não será usado com o programa que se "
-                                + "apresentou. Teclado e mouse continuam funcionando.");
+                log.warn(Texts.get("channel.rejected"));
                 lose();
             }
             case BLOCKED -> {
@@ -190,10 +176,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
             }
             case INCOMPATIBLE -> {
                 status = Status.INCOMPATIBLE;
-                log.warn(
-                        "O programa do computador remoto tem uma versão incompatível com esta, "
-                                + Version.FULL
-                                + "; o canal fica desativado. Teclado e mouse continuam funcionando.");
+                log.warn(Texts.get("channel.incompatible", Version.full()));
                 lose();
             }
         }
@@ -230,7 +213,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
         }
         if (endpoint.invalid() > 0 && !invalidWarned) {
             invalidWarned = true;
-            log.warn("Dados inválidos recebidos pelo canal foram descartados.");
+            log.warn(Texts.get("channel.invalid"));
         }
     }
 
@@ -246,7 +229,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
             info = next;
             status = Status.CONNECTED;
             if (first) {
-                log.info("Computador remoto: " + describe(next) + ".");
+                log.info(Texts.get("channel.remote", describe(next)));
             }
             listener.changed(this, next);
         }
@@ -261,9 +244,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
             names.add(
                     i.name()
                             + (i.monitor().isEmpty() ? "" : ", " + i.monitor())
-                            + ", escala "
-                            + i.scale()
-                            + "%");
+                            + Texts.get("channel.scale", i.scale()));
         }
         ScreenLayout layout = ScreenLayout.problem(list) == null ? new ScreenLayout(list) : null;
         return new RemoteInfo(
@@ -281,12 +262,12 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     /** Resumo para a interface. */
     public static String describe(RemoteInfo i) {
         int count = i.names().size();
-        return (i.system().isEmpty() ? "sistema desconhecido" : i.system())
-                + ", "
-                + count
-                + (count == 1 ? " tela" : " telas")
-                + (i.locked() ? ", sessão bloqueada" : "")
-                + (i.positions() ? ", posição real" : ", posição estimada");
+        return Texts.get(
+                "channel.describe",
+                i.system().isEmpty() ? Texts.get("channel.unknownSystem") : i.system(),
+                Texts.get(count == 1 ? "channel.oneScreen" : "channel.screens", count),
+                i.locked() ? Texts.get("channel.locked") : "",
+                Texts.get(i.positions() ? "channel.realPosition" : "channel.estimatedPosition"));
     }
 
     private void lose() {
@@ -330,9 +311,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
         if (clipboard != null) {
             clipboard.disconnected(endpoint);
         }
-        log.warn(
-                "O adaptador não aceita o envio de dados ao computador remoto; o canal não será usado. "
-                        + reason);
+        log.warn(Texts.get("channel.refused", reason));
         lose();
     }
 

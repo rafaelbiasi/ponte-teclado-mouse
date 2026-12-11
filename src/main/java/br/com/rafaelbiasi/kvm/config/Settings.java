@@ -1,6 +1,8 @@
 package br.com.rafaelbiasi.kvm.config;
 
 import br.com.rafaelbiasi.kvm.core.*;
+import br.com.rafaelbiasi.kvm.i18n.Language;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -10,6 +12,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -19,159 +22,59 @@ public final class Settings {
             List.of(1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200);
 
     public enum OnMinimize implements Labeled {
-        TRAY("Ir para a bandeja"),
-        TASKBAR("Barra de tarefas");
-        private final String label;
-
-        OnMinimize(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String label() {
-            return label;
-        }
+        TRAY,
+        TASKBAR;
     }
 
     public enum OnClose implements Labeled {
-        EXIT("Encerrar"),
-        TRAY("Manter na bandeja");
-        private final String label;
-
-        OnClose(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String label() {
-            return label;
-        }
+        EXIT,
+        TRAY;
     }
 
     public enum Notify implements Labeled {
-        NONE("Nenhuma"),
-        FAILURES("Somente falhas"),
-        ALL("Todas");
-        private final String label;
-
-        Notify(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String label() {
-            return label;
-        }
+        NONE,
+        FAILURES,
+        ALL;
     }
 
     public enum Extra implements Labeled {
-        EQUIVALENT("Ação equivalente"),
-        IGNORE("Ignorar");
-        private final String label;
-
-        Extra(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String label() {
-            return label;
-        }
+        EQUIVALENT,
+        IGNORE;
     }
 
     public enum WheelDirection implements Labeled {
-        NORMAL("Normal"),
-        INVERTED("Invertido");
-        private final String label;
-
-        WheelDirection(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String label() {
-            return label;
-        }
+        NORMAL,
+        INVERTED;
     }
 
     public enum MediaTarget implements Labeled {
-        REMOTE("Computador remoto"),
-        LOCAL("Computador local");
-        private final String label;
-
-        MediaTarget(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String label() {
-            return label;
-        }
+        REMOTE,
+        LOCAL;
     }
 
     public enum Reach implements Labeled {
-        PRIMARY("Tela principal"),
-        ALL("Conjunto das telas");
-        private final String label;
-
-        Reach(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String label() {
-            return label;
-        }
+        PRIMARY,
+        ALL;
     }
 
     /** Papel deste computador (RF-110). */
     public enum Role implements Labeled {
-        LOCAL("Computador local"),
-        REMOTE("Computador remoto");
-        private final String label;
-
-        Role(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String label() {
-            return label;
-        }
+        LOCAL,
+        REMOTE;
     }
 
     /** Velocidade do ponteiro com a posição real (RF-127). */
     public enum PointerSpeed implements Labeled {
-        REMOTE("Do computador remoto"),
-        ONE_TO_ONE("1 pixel por unidade");
-        private final String label;
-
-        PointerSpeed(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String label() {
-            return label;
-        }
+        REMOTE,
+        ONE_TO_ONE;
     }
 
     /** Copiar e colar com o outro computador, permitido em cada um deles (RF-134). */
     public enum ClipboardMode implements Labeled {
-        OFF("Desligado"),
-        BOTH("Enviar e receber"),
-        SEND("Só enviar"),
-        RECEIVE("Só receber");
-        private final String label;
-
-        ClipboardMode(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String label() {
-            return label;
-        }
+        OFF,
+        BOTH,
+        SEND,
+        RECEIVE;
 
         public boolean sends() {
             return this == BOTH || this == SEND;
@@ -182,27 +85,25 @@ public final class Settings {
         }
     }
 
-    private static final String CONNECTION = "Conexão";
-    private static final String PORTALS = "Tela e portais";
-    private static final String INPUT = "Mouse, teclado e atalhos";
-    private static final String APP = "Aplicação";
-    private static final String ADVANCED = "Avançadas";
-    private static final String CHANNEL = "Programa remoto";
+    private static final String CONNECTION = "connection";
+    private static final String PORTALS = "portals";
+    private static final String INPUT = "input";
+    private static final String APP = "app";
+    private static final String ADVANCED = "advanced";
+    private static final String CHANNEL = "channel";
 
     public static final Setting<String> PORT =
             new Setting<>(
                     "porta",
                     CONNECTION,
-                    "Porta",
-                    "portas disponíveis",
+                    null,
                     "COM3",
                     Setting.Kind.PORT,
                     List.of(),
                     s -> {
                         String p = s.toUpperCase(Locale.ROOT);
                         if (!p.matches("[A-Z0-9_.$#-]{1,40}")) {
-                            throw new IllegalArgumentException(
-                                    "Porta: selecione uma das portas disponíveis.");
+                            throw new IllegalArgumentException(Texts.get("setting.porta.invalid"));
                         }
                         return p;
                     },
@@ -211,8 +112,7 @@ public final class Settings {
             new Setting<>(
                     "velocidade",
                     CONNECTION,
-                    "Velocidade",
-                    "valor da lista ou outro número positivo",
+                    null,
                     115200,
                     Setting.Kind.BAUD,
                     BAUDS,
@@ -225,26 +125,20 @@ public final class Settings {
                         } catch (NumberFormatException e) {
                             // Explicado abaixo.
                         }
-                        throw new IllegalArgumentException(
-                                "Velocidade: informe um número inteiro positivo.");
+                        throw new IllegalArgumentException(Texts.get("setting.velocidade.invalid"));
                     },
                     String::valueOf);
     public static final Setting<Integer> ADDRESS =
-            Setting.integer("endereco", CONNECTION, "Endereço do adaptador", "", 0, 0, 254);
+            Setting.integer("endereco", CONNECTION, "", 0, 0, 254);
     public static final Setting<Boolean> CONNECT_ON_START =
-            Setting.toggle("conectar.ao.iniciar", CONNECTION, "Conectar ao iniciar", true);
+            Setting.toggle("conectar.ao.iniciar", CONNECTION, true);
     public static final Setting<Boolean> AUTO_LOCATE =
-            Setting.toggle(
-                    "localizar.automaticamente",
-                    CONNECTION,
-                    "Localizar o adaptador automaticamente",
-                    true);
+            Setting.toggle("localizar.automaticamente", CONNECTION, true);
     public static final Setting<List<String>> EXCLUDED_PORTS =
             new Setting<>(
                     "portas.excluidas",
                     CONNECTION,
-                    "Portas excluídas da busca",
-                    "portas separadas por vírgula",
+                    null,
                     List.of(),
                     Setting.Kind.PORT_LIST,
                     List.of(),
@@ -258,56 +152,34 @@ public final class Settings {
                                             .toList(),
                     l -> String.join(", ", l));
     public static final Setting<Boolean> AUTO_RECONNECT =
-            Setting.toggle("reconectar", CONNECTION, "Reconectar automaticamente", true);
+            Setting.toggle("reconectar", CONNECTION, true);
     public static final Setting<Integer> RECONNECT_SECONDS =
-            Setting.integer(
-                    "reconectar.intervalo",
-                    CONNECTION,
-                    "Intervalo entre reconexões",
-                    "s",
-                    5,
-                    1,
-                    300);
+            Setting.integer("reconectar.intervalo", CONNECTION, "s", 5, 1, 300);
 
     public static final Setting<ScreenLayout> SCREENS =
             new Setting<>(
                     "remoto.telas",
                     PORTALS,
-                    "Telas do computador remoto",
-                    "1 a 16 telas, de 320 × 200 a 15360 × 8640",
+                    null,
                     ScreenLayout.DEFAULT,
                     Setting.Kind.SCREENS,
                     List.of(),
                     ScreenLayout::parse,
                     ScreenLayout::format);
     public static final Setting<Reach> ABSOLUTE_REACH =
-            Setting.choice(
-                    "remoto.alcance", PORTALS, "Alcance do posicionamento exato", Reach.PRIMARY);
+            Setting.choice("remoto.alcance", PORTALS, Reach.PRIMARY);
     public static final Setting<Integer> EXTRA_PUSH =
-            Setting.integer(
-                    "remoto.empurrao",
-                    PORTALS,
-                    "Empurrão adicional para voltar, fora da tela principal",
-                    "px",
-                    50,
-                    0,
-                    1000);
-    public static final Setting<Side> SIDE =
-            Setting.choice("remoto.lado", PORTALS, "Lado do computador remoto", Side.LEFT);
+            Setting.integer("remoto.empurrao", PORTALS, "px", 50, 0, 1000);
+    public static final Setting<Side> SIDE = Setting.choice("remoto.lado", PORTALS, Side.LEFT);
     public static final Setting<PortalEdges.Scope> PORTAL_SCOPE =
-            Setting.choice(
-                    "portal.bordas",
-                    PORTALS,
-                    "Bordas que funcionam como portal",
-                    PortalEdges.Scope.ALL);
+            Setting.choice("portal.bordas", PORTALS, PortalEdges.Scope.ALL);
 
     /** Vazio significa todos, inclusive os que forem conectados depois. */
     public static final Setting<List<String>> MONITORS =
             new Setting<>(
                     "portal.monitores",
                     PORTALS,
-                    "Monitores participantes",
-                    "todos ou seleção",
+                    null,
                     List.of(),
                     Setting.Kind.MONITORS,
                     List.of(),
@@ -315,271 +187,108 @@ public final class Settings {
                     l -> String.join("|", l));
 
     public static final Setting<Boolean> CONFIRM_MAPPING =
-            Setting.toggle(
-                    "mapeamento.ao.conectar", PORTALS, "Confirmar mapeamento ao conectar", true);
+            Setting.toggle("mapeamento.ao.conectar", PORTALS, true);
     public static final Setting<Boolean> ARM_ON_CONNECT =
-            Setting.toggle("armar.ao.conectar", PORTALS, "Armar portais ao conectar", true);
+            Setting.toggle("armar.ao.conectar", PORTALS, true);
     public static final Setting<Boolean> DISARM_ON_MONITORS =
-            Setting.toggle(
-                    "desarmar.monitores",
-                    PORTALS,
-                    "Desarmar portais quando os monitores mudarem",
-                    true);
+            Setting.toggle("desarmar.monitores", PORTALS, true);
     public static final Setting<Boolean> RESTORE_ON_SESSION =
-            Setting.toggle(
-                    "restaurar.sessao", PORTALS, "Restaurar portais quando a sessão voltar", true);
+            Setting.toggle("restaurar.sessao", PORTALS, true);
     public static final Setting<Integer> CORNER =
-            Setting.integer(
-                    "portal.extremidades",
-                    PORTALS,
-                    "Extremidades excluídas do portal",
-                    "px",
-                    8,
-                    0,
-                    200);
+            Setting.integer("portal.extremidades", PORTALS, "px", 8, 0, 200);
     public static final Setting<Integer> READY_DISTANCE =
-            Setting.integer(
-                    "portal.afastamento",
-                    PORTALS,
-                    "Afastamento para o portal ficar pronto",
-                    "px",
-                    32,
-                    2,
-                    500);
+            Setting.integer("portal.afastamento", PORTALS, "px", 32, 2, 500);
     public static final Setting<Integer> RETURN_INSET =
-            Setting.integer(
-                    "portal.retorno",
-                    PORTALS,
-                    "Distância do ponteiro à borda no retorno",
-                    "px",
-                    12,
-                    1,
-                    499);
+            Setting.integer("portal.retorno", PORTALS, "px", 12, 1, 499);
 
     public static final Setting<Double> SENSITIVITY =
-            Setting.decimal(
-                    "mouse.sensibilidade",
-                    INPUT,
-                    "Sensibilidade do ponteiro remoto",
-                    "",
-                    1,
-                    0.1,
-                    10);
+            Setting.decimal("mouse.sensibilidade", INPUT, "", 1, 0.1, 10);
     public static final Setting<Integer> WHEEL_STEPS =
-            Setting.integer(
-                    "mouse.roda.passos", INPUT, "Passos da roda por passo físico", "", 1, 1, 10);
+            Setting.integer("mouse.roda.passos", INPUT, "", 1, 1, 10);
     public static final Setting<WheelDirection> WHEEL_DIRECTION =
-            Setting.choice("mouse.roda.sentido", INPUT, "Sentido da roda", WheelDirection.NORMAL);
+            Setting.choice("mouse.roda.sentido", INPUT, WheelDirection.NORMAL);
     public static final Setting<Extra> SIDE_BUTTONS =
-            Setting.choice("mouse.laterais", INPUT, "Botões laterais", Extra.EQUIVALENT);
+            Setting.choice("mouse.laterais", INPUT, Extra.EQUIVALENT);
     public static final Setting<Extra> HORIZONTAL_WHEEL =
-            Setting.choice("mouse.roda.horizontal", INPUT, "Roda horizontal", Extra.EQUIVALENT);
+            Setting.choice("mouse.roda.horizontal", INPUT, Extra.EQUIVALENT);
     public static final Setting<MotionMode> MOTION_MODE =
-            Setting.choice(
-                    "mouse.fontes.posicao",
-                    INPUT,
-                    "Movimento de fontes de posição",
-                    MotionMode.AUTO);
+            Setting.choice("mouse.fontes.posicao", INPUT, MotionMode.AUTO);
     public static final Setting<MediaTarget> MEDIA_TARGET =
-            Setting.choice(
-                    "teclado.multimidia",
-                    INPUT,
-                    "Destino das teclas multimídia",
-                    MediaTarget.REMOTE);
-    public static final Setting<Boolean> SYNC_LOCKS =
-            Setting.toggle("teclado.travas", INPUT, "Sincronizar Num, Caps e Scroll Lock", true);
-    public static final Setting<Hotkey> HOTKEY_EMERGENCY =
-            hotkey("atalho.emergencia", "Atalho de emergência", 0x7B, true);
-    public static final Setting<Hotkey> HOTKEY_TOGGLE =
-            hotkey("atalho.alternar", "Atalho para alternar controle", 0x7A, false);
-    public static final Setting<Hotkey> HOTKEY_CAD =
-            hotkey("atalho.ctrlaltdel", "Atalho para enviar Ctrl+Alt+Del", 0x79, false);
+            Setting.choice("teclado.multimidia", INPUT, MediaTarget.REMOTE);
+    public static final Setting<Boolean> SYNC_LOCKS = Setting.toggle("teclado.travas", INPUT, true);
+    public static final Setting<Hotkey> HOTKEY_EMERGENCY = hotkey("atalho.emergencia", 0x7B, true);
+    public static final Setting<Hotkey> HOTKEY_TOGGLE = hotkey("atalho.alternar", 0x7A, false);
+    public static final Setting<Hotkey> HOTKEY_CAD = hotkey("atalho.ctrlaltdel", 0x79, false);
     public static final Setting<Hotkey> HOTKEY_RECENTER =
-            hotkey("atalho.reposicionar", "Atalho para reposicionar o ponteiro", 0x78, false);
+            hotkey("atalho.reposicionar", 0x78, false);
 
     public static final Setting<Boolean> START_WITH_WINDOWS =
-            Setting.toggle("app.iniciar.windows", APP, "Iniciar com o Windows", false);
+            Setting.toggle("app.iniciar.windows", APP, false);
     public static final Setting<Boolean> START_MINIMIZED =
-            Setting.toggle("app.iniciar.bandeja", APP, "Iniciar minimizada na bandeja", false);
+            Setting.toggle("app.iniciar.bandeja", APP, false);
     public static final Setting<OnMinimize> ON_MINIMIZE =
-            Setting.choice("app.ao.minimizar", APP, "Ao minimizar", OnMinimize.TRAY);
+            Setting.choice("app.ao.minimizar", APP, OnMinimize.TRAY);
     public static final Setting<OnClose> ON_CLOSE =
-            Setting.choice("app.ao.fechar", APP, "Ao fechar a janela", OnClose.EXIT);
+            Setting.choice("app.ao.fechar", APP, OnClose.EXIT);
     public static final Setting<Notify> NOTIFICATIONS =
-            Setting.choice("app.notificacoes", APP, "Notificações do Windows", Notify.FAILURES);
+            Setting.choice("app.notificacoes", APP, Notify.FAILURES);
     public static final Setting<Integer> REFRESH_RATE =
-            Setting.integer(
-                    "app.atualizacoes", APP, "Atualizações da janela por segundo", "", 10, 1, 60);
+            Setting.integer("app.atualizacoes", APP, "", 10, 1, 60);
     public static final Setting<Integer> LOG_SIZE =
-            Setting.integer(
-                    "app.registro",
-                    APP,
-                    "Tamanho do registro",
-                    "caracteres",
-                    24_000,
-                    1_000,
-                    1_000_000);
+            Setting.integer("app.registro", APP, "characters", 24_000, 1_000, 1_000_000);
     public static final Setting<Boolean> LOG_FILE =
-            Setting.toggle("app.registro.arquivo", APP, "Gravar o registro em arquivo", false);
+            Setting.toggle("app.registro.arquivo", APP, false);
     public static final Setting<Integer> LOG_FILE_SIZE =
-            Setting.integer(
-                    "app.registro.arquivo.tamanho",
-                    APP,
-                    "Tamanho de cada arquivo do registro",
-                    "KB",
-                    1_024,
-                    16,
-                    102_400);
+            Setting.integer("app.registro.arquivo.tamanho", APP, "KB", 1_024, 16, 102_400);
     public static final Setting<Integer> LOG_FILE_KEEP =
-            Setting.integer(
-                    "app.registro.arquivo.anteriores",
-                    APP,
-                    "Arquivos anteriores do registro mantidos",
-                    "",
-                    3,
-                    0,
-                    10);
+            Setting.integer("app.registro.arquivo.anteriores", APP, "", 3, 0, 10);
 
-    public static final Setting<Role> ROLE =
-            Setting.choice(
-                    "app.papel", APP, "Papel deste computador (vale ao reabrir)", Role.LOCAL);
+    /** Idioma da interface (RF-149): o do Windows, até o usuário escolher outro. */
+    public static final Setting<Language> LANGUAGE =
+            Setting.choice("app.idioma", APP, Language.SYSTEM);
+
+    public static final Setting<Role> ROLE = Setting.choice("app.papel", APP, Role.LOCAL);
 
     public static final Setting<Boolean> CHANNEL_ENABLED =
-            Setting.toggle(
-                    "canal.usar", CHANNEL, "Usar o programa do computador remoto, se houver", true);
+            Setting.toggle("canal.usar", CHANNEL, true);
     public static final Setting<PointerSpeed> CHANNEL_SPEED =
-            Setting.choice(
-                    "canal.velocidade",
-                    CHANNEL,
-                    "Velocidade do ponteiro com a posição real",
-                    PointerSpeed.REMOTE);
+            Setting.choice("canal.velocidade", CHANNEL, PointerSpeed.REMOTE);
     public static final Setting<Integer> CHANNEL_ABSENCE =
-            Setting.integer(
-                    "canal.ausencia",
-                    CHANNEL,
-                    "Tempo para perceber a ausência do programa",
-                    "s",
-                    3,
-                    1,
-                    30);
+            Setting.integer("canal.ausencia", CHANNEL, "s", 3, 1, 30);
     public static final Setting<Integer> CHANNEL_POSITION_WAIT =
-            Setting.integer(
-                    "canal.posicao.espera",
-                    CHANNEL,
-                    "Tempo sem a posição real até usar a estimada",
-                    "ms",
-                    300,
-                    100,
-                    3000);
+            Setting.integer("canal.posicao.espera", CHANNEL, "ms", 300, 100, 3000);
     public static final Setting<Integer> CHANNEL_BLOCK =
-            Setting.integer(
-                    "canal.bloco",
-                    CHANNEL,
-                    "Tamanho máximo dos blocos durante o controle",
-                    "bytes",
-                    16,
-                    16,
-                    63);
+            Setting.integer("canal.bloco", CHANNEL, "bytes", 16, 16, 63);
     public static final Setting<ClipboardMode> CLIPBOARD =
-            Setting.choice(
-                    "area.transferencia",
-                    CHANNEL,
-                    "Copiar e colar com o outro computador",
-                    ClipboardMode.OFF);
+            Setting.choice("area.transferencia", CHANNEL, ClipboardMode.OFF);
     public static final Setting<Integer> CLIPBOARD_CONFIRM =
-            Setting.integer(
-                    "area.transferencia.confirmar",
-                    CHANNEL,
-                    "Enviar sem pedir confirmação até (comprimido)",
-                    "KB",
-                    64,
-                    1,
-                    4096);
+            Setting.integer("area.transferencia.confirmar", CHANNEL, "KB", 64, 1, 4096);
 
     public static final Setting<Integer> CONNECT_TIMEOUT =
-            Setting.integer(
-                    "avancado.conexao",
-                    ADVANCED,
-                    "Duração máxima da tentativa de conexão",
-                    "s",
-                    5,
-                    1,
-                    30);
+            Setting.integer("avancado.conexao", ADVANCED, "s", 5, 1, 30);
     public static final Setting<Integer> REPLY_TIMEOUT =
-            Setting.integer(
-                    "avancado.resposta",
-                    ADVANCED,
-                    "Espera pela resposta do adaptador",
-                    "ms",
-                    500,
-                    100,
-                    2000);
+            Setting.integer("avancado.resposta", ADVANCED, "ms", 500, 100, 2000);
     public static final Setting<Integer> HEALTH_INTERVAL =
-            Setting.integer(
-                    "avancado.saude",
-                    ADVANCED,
-                    "Intervalo da verificação de saúde",
-                    "ms",
-                    250,
-                    100,
-                    5000);
+            Setting.integer("avancado.saude", ADVANCED, "ms", 250, 100, 5000);
     public static final Setting<Integer> MAX_PENDING =
-            Setting.integer(
-                    "avancado.fila", ADVANCED, "Máximo de comandos acumulados", "", 128, 16, 1024);
+            Setting.integer("avancado.fila", ADVANCED, "", 128, 16, 1024);
     public static final Setting<Double> CAPTURE_STALL =
-            Setting.decimal(
-                    "avancado.captura.reacao",
-                    ADVANCED,
-                    "Tempo sem reação da captura",
-                    "s",
-                    1.5,
-                    0.5,
-                    5);
+            Setting.decimal("avancado.captura.reacao", ADVANCED, "s", 1.5, 0.5, 5);
     public static final Setting<Integer> CAPTURE_START =
-            Setting.integer(
-                    "avancado.captura.inicio",
-                    ADVANCED,
-                    "Espera pelo início da captura",
-                    "s",
-                    10,
-                    1,
-                    60);
+            Setting.integer("avancado.captura.inicio", ADVANCED, "s", 10, 1, 60);
     public static final Setting<Integer> EXIT_TIMEOUT =
-            Setting.integer(
-                    "avancado.encerrar",
-                    ADVANCED,
-                    "Espera pelo adaptador ao encerrar",
-                    "s",
-                    3,
-                    0,
-                    10);
+            Setting.integer("avancado.encerrar", ADVANCED, "s", 3, 0, 10);
     public static final Setting<Integer> MAX_RELATIVE =
-            Setting.integer(
-                    "avancado.deslocamento",
-                    ADVANCED,
-                    "Deslocamento máximo por mensagem",
-                    "unidades",
-                    127,
-                    1,
-                    127);
+            Setting.integer("avancado.deslocamento", ADVANCED, "units", 127, 1, 127);
     public static final Setting<ButtonMode> BUTTON_MODE =
-            Setting.choice(
-                    "avancado.botoes", ADVANCED, "Envio dos botões do mouse", ButtonMode.AUTO);
+            Setting.choice("avancado.botoes", ADVANCED, ButtonMode.AUTO);
     public static final Setting<Integer> TEST_UNITS =
-            Setting.integer(
-                    "avancado.teste.unidades",
-                    ADVANCED,
-                    "Deslocamento do teste híbrido",
-                    "unidades",
-                    64,
-                    1,
-                    127);
+            Setting.integer("avancado.teste.unidades", ADVANCED, "units", 64, 1, 127);
     public static final Setting<Side> TEST_DIRECTION =
             new Setting<>(
                     "avancado.teste.direcao",
                     ADVANCED,
-                    "Direção do teste híbrido",
-                    "cima, baixo, esquerda, direita",
+                    null,
                     Side.DOWN,
                     Setting.Kind.CHOICE,
                     List.of(Side.values()),
@@ -631,6 +340,7 @@ public final class Settings {
                     LOG_FILE,
                     LOG_FILE_SIZE,
                     LOG_FILE_KEEP,
+                    LANGUAGE,
                     ROLE,
                     CHANNEL_ENABLED,
                     CHANNEL_SPEED,
@@ -656,7 +366,7 @@ public final class Settings {
      * janela.
      */
     public static final Setting<Boolean> ADAPTER_SEEN =
-            Setting.toggle("adaptador.conhecido", CONNECTION, "Adaptador conhecido", false);
+            Setting.toggle("adaptador.conhecido", CONNECTION, false);
 
     private static final List<Setting<?>> STORED =
             Stream.concat(ALL.stream(), Stream.of(ADAPTER_SEEN)).toList();
@@ -664,7 +374,7 @@ public final class Settings {
     private final Path file;
     private final Map<Setting<?>, Object> values = new ConcurrentHashMap<>();
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
-    private final List<String> warnings = new ArrayList<>();
+    private final List<Supplier<String>> warnings = new ArrayList<>();
 
     /** Somente com o lock do objeto. */
     private boolean saving = true;
@@ -677,21 +387,19 @@ public final class Settings {
         }
     }
 
-    private static Setting<Hotkey> hotkey(String key, String label, int vk, boolean required) {
+    private static Setting<Hotkey> hotkey(String key, int vk, boolean required) {
         Hotkey def = new Hotkey(Hotkey.CTRL | Hotkey.ALT | Hotkey.SHIFT, vk);
         return new Setting<>(
                 key,
                 INPUT,
-                label,
-                required ? "combinação válida" : "combinação válida ou nenhum",
+                () -> Texts.get(required ? "setting.hotkey.limits" : "setting.hotkey.limits.none"),
                 def,
                 Setting.Kind.HOTKEY,
                 List.of(),
                 s -> {
                     Hotkey h = Hotkey.parse(s);
                     if (required && h.none()) {
-                        throw new IllegalArgumentException(
-                                "O atalho de emergência pode ser trocado, mas não desativado.");
+                        throw new IllegalArgumentException(Texts.get("setting.hotkey.required"));
                     }
                     return h;
                 },
@@ -703,10 +411,8 @@ public final class Settings {
         try (Reader r = Files.newBufferedReader(file)) {
             p.load(r);
         } catch (IOException | RuntimeException e) {
-            warnings.add(
-                    "As configurações não puderam ser lidas; valem os padrões. ("
-                            + e.getMessage()
-                            + ")");
+            String reason = e.getMessage();
+            warnings.add(() -> Texts.get("settings.unreadable", reason));
             return;
         }
         for (Setting<?> s : STORED) {
@@ -715,19 +421,28 @@ public final class Settings {
                 try {
                     values.put(s, s.parse(text));
                 } catch (RuntimeException e) {
-                    warnings.add("Configuração inválida; vale o padrão. " + e.getMessage());
+                    // Explicado de novo ao ser mostrado, no idioma em uso.
+                    warnings.add(() -> {
+                        try {
+                            s.parse(text);
+                            return Texts.get("settings.invalid", "");
+                        } catch (RuntimeException again) {
+                            return Texts.get("settings.invalid", again.getMessage());
+                        }
+                    });
                 }
             }
         }
-        String conflict = conflict(values, List.of());
-        if (conflict != null) {
+        if (conflict(values, List.of()) != null) {
+            Map<Setting<?>, Object> loaded = Map.copyOf(values);
             values.clear();
-            warnings.add("Configurações incompatíveis entre si; valem os padrões. " + conflict);
+            warnings.add(() -> Texts.get("settings.conflict", conflict(loaded, List.of())));
         }
     }
 
+    /** Avisos da leitura do arquivo, no idioma em uso. */
     public List<String> warnings() {
-        return warnings;
+        return warnings.stream().map(Supplier::get).toList();
     }
 
     @SuppressWarnings("unchecked")
@@ -780,7 +495,7 @@ public final class Settings {
         int corner = value(candidate, CORNER);
         Side side = value(candidate, SIDE);
         if (value(candidate, RETURN_INSET) >= ready) {
-            return "A distância do ponteiro à borda no retorno deve ser menor que o afastamento do portal.";
+            return Texts.get("settings.conflict.return");
         }
         List<String> chosen = value(candidate, MONITORS);
         for (Monitor m : monitors) {
@@ -789,9 +504,7 @@ public final class Settings {
             }
             int depth = side.horizontal() ? m.box().w() : m.box().h();
             if (ready * 2 >= depth || corner * 2 >= m.box().alongLength(side)) {
-                return "As distâncias do portal são grandes demais para o monitor "
-                        + m.name()
-                        + ".";
+                return Texts.get("settings.conflict.monitor", m.name());
             }
         }
         List<Hotkey> hotkeys =
@@ -803,7 +516,7 @@ public final class Settings {
         List<Hotkey> used = hotkeys.stream().filter(h -> !h.none()).toList();
         return used.stream().collect(Collectors.toSet()).size() == used.size()
                 ? null
-                : "Dois atalhos usam a mesma combinação.";
+                : Texts.get("settings.conflict.hotkeys");
     }
 
     @SuppressWarnings("unchecked")

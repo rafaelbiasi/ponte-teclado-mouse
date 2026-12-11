@@ -2,6 +2,7 @@ package br.com.rafaelbiasi.kvm.ui;
 
 import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.function.BiConsumer;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -12,12 +13,13 @@ import javax.swing.SwingUtilities;
  * código é perguntado uma vez; fechar a pergunta conta como recusa.
  */
 final class PairingPrompt {
-    private final String other;
+    /** Verdadeiro na janela do computador remoto: o outro é o computador local. */
+    private final boolean otherIsLocal;
+
     private String asked;
 
-    /** {@code other}: o outro computador, como "computador remoto". */
-    PairingPrompt(String other) {
-        this.other = other;
+    PairingPrompt(boolean otherIsLocal) {
+        this.otherIsLocal = otherIsLocal;
     }
 
     /** Chamado pela atualização periódica da janela, na EDT. */
@@ -28,29 +30,20 @@ final class PairingPrompt {
         asked = r.code();
         // Fora da atualização: a pergunta espera o usuário.
         SwingUtilities.invokeLater(() -> {
+            String side = otherIsLocal ? "local" : "remote";
             String text =
-                    "O programa do "
-                            + other
-                            + " quer se conectar pelo canal cifrado.\n\n"
-                            + "Código: "
-                            + r.code()
-                            + "\n\n"
-                            + "O mesmo código aparece no "
-                            + other
-                            + "? Confirme só se for igual nos dois."
+                    Texts.get("pairingPrompt.question." + side, r.code())
                             + (r.replacing()
-                                    ? "\n\nAtenção: este computador já estava pareado com outra "
-                                            + "identidade. Confirme só se você reinstalou ou trocou "
-                                            + "o programa do "
-                                            + other
-                                            + " ou apagou a pasta de configurações dele."
+                                    ? "\n\n" + Texts.get("pairingPrompt.replacing." + side)
                                     : "");
-            Object[] options = {"O código é igual", "É diferente"};
+            Object[] options = {
+                Texts.get("pairingPrompt.same"), Texts.get("pairingPrompt.different")
+            };
             int choice =
                     JOptionPane.showOptionDialog(
                             frame.isShowing() ? frame : null,
                             text,
-                            Main.TITLE + ": pareamento",
+                            Texts.get("pairingPrompt.title", Main.title()),
                             JOptionPane.YES_NO_OPTION,
                             r.replacing()
                                     ? JOptionPane.WARNING_MESSAGE

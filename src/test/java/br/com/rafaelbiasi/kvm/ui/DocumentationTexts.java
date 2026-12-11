@@ -4,6 +4,8 @@ import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.Version;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.i18n.Language;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -14,16 +16,20 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Textos que as imagens de {@code docs/imagens} mostram, sem abrir nenhuma janela: o título, as
- * configurações de cada aba, com padrão e limites, e os textos escritos no código das janelas. O
- * gerador ({@link DocumentationImages}) os grava em {@link #FILE} junto com as imagens, e {@code
- * DocumentationImagesCurrentTest} avisa quando eles mudam sem as imagens.
+ * Textos que as imagens de {@code docs/imagens/<idioma>} mostram, sem abrir nenhuma janela: o
+ * título, as configurações de cada aba, com padrão e limites, e os textos que o código das janelas
+ * usa, no idioma das imagens. O gerador ({@link DocumentationImages}) os grava em {@link #FILE}
+ * junto com as imagens, e {@code DocumentationImagesCurrentTest} avisa quando eles mudam sem as
+ * imagens.
  *
  * <p>Só o que vem do código entra aqui: o registro, os monitores e as portas, que dependem do
  * computador e do momento, ficam de fora.
  */
 final class DocumentationTexts {
     static final String FILE = "textos.txt";
+
+    /** Idiomas das imagens: o do LEIAME e o do README (RF-149). */
+    static final List<Language> LANGUAGES = List.of(Language.PT_BR, Language.EN_US);
 
     /** Janelas cujos textos aparecem nas imagens. */
     private static final List<String> SOURCES =
@@ -40,24 +46,44 @@ final class DocumentationTexts {
 
     private DocumentationTexts() {}
 
-    static List<String> current() throws IOException {
+    /** Pasta das imagens de um idioma, como {@code docs/imagens/pt-BR}. */
+    static Path folder(Path images, Language language) {
+        return images.resolve(language.locale().toLanguageTag());
+    }
+
+    /** Os textos no idioma; depois, volta ao idioma que estava em uso. */
+    static List<String> current(Language language) throws IOException {
+        Language before = Texts.language();
+        Texts.use(language);
+        try {
+            return current();
+        } finally {
+            Texts.use(before);
+        }
+    }
+
+    private static List<String> current() throws IOException {
         List<String> out = new ArrayList<>();
-        out.add("Título: " + Main.TITLE + " " + Version.NUMBER);
+        out.add("Título: " + Main.title() + " " + Version.number());
         String group = null;
         for (Setting<?> s : Settings.ALL) {
-            if (!s.group.equals(group)) {
-                group = s.group;
+            if (!s.group().equals(group)) {
+                group = s.group();
                 out.add("");
                 out.add("[Configurações: " + group + "]");
             }
             out.add(
-                    (s.kind == Setting.Kind.SCREENS ? "" : s.label + " | ")
+                    (s.kind == Setting.Kind.SCREENS ? "" : s.label() + " | ")
                             + SettingsDialog.hintText(s));
         }
         for (String name : SOURCES) {
             out.add("");
             out.add("[" + name + "]");
-            out.addAll(literals(Files.readString(SOURCE_DIR.resolve(name + ".java"))));
+            for (String literal : literals(Files.readString(SOURCE_DIR.resolve(name + ".java")))) {
+                // Uma chave aparece como o texto no idioma, uma linha por linha do texto.
+                String text = Texts.has(literal) ? Texts.get(literal) : literal;
+                out.addAll(text.lines().map(String::strip).filter(l -> !l.isEmpty()).toList());
+            }
         }
         return out;
     }
@@ -102,10 +128,10 @@ final class DocumentationTexts {
         return List.copyOf(found);
     }
 
-    static void write(Path directory) throws IOException {
+    static void write(Path directory, Language language) throws IOException {
         Files.writeString(
                 directory.resolve(FILE),
-                HEADER + String.join("\n", current()) + "\n",
+                HEADER + String.join("\n", current(language)) + "\n",
                 StandardCharsets.UTF_8);
     }
 

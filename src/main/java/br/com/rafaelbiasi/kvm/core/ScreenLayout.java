@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.core;
 
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -54,27 +55,27 @@ public final class ScreenLayout {
     /** Motivo pelo qual a disposição é inválida, ou {@code null}. */
     public static String problem(List<Screen> screens) {
         if (screens.isEmpty() || screens.size() > MAX_SCREENS) {
-            return "O computador remoto deve ter de 1 a " + MAX_SCREENS + " telas.";
+            return Texts.get("screens.count", MAX_SCREENS);
         }
         if (screens.stream().filter(Screen::primary).count() != 1) {
-            return "Exatamente uma tela deve ser a principal.";
+            return Texts.get("screens.onePrimary");
         }
         for (Screen s : screens) {
             Box b = s.box();
             if (b.w() < 320 || b.w() > 15360 || b.h() < 200 || b.h() > 8640) {
-                return "Cada tela deve ter de 320 × 200 a 15360 × 8640 pixels.";
+                return Texts.get("screens.size");
             }
             if (Math.abs((long) b.x()) > 1_000_000 || Math.abs((long) b.y()) > 1_000_000) {
-                return "A posição de uma das telas está fora do limite.";
+                return Texts.get("screens.position");
             }
             if (!(s.pixelsPerUnit() >= 0.1 && s.pixelsPerUnit() <= 10)) {
-                return "Pixels por unidade de deslocamento: de 0,1 a 10,0.";
+                return Texts.get("screens.scale");
             }
         }
         for (int i = 0; i < screens.size(); i++) {
             for (int j = i + 1; j < screens.size(); j++) {
                 if (screens.get(i).box().overlaps(screens.get(j).box())) {
-                    return "As telas " + (i + 1) + " e " + (j + 1) + " estão sobrepostas.";
+                    return Texts.get("screens.overlap", i + 1, j + 1);
                 }
             }
         }
@@ -86,9 +87,7 @@ public final class ScreenLayout {
                 }
             }
         }
-        return reached.size() == screens.size()
-                ? null
-                : "Cada tela deve encostar em outra, formando um único conjunto.";
+        return reached.size() == screens.size() ? null : Texts.get("screens.apart");
     }
 
     private static boolean containsSame(List<Screen> list, Screen s) {
@@ -329,8 +328,7 @@ public final class ScreenLayout {
                                 Double.parseDouble(f[4])));
             }
         } catch (RuntimeException e) {
-            throw new IllegalArgumentException(
-                    "Descrição das telas do computador remoto inválida.");
+            throw new IllegalArgumentException(Texts.get("screens.invalid"));
         }
         return new ScreenLayout(list);
     }

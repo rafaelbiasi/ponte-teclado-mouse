@@ -14,6 +14,8 @@ import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.core.Screen;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
+import br.com.rafaelbiasi.kvm.i18n.Language;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -63,14 +65,14 @@ final class SettingsDialog {
 
     SettingsDialog(JFrame owner, Application app) {
         this.app = app;
-        dialog = new JDialog(owner, "Configurações", true);
+        dialog = new JDialog(owner, Texts.get("settingsDialog.title"), true);
         layout =
                 new LayoutEditor(app.controller::monitors, this::previewPortals, this::sideDragged);
 
         JTabbedPane tabs = new JTabbedPane();
         Map<String, JPanel> groups = new LinkedHashMap<>();
         for (Setting<?> s : Settings.ALL) {
-            JPanel panel = groups.computeIfAbsent(s.group, k -> new JPanel(new GridBagLayout()));
+            JPanel panel = groups.computeIfAbsent(s.group(), k -> new JPanel(new GridBagLayout()));
             editors.put(s, editor(s));
             addRow(panel, s);
         }
@@ -83,19 +85,19 @@ final class SettingsDialog {
             tabs.addTab(name, scroll);
         });
 
-        JButton restore = new JButton("Restaurar todos os padrões");
+        JButton restore = new JButton(Texts.get("settingsDialog.restoreAll"));
         restore.addActionListener(
                 e -> Settings.ALL.forEach(s -> editors.get(s).write().accept(s.defaultValue)));
-        JButton erase = new JButton("Apagar dados e encerrar");
+        JButton erase = new JButton(Texts.get("settingsDialog.erase"));
         erase.addActionListener(e -> {
             if (EraseConfirmation.ask(dialog, app.directory())) {
                 dialog.dispose();
                 app.eraseAndExit();
             }
         });
-        JButton save = new JButton("Salvar");
+        JButton save = new JButton(Texts.get("settingsDialog.save"));
         save.addActionListener(e -> save());
-        JButton cancel = new JButton("Cancelar");
+        JButton cancel = new JButton(Texts.get("settingsDialog.cancel"));
         cancel.addActionListener(e -> dialog.dispose());
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         right.add(save);
@@ -140,8 +142,8 @@ final class SettingsDialog {
         c.gridy = panel.getComponentCount();
         c.insets = new Insets(3, 8, 3, 8);
         c.anchor = GridBagConstraints.WEST;
-        JButton reset = new JButton("Padrão");
-        reset.setToolTipText("Restaurar o padrão de: " + s.label);
+        JButton reset = new JButton(Texts.get("settingsDialog.default"));
+        reset.setToolTipText(Texts.get("settingsDialog.defaultTip", s.label()));
         reset.addActionListener(e -> editors.get(s).write().accept(s.defaultValue));
         JComponent component = editors.get(s).component();
         if (s.kind == Setting.Kind.SCREENS) {
@@ -158,7 +160,7 @@ final class SettingsDialog {
             rows.put(s, List.of(box));
             return;
         }
-        JLabel label = new JLabel(s.label);
+        JLabel label = new JLabel(s.label());
         panel.add(label, c);
         panel.add(component, c);
         c.weightx = 1;
@@ -175,14 +177,18 @@ final class SettingsDialog {
      */
     static String hintText(Setting<?> s) {
         if (s.kind == Setting.Kind.SCREENS) {
-            return "Padrão: uma tela de 1920 × 1080. Limites: " + s.limits;
+            return Texts.get("settingsDialog.hintScreens", s.limits());
         }
-        String def = s.kind == Setting.Kind.MONITORS ? "Todos" : s.display(s.defaultValue);
-        return "Padrão: "
-                + (def.isEmpty() ? "Nenhuma" : def)
-                + (s.kind == Setting.Kind.TOGGLE || s.kind == Setting.Kind.CHOICE
-                        ? ""
-                        : ". Limites: " + s.limits);
+        String def =
+                s.kind == Setting.Kind.MONITORS
+                        ? Texts.get("settingsDialog.all")
+                        : s.display(s.defaultValue);
+        if (def.isEmpty()) {
+            def = Texts.get("settingsDialog.noneDefault");
+        }
+        return s.kind == Setting.Kind.TOGGLE || s.kind == Setting.Kind.CHOICE
+                ? Texts.get("settingsDialog.hint", def)
+                : Texts.get("settingsDialog.hintLimits", def, s.limits());
     }
 
     private static JLabel hint(String text) {
@@ -196,7 +202,7 @@ final class SettingsDialog {
     private Editor editor(Setting<?> s) {
         return switch (s.kind) {
             case TOGGLE -> {
-                JCheckBox box = new JCheckBox("Ligado");
+                JCheckBox box = new JCheckBox(Texts.get("setting.on"));
                 yield new Editor(box, box::isSelected, v -> box.setSelected((Boolean) v));
             }
             case CHOICE -> choice(s);
@@ -272,11 +278,31 @@ final class SettingsDialog {
         JCheckBox ctrl = new JCheckBox("Ctrl");
         JCheckBox alt = new JCheckBox("Alt");
         JCheckBox shift = new JCheckBox("Shift");
-        JComboBox<String> key = new JComboBox<>();
+        // Teclas pelo código; o nome aparece no idioma em uso, e 0 é nenhuma.
+        JComboBox<Integer> key = new JComboBox<>();
         if (s != Settings.HOTKEY_EMERGENCY) {
-            key.addItem("Nenhum");
+            key.addItem(0);
         }
-        Hotkey.KEYS.values().forEach(key::addItem);
+        Hotkey.KEYS.keySet().forEach(key::addItem);
+        key.setRenderer(
+                new DefaultListCellRenderer() {
+                    @Override
+                    public Component getListCellRendererComponent(
+                            JList<?> list,
+                            Object value,
+                            int index,
+                            boolean selected,
+                            boolean focus) {
+                        return super.getListCellRendererComponent(
+                                list,
+                                value instanceof Integer vk && vk != 0
+                                        ? Hotkey.keyLabel(vk)
+                                        : Texts.get("hotkey.none"),
+                                index,
+                                selected,
+                                focus);
+                    }
+                });
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         panel.add(ctrl);
         panel.add(alt);
@@ -285,10 +311,11 @@ final class SettingsDialog {
         return new Editor(
                 panel,
                 () -> {
-                    String name = (String) key.getSelectedItem();
+                    Integer vk = (Integer) key.getSelectedItem();
+                    String name = vk == null || vk == 0 ? "" : Hotkey.KEYS.get(vk);
                     return s.parse(
-                            "Nenhum".equals(name)
-                                    ? name
+                            name.isEmpty()
+                                    ? Hotkey.NONE.toString()
                                     : (ctrl.isSelected() ? "Ctrl+" : "")
                                             + (alt.isSelected() ? "Alt+" : "")
                                             + (shift.isSelected() ? "Shift+" : "")
@@ -299,18 +326,18 @@ final class SettingsDialog {
                     ctrl.setSelected((h.modifiers() & Hotkey.CTRL) != 0);
                     alt.setSelected((h.modifiers() & Hotkey.ALT) != 0);
                     shift.setSelected((h.modifiers() & Hotkey.SHIFT) != 0);
-                    key.setSelectedItem(h.none() ? "Nenhum" : Hotkey.KEYS.get(h.vk()));
+                    key.setSelectedItem(h.vk());
                 });
     }
 
     /** Lista vazia significa todos, inclusive os que forem conectados depois. */
     private Editor monitors() {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-        JCheckBox all = new JCheckBox("Todos");
+        JCheckBox all = new JCheckBox(Texts.get("settingsDialog.all"));
         panel.add(all);
         Map<String, JCheckBox> boxes = new LinkedHashMap<>();
         for (Monitor m : app.controller.monitors()) {
-            boxes.put(m.id(), new JCheckBox(m.name().replace("DISPLAY", "Monitor ")));
+            boxes.put(m.id(), new JCheckBox(m.shortName()));
         }
         // Escolhidos que não estão conectados agora são preservados.
         List<String> absent = new ArrayList<>();
@@ -338,7 +365,7 @@ final class SettingsDialog {
                         chosen.addAll(absent);
                         if (chosen.isEmpty()) {
                             throw new IllegalArgumentException(
-                                    "Monitores participantes: escolha ao menos um ou marque Todos.");
+                                    Texts.get("settingsDialog.noMonitor"));
                         }
                     }
                     return List.copyOf(chosen);
@@ -395,10 +422,11 @@ final class SettingsDialog {
         ScreenLayout before = app.settings.get(Settings.SCREENS);
         ButtonMode modeBefore = app.settings.get(Settings.BUTTON_MODE);
         Settings.Role roleBefore = app.settings.get(Settings.ROLE);
+        Language languageBefore = app.settings.get(Settings.LANGUAGE);
         try {
             app.settings.update(values);
         } catch (IOException e) {
-            warn("As alterações valem agora, mas não puderam ser gravadas: " + e.getMessage());
+            warn(Texts.get("settingsDialog.notSaved", e.getMessage()));
         }
         ScreenLayout now = (ScreenLayout) values.get(Settings.SCREENS);
         boolean several =
@@ -408,34 +436,32 @@ final class SettingsDialog {
         if (several && !boxes(before).equals(boxes(now))) {
             JOptionPane.showMessageDialog(
                     dialog,
-                    """
-                    Para que o ponteiro seja preciso em todas as telas, desligue no Windows do computador remoto:
-
-                    •  "Aumentar a precisão do ponteiro"
-                    •  "Facilitar o movimento do cursor entre telas"
-
-                    Se preferir mantê-las ligadas, reduza o "Deslocamento máximo por mensagem", em Avançadas.
-                    Em seguida, use "Calibrar telas" na janela principal.\
-                    """,
-                    "Várias telas",
+                    Texts.get("settingsDialog.severalScreens"),
+                    Texts.get("settingsDialog.severalScreensTitle"),
                     JOptionPane.INFORMATION_MESSAGE);
         }
         if (several
                 && values.get(Settings.BUTTON_MODE) == ButtonMode.ABSOLUTE
                 && (modeBefore != ButtonMode.ABSOLUTE || before.single())) {
-            warn(
-                    "Com o envio absoluto dos botões, não é possível arrastar itens entre as telas do computador remoto.");
+            warn(Texts.get("settingsDialog.absoluteButtons"));
         }
         dialog.dispose();
-        if (values.get(Settings.ROLE) != roleBefore
+        // Papel e idioma valem ao reabrir (RF-110 e RF-149).
+        String reopen =
+                values.get(Settings.ROLE) != roleBefore
+                        ? Texts.get(
+                                "settingsDialog.reopenRole",
+                                ((Settings.Role) values.get(Settings.ROLE))
+                                        .label()
+                                        .toLowerCase(Texts.locale()))
+                        : values.get(Settings.LANGUAGE) != languageBefore
+                                ? Texts.get("settingsDialog.reopenLanguage")
+                                : null;
+        if (reopen != null
                 && JOptionPane.showConfirmDialog(
                                 dialog.getOwner(),
-                                "O papel vale ao reabrir a aplicação. Reabrir agora como "
-                                        + ((Settings.Role) values.get(Settings.ROLE))
-                                                .label()
-                                                .toLowerCase()
-                                        + "?",
-                                "Configurações",
+                                reopen,
+                                Texts.get("settingsDialog.title"),
                                 JOptionPane.YES_NO_OPTION)
                         == JOptionPane.YES_OPTION) {
             Main.restart();
@@ -447,6 +473,7 @@ final class SettingsDialog {
     }
 
     private void warn(String text) {
-        JOptionPane.showMessageDialog(dialog, text, "Configurações", JOptionPane.WARNING_MESSAGE);
+        JOptionPane.showMessageDialog(
+                dialog, text, Texts.get("settingsDialog.title"), JOptionPane.WARNING_MESSAGE);
     }
 }

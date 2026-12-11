@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.channel;
 
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -88,22 +89,10 @@ public final class Pairing {
         if (unreadable != null) {
             try {
                 String kept = vault.setAside();
-                problem.accept(
-                        "A identidade do canal não pôde ser lida ("
-                                + unreadable
-                                + "). O arquivo foi mantido como "
-                                + kept
-                                + ", uma nova identidade foi criada, e o pareamento será pedido"
-                                + " de novo.");
+                problem.accept(Texts.get("pairing.setAside", unreadable, kept));
             } catch (IOException | RuntimeException e) {
                 persistent = false;
-                problem.accept(
-                        "A identidade do canal não pôde ser lida ("
-                                + unreadable
-                                + ") nem guardada à parte ("
-                                + reason(e)
-                                + "). O arquivo não foi alterado, e uma nova identidade vale só"
-                                + " para esta execução; o pareamento será pedido de novo.");
+                problem.accept(Texts.get("pairing.notSetAside", unreadable, reason(e)));
             }
         }
         KeyPair pair = generate();
@@ -112,10 +101,7 @@ public final class Pairing {
             try {
                 p.save();
             } catch (IOException e) {
-                problem.accept(
-                        "A identidade do canal não pôde ser gravada ("
-                                + reason(e)
-                                + "). O pareamento será pedido a cada execução.");
+                problem.accept(Texts.get("pairing.notSaved", reason(e)));
             }
         }
         return p;
@@ -171,7 +157,7 @@ public final class Pairing {
      */
     public synchronized void trust(byte[] key) throws IOException {
         if (key.length != KEY) {
-            throw new IllegalArgumentException("chave inválida");
+            throw new IllegalArgumentException(Texts.get("pairing.invalidKey"));
         }
         trusted = key.clone();
         save();
@@ -198,14 +184,14 @@ public final class Pairing {
      */
     static byte[] agree(PrivateKey own, byte[] peer) throws GeneralSecurityException {
         if (peer.length != KEY) {
-            throw new GeneralSecurityException("chave inválida");
+            throw new GeneralSecurityException(Texts.get("pairing.invalidKey"));
         }
         KeyAgreement a = KeyAgreement.getInstance("X25519");
         a.init(own);
         a.doPhase(publicKey(peer), true);
         byte[] secret = a.generateSecret();
         if (MessageDigest.isEqual(secret, new byte[secret.length])) {
-            throw new GeneralSecurityException("segredo nulo");
+            throw new GeneralSecurityException(Texts.get("pairing.nullSecret"));
         }
         return secret;
     }
@@ -227,7 +213,7 @@ public final class Pairing {
     private void save() throws IOException {
         if (!persistent) {
             // Gravar substituiria a identidade que não pôde ser guardada à parte.
-            throw new IOException("a identidade gravada não pôde ser lida nem guardada à parte");
+            throw new IOException(Texts.get("pairing.notPersistent"));
         }
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         DataOutputStream out = new DataOutputStream(bytes);
@@ -247,7 +233,7 @@ public final class Pairing {
             throws IOException, GeneralSecurityException {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(data));
         if (in.readUnsignedByte() != FORMAT) {
-            throw new IOException("formato desconhecido");
+            throw new IOException(Texts.get("pairing.format"));
         }
         byte[] secret = in.readNBytes(in.readUnsignedShort());
         PrivateKey key =
@@ -255,11 +241,11 @@ public final class Pairing {
         byte[] pub = in.readNBytes(KEY);
         byte[] trusted = in.readBoolean() ? in.readNBytes(KEY) : null;
         if (pub.length != KEY || trusted != null && trusted.length != KEY || in.available() > 0) {
-            throw new IOException("conteúdo incompleto");
+            throw new IOException(Texts.get("pairing.incomplete"));
         }
         // A chave pública gravada precisa corresponder à privada.
         if (!MessageDigest.isEqual(raw(derivePublic(key)), pub)) {
-            throw new IOException("chaves não correspondem");
+            throw new IOException(Texts.get("pairing.mismatch"));
         }
         return new Pairing(vault, true, key, pub, trusted);
     }

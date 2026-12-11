@@ -2,6 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.*;
 import java.util.function.Consumer;
 
@@ -196,7 +197,7 @@ public final class Controller {
             arm(true);
         }
         if (!newSink.healthy()) {
-            failSelf("A conexão foi perdida logo após ser estabelecida.");
+            failSelf(Texts.get("controller.lostAtOnce"));
         }
     }
 
@@ -268,34 +269,34 @@ public final class Controller {
             releaseControl();
             armed = false;
             if (was) {
-                log.info("Portais desarmados.");
+                log.info(Texts.get("controller.disarmed"));
             }
             return;
         }
         String missing =
                 state == ControlState.REMOTE
-                        ? "o controle precisa estar no computador local"
+                        ? Texts.get("controller.needsLocal")
                         : state != ControlState.LOCAL || !healthy()
-                                ? "é preciso uma conexão saudável"
-                                : !mapping ? "confirme o mapeamento" : null;
+                                ? Texts.get("controller.needsHealthy")
+                                : !mapping ? Texts.get("controller.needsMapping") : null;
         if (missing != null) {
-            log.warn("Os portais não foram armados: " + missing + ".");
+            log.warn(Texts.get("controller.notArmed", missing));
             return;
         }
         armed = true;
         portalReady = false;
         diagnostics.stopTour();
-        log.info("Portais armados. Lado do computador remoto: " + side.label().toLowerCase() + ".");
+        log.info(Texts.get("controller.armed", side.label().toLowerCase(Texts.locale())));
     }
 
     public void confirmMapping(boolean on) {
         if (on && !healthy()) {
-            log.warn("O mapeamento só pode ser confirmado com uma conexão saudável.");
+            log.warn(Texts.get("controller.mappingNeedsHealthy"));
             return;
         }
         if (mapping != on) {
             mapping = on;
-            log.info(on ? "Mapeamento confirmado." : "Confirmação do mapeamento removida.");
+            log.info(Texts.get(on ? "controller.mappingConfirmed" : "controller.mappingRemoved"));
         }
         if (!on) {
             arm(false);
@@ -315,11 +316,11 @@ public final class Controller {
 
     public void sendCtrlAltDel() {
         if (!healthy()) {
-            log.warn("Ctrl+Alt+Del não enviado: é preciso uma conexão saudável.");
+            log.warn(Texts.get("controller.cadNotSent"));
             return;
         }
         if (send(keyboard.ctrlAltDel())) {
-            log.info("Ctrl+Alt+Del enviado ao computador remoto.");
+            log.info(Texts.get("controller.cadSent"));
         }
     }
 
@@ -328,12 +329,12 @@ public final class Controller {
      */
     public void recenter() {
         if (!healthy()) {
-            log.warn("Ponteiro não reposicionado: é preciso uma conexão saudável.");
+            log.warn(Texts.get("controller.notRecentered"));
             return;
         }
         if (pointer.buttons() != 0) {
             recenterPending = true;
-            hint = "Solte os botões do mouse para reposicionar o ponteiro.";
+            hint = Texts.get("controller.hint.recenter");
             return;
         }
         recenterPending = false;
@@ -344,25 +345,25 @@ public final class Controller {
         Point center = pointer.layout().primary().box().center();
         if (pointer.tracking()) {
             place(center);
-            log.info("Ponteiro do computador remoto levado ao centro da tela principal.");
+            log.info(Texts.get("controller.recentered"));
         } else if (send(pointer.placeAt(center))) {
-            log.info("Ponteiro do computador remoto levado ao centro da tela principal.");
+            log.info(Texts.get("controller.recentered"));
         }
     }
 
     private void requestToggle() {
         String missing =
                 !healthy()
-                        ? "é preciso uma conexão saudável"
+                        ? Texts.get("controller.needsHealthy")
                         : !mapping
-                                ? "confirme o mapeamento"
-                                : suspended ? "a sessão não está disponível" : null;
+                                ? Texts.get("controller.needsMapping")
+                                : suspended ? Texts.get("controller.needsSession") : null;
         if (missing != null) {
-            log.warn("O controle não foi alternado: " + missing + ".");
+            log.warn(Texts.get("controller.notToggled", missing));
             return;
         }
         togglePending = true;
-        hint = "Solte todas as teclas e botões para alternar o controle.";
+        hint = Texts.get("controller.hint.toggle");
     }
 
     // ---------------------------------------------------------------- configurações e monitores
@@ -448,7 +449,7 @@ public final class Controller {
         pointer = newPointer();
         if (capturing) {
             pointer.continueFrom(old);
-            log.info("As telas do computador remoto mudaram; o controle continua.");
+            log.info(Texts.get("controller.remoteScreensChanged"));
         } else if (healthy() && !program.positionsAvailable()) {
             send(pointer.placeAt(pointer.position()));
         }
@@ -486,11 +487,15 @@ public final class Controller {
             if (!session && settings.get(Settings.DISARM_ON_MONITORS)) {
                 armed = false;
             }
-            log.info("Os monitores mudaram" + (wasArmed && !armed ? "; portais desarmados." : "."));
+            log.info(
+                    Texts.get(
+                            wasArmed && !armed
+                                    ? "controller.monitorsChangedDisarmed"
+                                    : "controller.monitorsChanged"));
         }
         portalReady = false;
         buildGeometry();
-        monitors.forEach(m -> log.info("Monitor " + m + "."));
+        monitors.forEach(m -> log.info(Texts.get("controller.monitor", m)));
     }
 
     // ---------------------------------------------------------------- sessão
@@ -498,7 +503,7 @@ public final class Controller {
     /** Bloqueio, troca de usuário ou início e fim de acesso remoto (RF-67). */
     public void sessionEvent(String description) {
         sessionEventTime = desktop.nanoTime();
-        log.info("Sessão: " + description + ".");
+        log.info(Texts.get("controller.session", description));
         suspended = true;
         releaseControl();
         forgetPressed();
@@ -514,7 +519,9 @@ public final class Controller {
         if (!settings.get(Settings.RESTORE_ON_SESSION)) {
             armed = false;
         }
-        log.info("Sessão disponível; portais " + (armed ? "armados." : "desarmados."));
+        log.info(
+                Texts.get(
+                        armed ? "controller.sessionBackArmed" : "controller.sessionBackDisarmed"));
     }
 
     /**
@@ -532,7 +539,7 @@ public final class Controller {
         if (capturing) {
             String problem = desktop.captureProblem();
             if (!desktop.sessionAvailable()) {
-                sessionEvent("área de trabalho indisponível");
+                sessionEvent(Texts.get("controller.desktopUnavailable"));
             } else if (problem != null) {
                 releaseControl();
                 log.warn(problem);
@@ -577,7 +584,7 @@ public final class Controller {
         Point cursor = desktop.cursor();
         Monitor m = monitorAt(cursor);
         if (state != ControlState.LOCAL || !healthy() || !mapping || suspended || m == null) {
-            log.warn("O controle não foi alternado: a situação mudou.");
+            log.warn(Texts.get("controller.notToggled", Texts.get("controller.situationChanged")));
             return;
         }
         enterRemote(m, cursor, cursor, pointer.position());
@@ -614,7 +621,7 @@ public final class Controller {
         if (!nothingPressed()) {
             if (!releaseHintShown) {
                 releaseHintShown = true;
-                hint = "Solte todas as teclas e botões para passar ao computador remoto.";
+                hint = Texts.get("controller.hint.toRemote");
                 log.info(hint);
             }
             return false;
@@ -684,7 +691,7 @@ public final class Controller {
             leaveCapture();
             return false;
         }
-        log.info("Controle no computador remoto, a partir do monitor " + monitor.name() + ".");
+        log.info(Texts.get("controller.toRemote", monitor.name()));
         return true;
     }
 
@@ -711,7 +718,9 @@ public final class Controller {
         handBack(target);
         Monitor m = monitorAt(target);
         log.info(
-                "Controle no computador local" + (m == null ? "." : ", monitor " + m.name() + "."));
+                m == null
+                        ? Texts.get("controller.toLocal")
+                        : Texts.get("controller.toLocalMonitor", m.name()));
     }
 
     /** Devolve o controle sem condições: emergência, liberação ou interrupção. */
@@ -721,7 +730,7 @@ public final class Controller {
         diagnostics.stopTour();
         if (capturing) {
             handBack(returnPoint());
-            log.info("Controle devolvido ao computador local.");
+            log.info(Texts.get("controller.handedBack"));
         }
     }
 
@@ -746,13 +755,13 @@ public final class Controller {
         MotionTimes.Summary m = s == null ? null : s.takeMotionTimes();
         if (m != null) {
             log.info(
-                    String.format(
-                            Locale.forLanguageTag("pt-BR"),
-                            "Movimentos enviados: %d intervalos, 99%% até %.1f ms, maior %.1f ms%s.",
+                    Texts.get(
+                            program.present()
+                                    ? "controller.motionTimesWithProgram"
+                                    : "controller.motionTimes",
                             m.count(),
                             m.p99Millis(),
-                            m.maxMillis(),
-                            program.present() ? ", com o programa do computador remoto" : ""));
+                            m.maxMillis()));
         }
     }
 
@@ -872,7 +881,7 @@ public final class Controller {
             returnLocal(false);
         } else if (back && !returnPending) {
             returnPending = true;
-            hint = "Solte todas as teclas e botões para voltar ao computador local.";
+            hint = Texts.get("controller.hint.toLocal");
             log.info(hint);
         } else if (returnPending && !atEdge) {
             returnPending = false;
@@ -1068,7 +1077,7 @@ public final class Controller {
         if (capturing
                 && vk == emergency.vk()
                 && (pressed.modifiers() & emergency.modifiers()) == emergency.modifiers()) {
-            release("Emergência: controle local e portais desarmados.");
+            release(Texts.get("controller.emergency"));
             return true;
         }
         return false;
@@ -1086,7 +1095,7 @@ public final class Controller {
 
     public void runTest(DiagnosticTest test) {
         if (!testsAllowed()) {
-            log.warn("Os testes exigem conexão saudável, portais desarmados e controle local.");
+            log.warn(Texts.get("controller.testsNotAllowed"));
             return;
         }
         diagnostics.stopTour();
@@ -1098,14 +1107,14 @@ public final class Controller {
             out = diagnostics.reports(test, pointer, desktop.nanoTime());
         }
         if (send(out)) {
-            log.info("Teste " + test + " enviado. Confira o efeito no computador remoto.");
+            log.info(Texts.get("controller.testSent", test));
         }
     }
 
     /** Leva o ponteiro à borda inicial da tela e o desloca em direção à oposta (RF-102). */
     public void calibrationStep(Calibration c, int units) {
         if (!testsAllowed()) {
-            log.warn("A calibração exige conexão saudável, portais desarmados e controle local.");
+            log.warn(Texts.get("controller.calibrationNotAllowed"));
             return;
         }
         send(Diagnostics.calibration(c, side, units));
@@ -1138,7 +1147,7 @@ public final class Controller {
             return true;
         }
         if (capturing) {
-            failSelf("A conexão com o adaptador não aceita mais comandos.");
+            failSelf(Texts.get("controller.noMoreCommands"));
         }
         return false;
     }

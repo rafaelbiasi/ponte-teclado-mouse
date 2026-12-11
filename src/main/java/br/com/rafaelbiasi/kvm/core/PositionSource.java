@@ -2,6 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -94,8 +95,7 @@ final class PositionSource {
                 warpPending = false;
                 if (mode == MotionMode.AUTO) {
                     follows.put(source, false);
-                    log.info(
-                            "A fonte de posição não acompanha o ponteiro; em uso o modo Proporcional.");
+                    log.info(Texts.get("position.proportional"));
                     return null;
                 }
             }

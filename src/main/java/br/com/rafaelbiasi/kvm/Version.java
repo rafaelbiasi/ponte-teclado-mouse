@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm;
 
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
@@ -10,30 +11,36 @@ import java.util.Properties;
  * fica de fora.
  */
 public final class Version {
-    /** Número da versão, como {@code 1.0.0}. */
-    public static final String NUMBER;
-
-    /** Número e commit, como {@code 1.0.0 (33f78ce)}; é o que identifica o arquivo gerado. */
-    public static final String FULL;
+    private static final Properties BUILD = new Properties();
 
     static {
-        Properties p = new Properties();
         try (InputStream in = Version.class.getResourceAsStream("versao.properties")) {
             if (in != null) {
-                p.load(in);
+                BUILD.load(in);
             }
         } catch (IOException e) {
             // Sem o arquivo, a versão é desconhecida.
         }
-        NUMBER = number(p);
-        FULL = full(p);
     }
 
     private Version() {}
 
+    /** Número da versão, como {@code 1.0.0}. */
+    public static String number() {
+        return number(BUILD);
+    }
+
+    /**
+     * Número e commit, como {@code 1.0.0 (33f78ce)}; é o que identifica o arquivo gerado. As
+     * palavras seguem o idioma em uso (RF-149).
+     */
+    public static String full() {
+        return full(BUILD);
+    }
+
     static String number(Properties p) {
         String v = value(p, "versao");
-        return v != null ? v : "desconhecida";
+        return v != null ? v : Texts.get("version.unknown");
     }
 
     static String full(Properties p) {
@@ -42,7 +49,7 @@ public final class Version {
             return number(p);
         }
         boolean changed = "true".equals(value(p, "alterado"));
-        return number(p) + " (" + commit + (changed ? ", com alterações" : "") + ")";
+        return Texts.get(changed ? "version.changed" : "version.commit", number(p), commit);
     }
 
     /** Nulo se vazio ou não preenchido pelo build, quando ainda tem a forma {@code ${...}}. */

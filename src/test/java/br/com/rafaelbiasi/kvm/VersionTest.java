@@ -39,7 +39,7 @@ class VersionTest {
 
     @Test
     void theBuildFillsTheVersion() { // RF-146
-        assertFalse(Version.NUMBER.contains("$"));
-        assertNotEquals("desconhecida", Version.NUMBER);
+        assertFalse(Version.number().contains("$"));
+        assertNotEquals("desconhecida", Version.number());
     }
 }

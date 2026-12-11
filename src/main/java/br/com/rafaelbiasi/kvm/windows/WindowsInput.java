@@ -7,6 +7,7 @@ import br.com.rafaelbiasi.kvm.core.KeyInput;
 import br.com.rafaelbiasi.kvm.core.LocalDesktop;
 import br.com.rafaelbiasi.kvm.core.Monitor;
 import br.com.rafaelbiasi.kvm.core.Point;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import com.sun.jna.Memory;
 import com.sun.jna.Native;
 import com.sun.jna.Pointer;
@@ -115,10 +116,9 @@ public final class WindowsInput implements LocalDesktop {
             next.abandon();
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             throw new IOException(
-                    "A captura de teclado e mouse não pôde ser iniciada"
-                            + (cause.getMessage() == null
-                                    ? " a tempo."
-                                    : ": " + cause.getMessage()));
+                    cause.getMessage() == null
+                            ? Texts.get("input.notStartedInTime")
+                            : Texts.get("input.notStarted", cause.getMessage()));
         }
     }
 
@@ -275,11 +275,7 @@ public final class WindowsInput implements LocalDesktop {
             Win32.GetWindowThreadProcessId(window, pid);
             checkedElevated = elevated(Integer.toUnsignedLong(pid.getInt(0)));
         }
-        return checkedElevated
-                ? "Uma janela de administrador está em primeiro plano, e o Windows não permite reter "
-                        + "as entradas dela. Para usar o computador remoto assim, "
-                        + "execute a aplicação como administrador."
-                : null;
+        return checkedElevated ? Texts.get("input.elevated") : null;
     }
 
     private static boolean elevated(long processId) {
@@ -436,8 +432,7 @@ public final class WindowsInput implements LocalDesktop {
                                 instance,
                                 null);
                 if (created == null) {
-                    throw new IOException(
-                            "a janela de controle não foi criada, erro " + Native.getLastError());
+                    throw new IOException(Texts.get("input.noWindow", Native.getLastError()));
                 }
                 Win32.ChangeWindowMessageFilterEx(
                         created.getPointer(), WM_SHOW_APPLICATION, 1, null);
@@ -455,11 +450,11 @@ public final class WindowsInput implements LocalDesktop {
                     User32.INSTANCE.DispatchMessage(msg);
                 }
                 if (!abandoned) {
-                    fail("A captura de teclado e mouse foi interrompida.");
+                    fail(Texts.get("input.interrupted"));
                 }
             } catch (Throwable e) {
                 if (!started.completeExceptionally(e)) {
-                    fail("Erro inesperado na captura: " + e);
+                    fail(Texts.get("input.unexpected", e));
                 }
             } finally {
                 abandoned = true;
@@ -479,7 +474,7 @@ public final class WindowsInput implements LocalDesktop {
             keyboardHook = Win32.SetWindowsHookExW(Win32.WH_KEYBOARD_LL, keyboardProc, module, 0);
             mouseHook = Win32.SetWindowsHookExW(Win32.WH_MOUSE_LL, mouseProc, module, 0);
             if (keyboardHook == null || mouseHook == null) {
-                throw new IOException("o Windows recusou a captura, erro " + Native.getLastError());
+                throw new IOException(Texts.get("input.refused", Native.getLastError()));
             }
         }
 
@@ -517,7 +512,7 @@ public final class WindowsInput implements LocalDesktop {
                 try {
                     installHooks();
                 } catch (IOException e) {
-                    fail("A captura não pôde ser restabelecida: " + e.getMessage());
+                    fail(Texts.get("input.notRestored", e.getMessage()));
                 }
             }
         }
@@ -528,7 +523,7 @@ public final class WindowsInput implements LocalDesktop {
                 try {
                     task.run();
                 } catch (Throwable e) {
-                    fail("Erro inesperado no tratamento das entradas: " + e);
+                    fail(Texts.get("input.unexpectedInput", e));
                 }
             }
         }
@@ -562,7 +557,7 @@ public final class WindowsInput implements LocalDesktop {
                             settleLater();
                         }
                     } catch (Throwable e) {
-                        fail("Erro inesperado no tratamento do teclado: " + e);
+                        fail(Texts.get("input.unexpectedKeyboard", e));
                     }
                 }
             }
@@ -595,7 +590,7 @@ public final class WindowsInput implements LocalDesktop {
                             }
                         }
                     } catch (Throwable e) {
-                        fail("Erro inesperado no tratamento do mouse: " + e);
+                        fail(Texts.get("input.unexpectedMouse", e));
                     }
                 }
             }
@@ -656,7 +651,7 @@ public final class WindowsInput implements LocalDesktop {
             device.setPointer(8, on && w != null ? w.getPointer() : null);
             if (!Win32.RegisterRawInputDevices(device, 1, 16) && on) {
                 throw new IllegalStateException(
-                        "movimento do mouse indisponível, erro " + Native.getLastError());
+                        Texts.get("input.noRawInput", Native.getLastError()));
             }
         }
 
@@ -704,7 +699,7 @@ public final class WindowsInput implements LocalDesktop {
                 return; // somente botão ou roda, tratados pelo gancho
             }
             if (++silentMotions > 50 && System.nanoTime() - lastHookMove > 500_000_000L) {
-                fail("O Windows deixou de entregar as entradas à aplicação.");
+                fail(Texts.get("input.stopped"));
             } else if ((flags & 1) == 0) {
                 controller.onMotion(x, y);
             } else {
@@ -747,7 +742,7 @@ public final class WindowsInput implements LocalDesktop {
                     }
                 }
             } catch (Throwable e) {
-                fail("Erro inesperado no tratamento das entradas: " + e);
+                fail(Texts.get("input.unexpectedInput", e));
             }
             return User32.INSTANCE.DefWindowProc(w, message, wParam, lParam);
         }
@@ -765,12 +760,12 @@ public final class WindowsInput implements LocalDesktop {
         void sessionChange(int event) {
             String description =
                     switch (event) {
-                        case 1 -> "console conectado";
-                        case 2 -> "console desconectado";
-                        case 3 -> "acesso remoto iniciado";
-                        case 4 -> "acesso remoto encerrado";
-                        case 7 -> "bloqueada";
-                        case 8 -> "desbloqueada";
+                        case 1 -> Texts.get("input.session.consoleConnected");
+                        case 2 -> Texts.get("input.session.consoleDisconnected");
+                        case 3 -> Texts.get("input.session.remoteStarted");
+                        case 4 -> Texts.get("input.session.remoteEnded");
+                        case 7 -> Texts.get("input.session.locked");
+                        case 8 -> Texts.get("input.session.unlocked");
                         default -> null;
                     };
             if (description != null) {

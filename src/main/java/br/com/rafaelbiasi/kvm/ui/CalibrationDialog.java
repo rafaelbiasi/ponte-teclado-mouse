@@ -6,6 +6,7 @@ import br.com.rafaelbiasi.kvm.core.Calibration;
 import br.com.rafaelbiasi.kvm.core.DiagnosticTest;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.event.WindowAdapter;
@@ -48,7 +49,7 @@ final class CalibrationDialog {
         units.addChangeListener(e -> send.restart());
 
         JPanel adjust = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        adjust.add(new JLabel("Deslocamento, em unidades"));
+        adjust.add(new JLabel(Texts.get("calibration.units")));
         for (int delta : new int[] {-100, -10}) {
             adjust.add(delta(delta));
         }
@@ -56,16 +57,16 @@ final class CalibrationDialog {
         for (int delta : new int[] {10, 100}) {
             adjust.add(delta(delta));
         }
-        JButton repeat = new JButton("Repetir movimento");
+        JButton repeat = new JButton(Texts.get("calibration.repeat"));
         repeat.addActionListener(e -> sendStep());
         next.addActionListener(e -> advance());
-        JButton cancel = new JButton("Cancelar");
+        JButton cancel = new JButton(Texts.get("settingsDialog.cancel"));
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         buttons.add(repeat);
         buttons.add(next);
         buttons.add(cancel);
 
-        dialog = new JDialog(owner, "Calibrar telas do computador remoto", true);
+        dialog = new JDialog(owner, Texts.get("calibration.title"), true);
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         cancel.addActionListener(e -> dialog.dispose());
         dialog.addWindowListener(
@@ -102,30 +103,27 @@ final class CalibrationDialog {
         step = Calibration.of(layout, order.get(index));
         boolean primary = layout.screens().get(step.index()).primary();
         text.setText(
-                "<html><b>Tela "
-                        + (step.index() + 1)
-                        + (primary ? ", principal" : "")
-                        + "</b> ("
-                        + (index + 1)
-                        + " de "
-                        + order.size()
-                        + ")<br><br>O ponteiro parte da borda "
-                        + edge(step.direction().opposite())
-                        + " e segue até a borda "
-                        + edge(step.direction())
-                        + ".<br>Use o <b>menor</b> deslocamento com que ele "
-                        + "encosta nessa borda. A cada ajuste, o movimento é refeito desde o início.</html>");
-        next.setText(index == order.size() - 1 ? "Concluir e percorrer telas" : "Próxima tela");
+                Texts.get(
+                        "calibration.step",
+                        Texts.get(
+                                primary ? "layoutEditor.screenPrimary" : "layoutEditor.screen",
+                                step.index() + 1),
+                        index + 1,
+                        order.size(),
+                        edge(step.direction().opposite()),
+                        edge(step.direction())));
+        next.setText(
+                Texts.get(index == order.size() - 1 ? "calibration.finish" : "calibration.next"));
         units.setValue(step.initialUnits());
         send.restart();
     }
 
     private static String edge(Side side) {
         return switch (side) {
-            case LEFT -> "esquerda";
-            case RIGHT -> "direita";
-            case UP -> "superior";
-            case DOWN -> "inferior";
+            case LEFT -> Texts.get("calibration.edge.left");
+            case RIGHT -> Texts.get("calibration.edge.right");
+            case UP -> Texts.get("calibration.edge.top");
+            case DOWN -> Texts.get("calibration.edge.bottom");
         };
     }
 
@@ -147,8 +145,8 @@ final class CalibrationDialog {
         } catch (IOException e) {
             JOptionPane.showMessageDialog(
                     dialog,
-                    "A calibração vale agora, mas não pôde ser gravada: " + e.getMessage(),
-                    "Calibrar telas",
+                    Texts.get("calibration.notSaved", e.getMessage()),
+                    Texts.get("mainWindow.calibrate"),
                     JOptionPane.WARNING_MESSAGE);
         }
         app.control(() -> app.controller.runTest(DiagnosticTest.TOUR));

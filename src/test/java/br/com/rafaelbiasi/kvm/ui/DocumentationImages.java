@@ -8,6 +8,8 @@ import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.Box;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Monitor;
+import br.com.rafaelbiasi.kvm.i18n.Language;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
 import br.com.rafaelbiasi.kvm.remote.RemoteApplication;
 import br.com.rafaelbiasi.kvm.windows.WindowsClipboard;
@@ -44,8 +46,9 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Refaz as imagens das janelas e dos ícones usadas no README, em {@code docs/imagens}. Só roda
- * quando pedida:
+ * Refaz as imagens das janelas e dos ícones usadas no README e no LEIAME, em {@code docs/imagens}:
+ * os ícones na própria pasta, e as janelas em uma pasta por idioma, como {@code
+ * docs/imagens/en-US}. Só roda quando pedida:
  *
  * <pre>mvn test -Dtest=DocumentationImages -Dkvm.capturas=true</pre>
  *
@@ -58,16 +61,16 @@ import org.junit.jupiter.api.io.TempDir;
  */
 @EnabledIfSystemProperty(named = "kvm.capturas", matches = "true")
 class DocumentationImages {
-    /** Abas das configurações e o arquivo de cada uma, como o README as cita. */
+    /** Abas das configurações, pelo nome do texto, e o arquivo de cada uma. */
     private static final Map<String, String> TABS = new LinkedHashMap<>();
 
     static {
-        TABS.put("Conexão", "configuracoes-conexao");
-        TABS.put("Tela e portais", "configuracoes-tela-e-portais");
-        TABS.put("Mouse, teclado e atalhos", "configuracoes-mouse-teclado-atalhos");
-        TABS.put("Aplicação", "configuracoes-aplicacao");
-        TABS.put("Programa remoto", "configuracoes-programa-remoto");
-        TABS.put("Avançadas", "configuracoes-avancadas");
+        TABS.put("connection", "configuracoes-conexao");
+        TABS.put("portals", "configuracoes-tela-e-portais");
+        TABS.put("input", "configuracoes-mouse-teclado-atalhos");
+        TABS.put("app", "configuracoes-aplicacao");
+        TABS.put("channel", "configuracoes-programa-remoto");
+        TABS.put("advanced", "configuracoes-avancadas");
     }
 
     /** Folga abaixo da última linha de cada aba, a mesma das imagens anteriores. */
@@ -76,32 +79,53 @@ class DocumentationImages {
     /** Tempo para a janela se desenhar e preencher o registro. */
     private static final long SETTLE_MILLIS = 2500;
 
-    private final Path output = Path.of(System.getProperty("kvm.capturas.pasta", "docs/imagens"));
+    private final Path images = Path.of(System.getProperty("kvm.capturas.pasta", "docs/imagens"));
+    private Path output;
 
-    @TempDir Path local;
-    @TempDir Path remote;
+    @TempDir Path temporary;
 
     @Test
     void regenerate() throws Exception {
-        if (Version.FULL.contains("com alterações")) {
+        if (Version.full().contains(", ")) {
             System.out.println(
                     "Aviso: a versão é "
-                            + Version.FULL
+                            + Version.full()
                             + "; o registro das janelas vai mostrá-la assim. Commite antes, se não"
                             + " quiser isso nas imagens.");
         }
-        Files.createDirectories(output);
-        DocumentationTexts.write(output);
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        output = images;
+        Files.createDirectories(output);
         icons();
-        Application app = localApplication();
+        try {
+            for (Language language : DocumentationTexts.LANGUAGES) {
+                windows(language);
+            }
+        } finally {
+            Texts.use(Language.PT_BR);
+        }
+    }
+
+    /** As janelas no idioma, montadas depois de ele passar a valer, como ao abrir a aplicação. */
+    private void windows(Language language) throws Exception {
+        Texts.use(language);
+        output = DocumentationTexts.folder(images, language);
+        Files.createDirectories(output);
+        DocumentationTexts.write(output, language);
+        Path local = Files.createDirectories(temporary.resolve(language + "-local"));
+        Path remote = Files.createDirectories(temporary.resolve(language + "-remoto"));
+        Application app = localApplication(local);
         MainWindow main = onEdt(() -> new MainWindow(app));
         save(capture(main.frame()), "tela-principal");
         for (Map.Entry<String, String> tab : TABS.entrySet()) {
-            save(settings(main, app, tab.getKey()), tab.getValue());
+            save(settings(main, app, Texts.get("group." + tab.getKey())), tab.getValue());
         }
-        RemoteWindow window = onEdt(() -> new RemoteWindow(remoteApplication(), false));
+        RemoteWindow window = onEdt(() -> new RemoteWindow(remoteApplication(remote), false));
         save(capture(window.frame()), "tela-computador-remoto");
+        SwingUtilities.invokeAndWait(() -> {
+            main.frame().dispose();
+            window.frame().dispose();
+        });
     }
 
     // ---------------------------------------------------------------- janelas
@@ -115,14 +139,14 @@ class DocumentationImages {
     }
 
     /** Sem conectar ao iniciar e sem a captura: só o construtor, sem {@code start}. */
-    private Application localApplication() throws IOException {
+    private Application localApplication(Path local) throws IOException {
         Files.writeString(local.resolve("configuracoes.properties"), "conectar.ao.iniciar=false\n");
         Application app = new Application(local);
         app.controller.monitorsChanged(monitors());
         return app;
     }
 
-    private RemoteApplication remoteApplication() {
+    private RemoteApplication remoteApplication(Path remote) {
         Settings settings = new Settings(remote.resolve("configuracoes.properties"));
         RemoteApplication app =
                 new RemoteApplication(
@@ -210,10 +234,7 @@ class DocumentationImages {
     private static final class AbsentPort implements RemoteAgent.Port {
         @Override
         public void open() throws IOException {
-            throw new IOException(
-                    "O canal do adaptador não foi encontrado. Confira se o cabo USB do adaptador está "
-                            + "ligado a este computador e se o Gerenciador de Dispositivos mostra"
-                            + " VID_1A86&PID_E129&MI_03.");
+            throw new IOException(Texts.get("hid.notFound"));
         }
 
         @Override

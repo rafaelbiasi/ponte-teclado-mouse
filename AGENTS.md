@@ -1,14 +1,14 @@
 # Orientações para agentes
 
 Ponte de Teclado e Mouse: alternativa ao Synergy, em Java 21 com Swing e JNA, que leva o teclado e o mouse a um segundo
-computador por meio de um adaptador CH9329. Só funciona no Windows. O uso está em [README.md](README.md).
+computador por meio de um adaptador CH9329. Só funciona no Windows. O uso está em [README.md](README.md), em inglês, e em [LEIAME.md](LEIAME.md), em português.
 
 ## Especificação
 
 [docs/especificacao-funcional.md](docs/especificacao-funcional.md) define o comportamento. Leia a parte relacionada
 antes de alterar uma regra.
 
-- Ao mudar um comportamento, atualize a especificação na mesma alteração, e o README se o uso mudar.
+- Ao mudar um comportamento, atualize a especificação na mesma alteração, e o README e o LEIAME se o uso mudar.
 - Não renumere requisitos (`RF`, `RQ`) nem critérios de aceitação (`CA`). Os novos recebem o próximo número livre.
 - Em conflito entre requisitos, vale a ordem dos princípios da seção 1.1. O primeiro é nunca deixar o usuário sem o
   controle do computador local.
@@ -24,8 +24,8 @@ antes de alterar uma regra.
 ```
 
 `spotless:apply` formata o código (google-java-format, estilo AOSP); `./mvnw verify` falha se algo estiver fora do
-formato. `package` gera `target/kvm.jar`. O último refaz as imagens de `docs/imagens` usadas no README (veja a seção
-Código dele); rode-o quando a interface mudar, depois do commit; o hook e o CI avisam se as imagens ficarem
+formato. `package` gera `target/kvm.jar`. O último refaz as imagens de `docs/imagens` usadas no README e no LEIAME (as janelas em
+`en-US` e `pt-BR`; veja a seção Código do LEIAME); rode-o quando a interface mudar, depois do commit; o hook e o CI avisam se as imagens ficarem
 desatualizadas (`DocumentationImagesCurrentTest`). O `mvnw` é o Maven Wrapper: usa o Maven 3.9.16,
 baixado na primeira vez para `~/.m2/wrapper`, e precisa só do Java.
 
@@ -44,6 +44,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 | `clipboard` | `ClipboardSync`: copiar e colar pelo canal, igual nos dois papéis e sem dependência do Windows |
 | `config` | `Settings`: todas as configurações, com padrão, limites e conflitos |
 | `ui` | Janelas e bandeja |
+| `i18n` | `Language` (idiomas e o do sistema) e `Texts` (textos de `textos_<idioma>.properties`, em `src/main/resources`) |
 
 - `core` não usa Windows nem porta serial. Ele fala com o exterior por `LocalDesktop` e `RemoteSink`, simulados nos
   testes por `Bench`.
@@ -102,7 +103,12 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 
 ## Convenções
 
-- Interface, mensagens, comentários e documentação em português do Brasil. Identificadores em inglês.
+- Comentários e documentação técnica em português do Brasil. Identificadores em inglês.
+- Interface, mensagens e registro em pt-BR, en-US e es-MX (RF-149): nenhum texto visível fica no código. Cada um é uma
+  chave em `Texts.get`, presente nos três `textos_*.properties` com os mesmos `%s`/`%d`; `TextsTest` confere. Uma
+  opção de enum implementa `Labeled`, com a chave `Classe.CONSTANTE`; uma configuração usa `setting.<chave>`. O
+  arquivo de configurações e as opções de linha de comando não mudam com o idioma.
+- README em inglês e LEIAME em português, com o mesmo conteúdo.
 - Comentários curtos, que expliquem o motivo, com o requisito quando ajudar, como `(RF-59)`.
 - Sem novas dependências sem necessidade clara.
 - Uma mudança de regra ou correção de erro vem com teste. O nome do teste descreve o comportamento.

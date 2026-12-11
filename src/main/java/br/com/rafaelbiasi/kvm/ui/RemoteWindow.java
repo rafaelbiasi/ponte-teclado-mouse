@@ -7,6 +7,8 @@ import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.Labeled;
+import br.com.rafaelbiasi.kvm.i18n.Language;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
 import br.com.rafaelbiasi.kvm.remote.RemoteApplication;
 import java.awt.AWTException;
@@ -50,7 +52,7 @@ import javax.swing.WindowConstants;
 public final class RemoteWindow {
     private final RemoteApplication app;
     private final JFrame frame =
-            new JFrame(Main.TITLE + " " + Version.NUMBER + " (computador remoto)");
+            new JFrame(Texts.get("remoteWindow.title", Main.title(), Version.number()));
     private final JLabel state = new JLabel();
     private final JLabel device = new JLabel();
     private final JLabel control = new JLabel();
@@ -59,12 +61,12 @@ public final class RemoteWindow {
     private final JComboBox<Settings.ClipboardMode> clipboardMode =
             new JComboBox<>(Settings.ClipboardMode.values());
     private final JLabel clipboard = new JLabel();
-    private final JButton sendCopy = new JButton("Enviar cópia");
-    private final JButton cancelCopy = new JButton("Cancelar cópia");
+    private final JButton sendCopy = new JButton(Texts.get("mainWindow.sendCopy"));
+    private final JButton cancelCopy = new JButton(Texts.get("mainWindow.cancelCopy"));
     private TrayIcon icon;
     private RemoteAgent.State shown;
     private long shownLog = -1;
-    private final PairingPrompt pairing = new PairingPrompt("computador local");
+    private final PairingPrompt pairing = new PairingPrompt(true);
 
     public RemoteWindow(RemoteApplication app, boolean minimized) {
         this.app = app;
@@ -99,25 +101,22 @@ public final class RemoteWindow {
         situation.add(state);
         situation.add(device);
         situation.add(control);
-        situation.add(
-                new JLabel(
-                        "Este computador não envia teclado e mouse; ele os recebe pelo adaptador."));
+        situation.add(new JLabel(Texts.get("remoteWindow.receives")));
 
-        JButton local = new JButton("Usar como computador local");
+        JButton local = new JButton(Texts.get("remoteWindow.useAsLocal"));
         local.addActionListener(e -> {
             if (JOptionPane.showConfirmDialog(
                             frame,
-                            "Reabrir a aplicação no papel de computador local?\n"
-                                    + "Nesse papel, ela captura teclado e mouse e usa a porta serial do adaptador.",
-                            Main.TITLE,
+                            Texts.get("remoteWindow.useAsLocalQuestion"),
+                            Main.title(),
                             JOptionPane.YES_NO_OPTION)
                     == JOptionPane.YES_OPTION) {
                 app.becomeLocal();
             }
         });
-        JButton exit = new JButton("Encerrar");
+        JButton exit = new JButton(Texts.get("tray.exit"));
         exit.addActionListener(e -> app.exit());
-        JButton erase = new JButton("Apagar dados e encerrar");
+        JButton erase = new JButton(Texts.get("settingsDialog.erase"));
         erase.addActionListener(e -> {
             if (EraseConfirmation.ask(frame, app.directory())) {
                 frame.setVisible(false);
@@ -128,38 +127,24 @@ public final class RemoteWindow {
         actions.add(local);
         actions.add(exit);
         actions.add(erase);
+        actions.add(new JLabel(Texts.get("remoteWindow.language")));
+        actions.add(language());
 
         // Sem a janela de configurações neste papel, a permissão é escolhida aqui (RF-134).
-        clipboardMode.setRenderer(
-                new DefaultListCellRenderer() {
-                    @Override
-                    public java.awt.Component getListCellRendererComponent(
-                            JList<?> list,
-                            Object value,
-                            int index,
-                            boolean selected,
-                            boolean focus) {
-                        return super.getListCellRendererComponent(
-                                list,
-                                value instanceof Labeled l ? l.label() : value,
-                                index,
-                                selected,
-                                focus);
-                    }
-                });
+        clipboardMode.setRenderer(labels());
         clipboardMode.setSelectedItem(app.settings.get(Settings.CLIPBOARD));
         clipboardMode.addActionListener(e -> {
             Settings.ClipboardMode mode = (Settings.ClipboardMode) clipboardMode.getSelectedItem();
             try {
                 app.settings.set(Settings.CLIPBOARD, mode);
             } catch (IOException ex) {
-                app.log.warn("A configuração não pôde ser gravada: " + ex.getMessage());
+                app.log.warn(Texts.get("remoteWindow.notSaved", ex.getMessage()));
             }
         });
         sendCopy.addActionListener(e -> app.clipboard.sendWaiting());
         cancelCopy.addActionListener(e -> app.clipboard.cancel());
         JPanel copy = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
-        copy.add(new JLabel("Copiar e colar com o computador local"));
+        copy.add(new JLabel(Texts.get("remoteWindow.clipboardMode")));
         copy.add(clipboardMode);
         copy.add(clipboard);
         copy.add(sendCopy);
@@ -167,14 +152,15 @@ public final class RemoteWindow {
 
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
-        top.add(section("Situação", situation));
-        top.add(section("Telas informadas ao computador local", new JScrollPane(screens)));
-        top.add(section("Área de transferência", copy));
-        top.add(section("Ações", actions));
+        top.add(section(Texts.get("mainWindow.situation"), situation));
+        top.add(section(Texts.get("remoteWindow.screens"), new JScrollPane(screens)));
+        top.add(section(Texts.get("mainWindow.clipboard"), copy));
+        top.add(section(Texts.get("mainWindow.actions"), actions));
         JPanel content = new JPanel(new BorderLayout());
         content.setBorder(BorderFactory.createEmptyBorder(6, 8, 8, 8));
         content.add(top, BorderLayout.NORTH);
-        content.add(section("Registro", new JScrollPane(log)), BorderLayout.CENTER);
+        content.add(
+                section(Texts.get("mainWindow.log"), new JScrollPane(log)), BorderLayout.CENTER);
         frame.setContentPane(content);
         frame.setMinimumSize(new Dimension(560, 420));
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
@@ -190,6 +176,53 @@ public final class RemoteWindow {
                 });
     }
 
+    /**
+     * Sem a janela de configurações neste papel, o idioma também é escolhido aqui. Ele vale ao
+     * reabrir (RF-149).
+     */
+    private JComboBox<Language> language() {
+        JComboBox<Language> box = new JComboBox<>(Language.values());
+        box.setRenderer(labels());
+        box.setSelectedItem(app.settings.get(Settings.LANGUAGE));
+        box.addActionListener(e -> {
+            Language chosen = (Language) box.getSelectedItem();
+            if (chosen == null || chosen == app.settings.get(Settings.LANGUAGE)) {
+                return;
+            }
+            try {
+                app.settings.set(Settings.LANGUAGE, chosen);
+            } catch (IOException ex) {
+                app.log.warn(Texts.get("remoteWindow.notSaved", ex.getMessage()));
+                return;
+            }
+            if (JOptionPane.showConfirmDialog(
+                            frame,
+                            Texts.get("settingsDialog.reopenLanguage"),
+                            Main.title(),
+                            JOptionPane.YES_NO_OPTION)
+                    == JOptionPane.YES_OPTION) {
+                app.reopen();
+            }
+        });
+        return box;
+    }
+
+    /** Mostra as opções pelo texto no idioma em uso. */
+    private static DefaultListCellRenderer labels() {
+        return new DefaultListCellRenderer() {
+            @Override
+            public java.awt.Component getListCellRendererComponent(
+                    JList<?> list, Object value, int index, boolean selected, boolean focus) {
+                return super.getListCellRendererComponent(
+                        list,
+                        value instanceof Labeled l ? l.label() : value,
+                        index,
+                        selected,
+                        focus);
+            }
+        };
+    }
+
     private static JPanel section(String title, java.awt.Component content) {
         JPanel p = new JPanel(new BorderLayout());
         p.setBorder(BorderFactory.createTitledBorder(title));
@@ -202,9 +235,9 @@ public final class RemoteWindow {
         if (!SystemTray.isSupported()) {
             return;
         }
-        MenuItem open = new MenuItem("Abrir");
+        MenuItem open = new MenuItem(Texts.get("tray.open"));
         open.addActionListener(e -> open());
-        MenuItem exit = new MenuItem("Encerrar");
+        MenuItem exit = new MenuItem(Texts.get("tray.exit"));
         exit.addActionListener(e -> app.exit());
         PopupMenu menu = new PopupMenu();
         menu.add(open);
@@ -250,29 +283,29 @@ public final class RemoteWindow {
         RemoteAgent.State s = agent.state();
         if (s != shown) {
             shown = s;
-            state.setText(s.label);
+            state.setText(s.label());
             state.setForeground(color(s));
             if (icon != null) {
                 icon.setImage(dot(color(s)));
-                icon.setToolTip(frame.getTitle() + "\n" + s.label);
+                icon.setToolTip(frame.getTitle() + "\n" + s.label());
             }
         }
         Endpoint.PairingRequest request = agent.pairingRequest();
         pairing.check(frame, request, agent::confirmPairing);
         if (request != null && request.confirmedHere()) {
-            state.setText("Pareamento: aguardando a confirmação no computador local");
+            state.setText(Texts.get("remoteWindow.pairingWaiting"));
             shown = null;
         }
         String problem = agent.problem();
         device.setText(
                 s == RemoteAgent.State.NO_ADAPTER
-                        ? problem.isEmpty() ? "Procurando o adaptador…" : problem
-                        : "Adaptador: " + agent.device());
+                        ? problem.isEmpty() ? Texts.get("remoteWindow.searching") : problem
+                        : Texts.get("remoteWindow.adapter", agent.device()));
         control.setText(
                 s == RemoteAgent.State.CONNECTED
                         ? agent.controlActive()
-                                ? "Teclado e mouse do computador local em uso aqui."
-                                : "Controle no computador local."
+                                ? Texts.get("remoteWindow.controlHere")
+                                : Texts.get("remoteWindow.controlLocal")
                         : " ");
         ClipboardSync.Status copy = app.clipboard.status();
         clipboard.setText(copy.text());
@@ -294,19 +327,14 @@ public final class RemoteWindow {
     }
 
     private static String describe(Message.ScreenInfo i) {
-        return i.name()
-                + (i.primary() ? " (principal)" : "")
-                + ": posição ("
-                + i.x()
-                + ", "
-                + i.y()
-                + "), "
-                + i.w()
-                + " × "
-                + i.h()
-                + ", escala "
-                + i.scale()
-                + "%"
+        return Texts.get(
+                        i.primary() ? "remoteWindow.screenPrimary" : "remoteWindow.screen",
+                        i.name(),
+                        i.x(),
+                        i.y(),
+                        i.w(),
+                        i.h(),
+                        i.scale())
                 + (i.monitor().isEmpty() ? "" : ", " + i.monitor());
     }
 }

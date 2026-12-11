@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.adapter;
 
 import br.com.rafaelbiasi.kvm.core.Report;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.Arrays;
 
 /** Formato das mensagens do adaptador (Anexo A). */
@@ -112,13 +113,13 @@ public final class Ch9329 {
 
     static String reason(int status) {
         return switch (status) {
-            case 0xE1 -> "tempo esgotado entre bytes";
-            case 0xE2 -> "cabeçalho incorreto";
-            case 0xE3 -> "comando incorreto";
-            case 0xE4 -> "verificação incorreta";
-            case 0xE5 -> "parâmetro incorreto";
-            case 0xE6 -> "execução falhou";
-            default -> String.format("código %02X", status & 0xFF);
+            case 0xE1 -> Texts.get("ch9329.timeout");
+            case 0xE2 -> Texts.get("ch9329.header");
+            case 0xE3 -> Texts.get("ch9329.command");
+            case 0xE4 -> Texts.get("ch9329.checksum");
+            case 0xE5 -> Texts.get("ch9329.parameter");
+            case 0xE6 -> Texts.get("ch9329.failed");
+            default -> Texts.get("ch9329.code", status & 0xFF);
         };
     }
 

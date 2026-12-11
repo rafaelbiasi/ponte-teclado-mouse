@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.adapter;
 
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -17,7 +18,7 @@ final class AdapterFinder {
     record Found(String port, int baud) {
         @Override
         public String toString() {
-            return port + ", velocidade " + baud;
+            return Texts.get("finder.found", port, baud);
         }
     }
 
@@ -51,16 +52,7 @@ final class AdapterFinder {
                     if (cancelled.getAsBoolean()) {
                         break;
                     }
-                    progress.accept(
-                            "Procurando: "
-                                    + port
-                                    + " a "
-                                    + baud
-                                    + " (porta "
-                                    + index
-                                    + " de "
-                                    + ports.size()
-                                    + ")");
+                    progress.accept(Texts.get("finder.searching", port, baud, index, ports.size()));
                     transport.setBaud(baud);
                     transport.discardInput();
                     if (answers(transport, wanted.address(), settings)) {

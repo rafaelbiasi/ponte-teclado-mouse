@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.ui;
 import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.rafaelbiasi.kvm.core.ControlState;
+import br.com.rafaelbiasi.kvm.i18n.Language;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,10 +17,11 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 /**
- * Confere se as imagens de {@code docs/imagens} acompanham a interface: os textos que elas mostram
- * ({@link DocumentationTexts}) e os ícones. Não falha: as imagens são refeitas depois do commit da
- * mudança, para mostrarem a versão sem alterações. Se estiverem desatualizadas, grava {@link
- * #WARNING} na pasta do build, que o hook de commit e o CI mostram como aviso.
+ * Confere se as imagens de {@code docs/imagens} acompanham a interface: os textos que as janelas
+ * mostram em cada idioma ({@link DocumentationTexts}) e os ícones. Não falha: as imagens são
+ * refeitas depois do commit da mudança, para mostrarem a versão sem alterações. Se estiverem
+ * desatualizadas, grava {@link #WARNING} na pasta do build, que o hook de commit e o CI mostram
+ * como aviso.
  */
 class DocumentationImagesCurrentTest {
     static final String WARNING = "imagens-desatualizadas.txt";
@@ -44,7 +46,7 @@ class DocumentationImagesCurrentTest {
             return;
         }
         String text =
-                "As imagens do README (docs/imagens) estão desatualizadas. Depois do commit, refaça-as"
+                "As imagens do README e do LEIAME (docs/imagens) estão desatualizadas. Depois do commit, refaça-as"
                         + " com:\n  ./mvnw test -Dtest=DocumentationImages -Dkvm.capturas=true\n"
                         + String.join("\n", problems)
                         + "\n";
@@ -54,11 +56,20 @@ class DocumentationImagesCurrentTest {
     }
 
     private static void textDifferences(List<String> problems) throws IOException {
-        List<String> now = DocumentationTexts.current();
-        List<String> then = DocumentationTexts.recorded(IMAGES);
+        for (Language language : DocumentationTexts.LANGUAGES) {
+            textDifferences(problems, language);
+        }
+    }
+
+    private static void textDifferences(List<String> problems, Language language)
+            throws IOException {
+        List<String> now = DocumentationTexts.current(language);
+        List<String> then =
+                DocumentationTexts.recorded(DocumentationTexts.folder(IMAGES, language));
         if (now.equals(then)) {
             return;
         }
+        String tag = language.locale().toLanguageTag();
         Set<String> added = new LinkedHashSet<>(now);
         then.forEach(added::remove);
         Set<String> removed = new LinkedHashSet<>(then);
@@ -66,10 +77,12 @@ class DocumentationImagesCurrentTest {
         added.remove("");
         removed.remove("");
         if (added.isEmpty() && removed.isEmpty()) {
-            problems.add("- textos: mudaram de ordem");
+            problems.add("- textos (" + tag + "): mudaram de ordem");
         }
-        added.stream().limit(10).forEach(l -> problems.add("- texto novo: " + l));
-        removed.stream().limit(10).forEach(l -> problems.add("- texto que saiu: " + l));
+        added.stream().limit(10).forEach(l -> problems.add("- texto novo (" + tag + "): " + l));
+        removed.stream()
+                .limit(10)
+                .forEach(l -> problems.add("- texto que saiu (" + tag + "): " + l));
     }
 
     private static void iconDifferences(List<String> problems) throws IOException {

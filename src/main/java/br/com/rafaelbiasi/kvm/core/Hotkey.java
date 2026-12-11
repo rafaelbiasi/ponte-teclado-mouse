@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.core;
 
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,7 +14,10 @@ public record Hotkey(int modifiers, int vk) {
     public static final int WIN = 8;
     public static final Hotkey NONE = new Hotkey(0, 0);
 
-    /** Teclas aceitas como final de um atalho. */
+    /**
+     * Teclas aceitas como final de um atalho, com o nome gravado nas configurações. Os nomes em
+     * português são mostrados no idioma em uso por {@link #keyLabel}.
+     */
     public static final Map<Integer, String> KEYS = new LinkedHashMap<>();
 
     static {
@@ -84,7 +88,7 @@ public record Hotkey(int modifiers, int vk) {
             return null;
         }
         if (modifiers == 0 || !KEYS.containsKey(vk)) {
-            return "O atalho deve combinar ao menos uma modificadora e uma tecla.";
+            return Texts.get("hotkey.incomplete");
         }
         boolean ctrlAlt = (modifiers & (CTRL | ALT)) == (CTRL | ALT);
         boolean reserved =
@@ -95,7 +99,7 @@ public record Hotkey(int modifiers, int vk) {
                         || vk == 0x20 && modifiers == ALT
                         || vk == 0x73 && modifiers == ALT
                         || vk == 0x2C && (modifiers & ALT) != 0;
-        return reserved ? "A combinação " + this + " é reservada pelo Windows." : null;
+        return reserved ? Texts.get("hotkey.reserved", label()) : null;
     }
 
     public static Hotkey parse(String text) {
@@ -119,34 +123,46 @@ public record Hotkey(int modifiers, int vk) {
                                     .findFirst()
                                     .orElseThrow(() ->
                                             new IllegalArgumentException(
-                                                    "Tecla de atalho desconhecida: " + p));
+                                                    Texts.get("hotkey.unknown", p)));
                     if (vk != 0) {
-                        throw new IllegalArgumentException(
-                                "O atalho deve ter uma única tecla final.");
+                        throw new IllegalArgumentException(Texts.get("hotkey.twoKeys"));
                     }
                     vk = found;
                 }
             }
         }
         Hotkey h = new Hotkey(modifiers, vk);
-        String problem = vk == 0 ? "O atalho precisa de uma tecla final." : h.problem();
+        String problem = vk == 0 ? Texts.get("hotkey.noKey") : h.problem();
         if (problem != null) {
             throw new IllegalArgumentException(problem);
         }
         return h;
     }
 
+    /** Forma gravada nas configurações, igual em todos os idiomas. */
     @Override
     public String toString() {
-        if (none()) {
-            return "Nenhum";
-        }
+        return none() ? "Nenhum" : text(KEYS.getOrDefault(vk, "?"));
+    }
+
+    /** Forma mostrada na interface, no idioma em uso (RF-149). */
+    public String label() {
+        return none() ? Texts.get("hotkey.none") : text(keyLabel(vk));
+    }
+
+    private String text(String key) {
         List<String> parts = new ArrayList<>();
         if ((modifiers & CTRL) != 0) parts.add("Ctrl");
         if ((modifiers & ALT) != 0) parts.add("Alt");
         if ((modifiers & SHIFT) != 0) parts.add("Shift");
         if ((modifiers & WIN) != 0) parts.add("Windows");
-        parts.add(KEYS.getOrDefault(vk, "?"));
+        parts.add(key);
         return String.join(" + ", parts);
+    }
+
+    /** Nome da tecla na interface: o texto {@code key.<nome>}, se houver, ou o próprio nome. */
+    public static String keyLabel(int vk) {
+        String name = KEYS.getOrDefault(vk, "?");
+        return Texts.has("key." + name) ? Texts.get("key." + name) : name;
     }
 }

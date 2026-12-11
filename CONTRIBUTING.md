@@ -30,8 +30,8 @@ fora do commit não contam. Se encontrar algo, o commit não é feito:
 - formatação: o hook já a corrige nos arquivos; revise com `git diff`, inclua com `git add` e commite de novo;
 - compilação ou testes: ele mostra o erro.
 
-Se as imagens do README ficarem desatualizadas, o hook só avisa, e o commit é feito: elas são refeitas depois dele,
-com o comando da seção Código do README.
+Se as imagens do README e do LEIAME ficarem desatualizadas, o hook só avisa, e o commit é feito: elas são refeitas
+depois dele, com o comando da seção Código do LEIAME.
 
 Para commitar mesmo assim, use `git commit --no-verify` (no IntelliJ IDEA, desmarque *Run Git hooks*). O hook usa o
 Maven Wrapper, ou o Maven indicado na variável `MAVEN_CMD`.

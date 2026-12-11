@@ -2,6 +2,7 @@ package br.com.rafaelbiasi.kvm;
 
 import br.com.rafaelbiasi.kvm.adapter.LocalProbe;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import br.com.rafaelbiasi.kvm.remote.RemoteApplication;
 import br.com.rafaelbiasi.kvm.remote.RemoteProbe;
 import br.com.rafaelbiasi.kvm.ui.RemoteWindow;
@@ -25,33 +26,14 @@ import javax.swing.UIManager;
  * (RF-110).
  */
 public final class Main {
-    public static final String TITLE = "Ponte de Teclado e Mouse";
-    private static final String USAGE =
-            """
-            Opções:
-              --papel=local | --papel=remoto   escolhe e memoriza o papel deste computador
-              --versao                         mostra a versão e encerra
-              --teste-canal[=segundos]         testa o canal do adaptador, no papel memorizado, e mostra o resultado
-              --porta=COM3 --velocidade=9600   no teste do computador local, em vez dos parâmetros memorizados\
-            """;
-
     private Main() {}
 
+    /** Nome da aplicação, no idioma em uso (RF-149). */
+    public static String title() {
+        return Texts.get("app.title");
+    }
+
     public static void main(String[] args) throws Exception {
-        if (java.util.List.of(args).contains("--versao")) {
-            System.out.println(TITLE + " " + Version.FULL);
-            return;
-        }
-        Map<String, String> options = new HashMap<>();
-        for (String a : args) {
-            if (!a.startsWith("--")) {
-                usage("Opção desconhecida: " + a);
-            }
-            int eq = a.indexOf('=');
-            options.put(
-                    eq < 0 ? a.substring(2) : a.substring(2, eq),
-                    eq < 0 ? "" : a.substring(eq + 1));
-        }
         String home = System.getProperty("kvm.home");
         Path directory =
                 (home != null
@@ -59,6 +41,22 @@ public final class Main {
                                 : Path.of(System.getenv("APPDATA"), "PonteTecladoMouse"))
                         .toAbsolutePath();
         Settings settings = new Settings(directory.resolve("configuracoes.properties"));
+        // Antes de qualquer texto: o idioma vale para toda a execução (RF-149).
+        Texts.use(settings.get(Settings.LANGUAGE));
+        if (java.util.List.of(args).contains("--versao")) {
+            System.out.println(title() + " " + Version.full());
+            return;
+        }
+        Map<String, String> options = new HashMap<>();
+        for (String a : args) {
+            if (!a.startsWith("--")) {
+                usage(Texts.get("main.unknownOption", a));
+            }
+            int eq = a.indexOf('=');
+            options.put(
+                    eq < 0 ? a.substring(2) : a.substring(2, eq),
+                    eq < 0 ? "" : a.substring(eq + 1));
+        }
         String role = options.remove("papel");
         if (role != null) {
             settings.set(
@@ -67,7 +65,7 @@ public final class Main {
                             switch (role) {
                                 case "local" -> Settings.Role.LOCAL;
                                 case "remoto" -> Settings.Role.REMOTE;
-                                default -> usage("Papel inválido: " + role + ".");
+                                default -> usage(Texts.get("main.invalidRole", role));
                             });
         }
         if (options.containsKey("teste-canal")) {
@@ -76,7 +74,7 @@ public final class Main {
         boolean restarted = options.remove("reinicio") != null;
         options.keySet().removeAll(java.util.List.of("porta", "velocidade"));
         if (!options.isEmpty()) {
-            usage("Opção desconhecida: --" + options.keySet().iterator().next());
+            usage(Texts.get("main.unknownOption", "--" + options.keySet().iterator().next()));
         }
 
         try {
@@ -86,9 +84,7 @@ public final class Main {
         }
         if (!acquire(restarted)) {
             if (!SingleInstance.showExisting()) {
-                message(
-                        "A aplicação já está em execução, possivelmente por outro usuário deste computador.",
-                        JOptionPane.INFORMATION_MESSAGE);
+                message(Texts.get("main.alreadyRunning"), JOptionPane.INFORMATION_MESSAGE);
             }
             System.exit(0);
         }
@@ -167,20 +163,22 @@ public final class Main {
                             : settings.get(Settings.BAUD);
             return LocalProbe.run(port, baud, settings.get(Settings.ADDRESS), seconds, System.out);
         } catch (IllegalArgumentException e) {
-            System.out.println(e.getMessage() == null ? "Valor inválido." : e.getMessage());
-            System.out.println(USAGE);
+            System.out.println(
+                    e.getMessage() == null ? Texts.get("main.invalidValue") : e.getMessage());
+            System.out.println(Texts.get("main.usage"));
             return false;
         }
     }
 
     private static <T> T usage(String problem) {
         System.err.println(problem);
-        System.err.println(USAGE);
+        System.err.println(Texts.get("main.usage"));
         System.exit(2);
         return null;
     }
 
     private static void message(String text, int type) throws Exception {
-        SwingUtilities.invokeAndWait(() -> JOptionPane.showMessageDialog(null, text, TITLE, type));
+        SwingUtilities.invokeAndWait(
+                () -> JOptionPane.showMessageDialog(null, text, title(), type));
     }
 }

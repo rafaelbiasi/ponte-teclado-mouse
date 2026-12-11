@@ -6,6 +6,7 @@ import br.com.rafaelbiasi.kvm.core.PortalEdges;
 import br.com.rafaelbiasi.kvm.core.Screen;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -47,9 +48,9 @@ final class LayoutEditor extends JPanel {
     private final ScreensCanvas screensCanvas = new ScreensCanvas();
     private final JSpinner width = new JSpinner(new SpinnerNumberModel(1920, 320, 15360, 10));
     private final JSpinner height = new JSpinner(new SpinnerNumberModel(1080, 200, 8640, 10));
-    private final JButton add = new JButton("Adicionar tela");
-    private final JButton remove = new JButton("Remover");
-    private final JButton primary = new JButton("Tornar principal");
+    private final JButton add = new JButton(Texts.get("layoutEditor.add"));
+    private final JButton remove = new JButton(Texts.get("layoutEditor.remove"));
+    private final JButton primary = new JButton(Texts.get("layoutEditor.primary"));
     private final JLabel error = new JLabel(" ");
     private final JPanel screensPanel;
     private final JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
@@ -74,11 +75,10 @@ final class LayoutEditor extends JPanel {
         this.changed = changed;
 
         JPanel canvases = new JPanel(new GridLayout(1, 2, 8, 0));
-        canvases.add(
-                titled("Posição: arraste o computador remoto para um dos lados", positionCanvas));
-        screensPanel = titled("Telas: reproduza a disposição do computador remoto", screensCanvas);
+        canvases.add(titled(Texts.get("layoutEditor.position"), positionCanvas));
+        screensPanel = titled(Texts.get("layoutEditor.screens"), screensCanvas);
         canvases.add(screensPanel);
-        controls.add(new JLabel("Tela selecionada"));
+        controls.add(new JLabel(Texts.get("layoutEditor.selected")));
         controls.add(width);
         controls.add(new JLabel("×"));
         controls.add(height);
@@ -131,8 +131,8 @@ final class LayoutEditor extends JPanel {
         ((TitledBorder) screensPanel.getBorder())
                 .setTitle(
                         layout == null
-                                ? "Telas: reproduza a disposição do computador remoto"
-                                : "Telas: informadas pelo computador remoto, automaticamente");
+                                ? Texts.get("layoutEditor.screens")
+                                : Texts.get("layoutEditor.screensAutomatic"));
         screensPanel.repaint();
         error.setText(layout == null ? error.getText() : " ");
         repaint();
@@ -367,7 +367,7 @@ final class LayoutEditor extends JPanel {
                             b.w() + 2 * marginX,
                             b.h() + 2 * marginY));
             for (Monitor m : monitors.get()) {
-                box(g, m.box(), LOCAL, m.name().replace("DISPLAY", "Monitor "));
+                box(g, m.box(), LOCAL, m.shortName());
             }
             g.setColor(PORTAL);
             g.setStroke(new BasicStroke(4, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
@@ -403,7 +403,7 @@ final class LayoutEditor extends JPanel {
                         g,
                         new Box(x + o.x() - set.x(), y + o.y() - set.y(), o.w(), o.h()),
                         REMOTE,
-                        s.primary() ? "Remoto" : "");
+                        s.primary() ? Texts.get("layoutEditor.remote") : "");
             }
         }
     }
@@ -497,7 +497,7 @@ final class LayoutEditor extends JPanel {
                             g,
                             s.box(),
                             REMOTE,
-                            "Tela " + (i + 1) + (s.primary() ? ", principal" : ""),
+                            screenName(i, s.primary()),
                             s.box().w() + " × " + s.box().h());
                 }
                 return;
@@ -527,8 +527,12 @@ final class LayoutEditor extends JPanel {
                     g,
                     b,
                     i == selected ? SELECTED : REMOTE,
-                    "Tela " + (i + 1) + (screens.get(i).primary() ? ", principal" : ""),
+                    screenName(i, screens.get(i).primary()),
                     b.w() + " × " + b.h());
+        }
+
+        private static String screenName(int i, boolean primary) {
+            return Texts.get(primary ? "layoutEditor.screenPrimary" : "layoutEditor.screen", i + 1);
         }
     }
 }

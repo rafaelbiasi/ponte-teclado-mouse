@@ -6,7 +6,9 @@ import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
+import br.com.rafaelbiasi.kvm.core.Labeled;
 import br.com.rafaelbiasi.kvm.core.Point;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
@@ -46,21 +48,14 @@ public final class RemoteAgent {
         void moveCursor(Point p);
     }
 
-    public enum State {
-        NO_ADAPTER("Adaptador não encontrado"),
-        WAITING("Aguardando o computador local"),
-        CONNECTED("Conectado ao computador local"),
-        PAIRING("Pareamento: confira o código nos dois computadores"),
-        REJECTED("Pareamento recusado; reinicie este programa para tentar de novo"),
-        INCOMPATIBLE("Versão incompatível com a do computador local"),
-        BLOCKED(
-                "Desativado por dados com marca inválida; reinicie este programa para tentar de novo");
-
-        public final String label;
-
-        State(String label) {
-            this.label = label;
-        }
+    public enum State implements Labeled {
+        NO_ADAPTER,
+        WAITING,
+        CONNECTED,
+        PAIRING,
+        REJECTED,
+        INCOMPATIBLE,
+        BLOCKED
     }
 
     private static final long MILLI = 1_000_000L;
@@ -210,11 +205,11 @@ public final class RemoteAgent {
                 }
             } catch (IOException e) {
                 if (!stopped) {
-                    log.warn("O adaptador deixou de responder: " + e.getMessage());
+                    log.warn(Texts.get("agent.adapterLost", e.getMessage()));
                 }
                 closePort();
             } catch (RuntimeException e) {
-                log.failure("Erro inesperado no canal: " + e);
+                log.failure(Texts.get("agent.unexpected", e));
             }
             try {
                 Thread.sleep(open ? 2 : 100);
@@ -256,7 +251,7 @@ public final class RemoteAgent {
         int g = ++generation;
         open = true;
         state = State.WAITING;
-        log.info("Adaptador encontrado: " + port.description() + ".");
+        log.info(Texts.get("agent.found", port.description()));
         Thread.ofPlatform().daemon().name("canal-leitura").start(() -> read(g));
     }
 
@@ -273,7 +268,7 @@ public final class RemoteAgent {
                         return;
                     }
                     if (open && !stopped) {
-                        log.warn("O adaptador deixou de responder: " + e.getMessage());
+                        log.warn(Texts.get("agent.adapterLost", e.getMessage()));
                     }
                     closePort();
                 }
@@ -301,7 +296,7 @@ public final class RemoteAgent {
                 state = State.CONNECTED;
                 control = IDLE;
                 resend = true;
-                log.info("Conectado ao computador local.");
+                log.info(Texts.get("agent.connected"));
             }
             case ABSENT -> {
                 control = IDLE;
@@ -309,19 +304,17 @@ public final class RemoteAgent {
                     state = State.WAITING;
                 }
                 if (before == State.CONNECTED) {
-                    log.info("O computador local deixou de responder.");
+                    log.info(Texts.get("agent.lost"));
                 }
             }
             case PAIRING -> {
                 control = IDLE;
                 state = State.PAIRING;
-                log.info(
-                        "O computador local pede pareamento: confira se o código é o mesmo nos dois "
-                                + "computadores.");
+                log.info(Texts.get("agent.pairing"));
             }
             case REJECTED -> {
                 state = State.REJECTED;
-                log.warn("Pareamento recusado: o canal não será usado com o computador local.");
+                log.warn(Texts.get("agent.rejected"));
             }
             case BLOCKED -> {
                 // O aviso vem do próprio canal (RF-145).
@@ -330,10 +323,7 @@ public final class RemoteAgent {
             }
             case INCOMPATIBLE -> {
                 state = State.INCOMPATIBLE;
-                log.warn(
-                        "O computador local usa uma versão incompatível com esta, "
-                                + Version.FULL
-                                + "; atualize as duas.");
+                log.warn(Texts.get("agent.incompatible", Version.full()));
             }
         }
     }

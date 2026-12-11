@@ -5,24 +5,16 @@ package br.com.rafaelbiasi.kvm.core;
  * remoto.
  */
 public enum Side implements Labeled {
-    LEFT("Esquerda", -1, 0),
-    RIGHT("Direita", 1, 0),
-    UP("Acima", 0, -1),
-    DOWN("Abaixo", 0, 1);
-
-    private final String label;
+    LEFT(-1, 0),
+    RIGHT(1, 0),
+    UP(0, -1),
+    DOWN(0, 1);
     public final int dx;
     public final int dy;
 
-    Side(String label, int dx, int dy) {
-        this.label = label;
+    Side(int dx, int dy) {
         this.dx = dx;
         this.dy = dy;
-    }
-
-    @Override
-    public String label() {
-        return label;
     }
 
     public boolean horizontal() {

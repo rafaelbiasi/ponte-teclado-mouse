@@ -4,6 +4,7 @@ import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.core.MotionTimes;
 import br.com.rafaelbiasi.kvm.core.RemoteSink;
 import br.com.rafaelbiasi.kvm.core.Report;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -236,7 +237,7 @@ public final class AdapterLink implements RemoteSink {
         r.reply()
                 .completeExceptionally(
                         new AdapterException(
-                                AdapterException.Cause.OTHER, "Não há conexão saudável."));
+                                AdapterException.Cause.OTHER, Texts.get("link.unhealthy")));
         return r.reply();
     }
 
@@ -326,7 +327,7 @@ public final class AdapterLink implements RemoteSink {
         } catch (Throwable e) {
             healthy = false;
             String reason =
-                    e instanceof AdapterException ? e.getMessage() : "Erro na comunicação: " + e;
+                    e instanceof AdapterException ? e.getMessage() : Texts.get("link.error", e);
             if (!ready.completeExceptionally(e) && !closing) {
                 listener.failed(this, reason);
             }
@@ -363,7 +364,7 @@ public final class AdapterLink implements RemoteSink {
                 if (queue.size() > options.maxPending()) {
                     throw new AdapterException(
                             AdapterException.Cause.OTHER,
-                            "Mais de " + options.maxPending() + " comandos acumulados sem envio.");
+                            Texts.get("link.queueFull", options.maxPending()));
                 }
                 long wait = Math.min(limit, (nextHealth - System.nanoTime()) / 1_000_000);
                 if (queue.isEmpty() && wait > 0 && !closing) {
@@ -464,8 +465,7 @@ public final class AdapterLink implements RemoteSink {
             mediaHeld = false;
             if (!mediaWarned) {
                 mediaWarned = true;
-                log.warn(
-                        "O adaptador não aceita teclas multimídia; o restante continua funcionando.");
+                log.warn(Texts.get("link.noMedia"));
             }
         }
     }
@@ -487,9 +487,7 @@ public final class AdapterLink implements RemoteSink {
         answered = true;
         leds = info[2] & 7;
         if (info[1] != 1) {
-            throw new AdapterException(
-                    AdapterException.Cause.NO_USB,
-                    "O adaptador responde, mas o computador remoto não o reconheceu pelo USB.");
+            throw new AdapterException(AdapterException.Cause.NO_USB, Texts.get("link.noUsb"));
         }
     }
 
@@ -530,8 +528,7 @@ public final class AdapterLink implements RemoteSink {
             }
         }
         if (!released && ready.isDone() && !ready.isCompletedExceptionally()) {
-            log.warn(
-                    "Não foi possível confirmar a soltura de teclas e botões no computador remoto.");
+            log.warn(Texts.get("link.releaseUnconfirmed"));
         }
     }
 }

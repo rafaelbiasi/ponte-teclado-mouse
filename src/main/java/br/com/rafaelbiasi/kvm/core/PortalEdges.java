@@ -8,19 +8,8 @@ import java.util.List;
 public record PortalEdges(Side side, List<Edge> edges) {
 
     public enum Scope implements Labeled {
-        ALL("Todas"),
-        OUTER("Somente externas");
-
-        private final String label;
-
-        Scope(String label) {
-            this.label = label;
-        }
-
-        @Override
-        public String label() {
-            return label;
-        }
+        ALL,
+        OUTER;
     }
 
     /** Trecho [from, to) da borda do monitor, no eixo paralelo a ela. */

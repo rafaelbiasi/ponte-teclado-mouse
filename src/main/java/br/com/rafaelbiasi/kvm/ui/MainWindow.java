@@ -18,6 +18,7 @@ import br.com.rafaelbiasi.kvm.core.DiagnosticTest;
 import br.com.rafaelbiasi.kvm.core.Monitor;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.core.RemotePointer;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -60,20 +61,20 @@ import javax.swing.event.PopupMenuListener;
 public final class MainWindow {
     private final Application app;
     private final Controller controller;
-    private final JFrame frame = new JFrame(Main.TITLE + " " + Version.NUMBER);
+    private final JFrame frame = new JFrame(Main.title() + " " + Version.number());
     private final Tray tray;
     private final Timer timer;
 
     private final JComboBox<String> port = new JComboBox<>();
     private final JComboBox<Integer> baud = new JComboBox<>(Settings.BAUDS.toArray(Integer[]::new));
     private final JTextField address = new JTextField(4);
-    private final JButton connect = new JButton("Conectar");
-    private final JButton disconnect = new JButton("Desconectar");
-    private final JButton locate = new JButton("Localizar");
+    private final JButton connect = new JButton(Texts.get("mainWindow.connect"));
+    private final JButton disconnect = new JButton(Texts.get("mainWindow.disconnect"));
+    private final JButton locate = new JButton(Texts.get("mainWindow.locate"));
 
     private final JLabel emergency = new JLabel();
-    private final JCheckBox mapping = new JCheckBox("Mapeamento confirmado");
-    private final JCheckBox armed = new JCheckBox("Ativar portais automáticos");
+    private final JCheckBox mapping = new JCheckBox(Texts.get("mainWindow.mapping"));
+    private final JCheckBox armed = new JCheckBox(Texts.get("mainWindow.armed"));
 
     private final JLabel state = new JLabel();
     private final JLabel origin = new JLabel();
@@ -85,20 +86,20 @@ public final class MainWindow {
     private final JLabel clipboard = new JLabel();
     private final JLabel message = new JLabel();
 
-    private final JButton ctrlAltDel = new JButton("Enviar Ctrl+Alt+Del");
-    private final JButton recenter = new JButton("Reposicionar ponteiro");
-    private final JButton calibrate = new JButton("Calibrar telas");
-    private final JButton adapterBaud = new JButton("Velocidade do adaptador");
-    private final JButton sendCopy = new JButton("Enviar cópia");
-    private final JButton cancelCopy = new JButton("Cancelar cópia");
+    private final JButton ctrlAltDel = new JButton(Texts.get("mainWindow.ctrlAltDel"));
+    private final JButton recenter = new JButton(Texts.get("mainWindow.recenter"));
+    private final JButton calibrate = new JButton(Texts.get("mainWindow.calibrate"));
+    private final JButton adapterBaud = new JButton(Texts.get("mainWindow.adapterBaud"));
+    private final JButton sendCopy = new JButton(Texts.get("mainWindow.sendCopy"));
+    private final JButton cancelCopy = new JButton(Texts.get("mainWindow.cancelCopy"));
     private final JComboBox<DiagnosticTest> tests = new JComboBox<>(DiagnosticTest.values());
-    private final JButton sendTest = new JButton("Enviar teste");
+    private final JButton sendTest = new JButton(Texts.get("mainWindow.sendTest"));
     private final JTextArea monitors = new JTextArea(3, 40);
     private final JTextArea log = new JTextArea(10, 70);
 
     private Parameters shownParameters;
     private long shownLog = -1;
-    private final PairingPrompt pairing = new PairingPrompt("computador remoto");
+    private final PairingPrompt pairing = new PairingPrompt(false);
 
     public MainWindow(Application app) {
         this.app = app;
@@ -137,32 +138,32 @@ public final class MainWindow {
         monitors.setFont(mono);
         state.setFont(state.getFont().deriveFont(Font.BOLD, state.getFont().getSize() * 1.4f));
 
-        JButton release = new JButton("Liberar controle");
+        JButton release = new JButton(Texts.get("mainWindow.release"));
         release.addActionListener(e -> releaseControl());
-        JButton configure = new JButton("Configurações");
+        JButton configure = new JButton(Texts.get("mainWindow.settings"));
         configure.addActionListener(e -> new SettingsDialog(frame, app).open());
 
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
         top.add(
                 section(
-                        "Conexão",
+                        Texts.get("mainWindow.connection"),
                         row(
-                                new JLabel("Porta"),
+                                new JLabel(Texts.get("mainWindow.port")),
                                 port,
-                                new JLabel("Velocidade"),
+                                new JLabel(Texts.get("mainWindow.baud")),
                                 baud,
-                                new JLabel("Endereço"),
+                                new JLabel(Texts.get("mainWindow.address")),
                                 address,
                                 connect,
                                 disconnect,
                                 locate,
                                 release)));
-        top.add(section("Segurança", row(emergency, mapping, armed)));
-        top.add(section("Situação", situation()));
+        top.add(section(Texts.get("mainWindow.safety"), row(emergency, mapping, armed)));
+        top.add(section(Texts.get("mainWindow.situation"), situation()));
         top.add(
                 section(
-                        "Ações",
+                        Texts.get("mainWindow.actions"),
                         row(
                                 ctrlAltDel,
                                 recenter,
@@ -173,19 +174,17 @@ public final class MainWindow {
                                 cancelCopy)));
         JPanel diagnostics = new JPanel(new BorderLayout());
         diagnostics.add(row(tests, sendTest), BorderLayout.NORTH);
-        JLabel note =
-                new JLabel(
-                        "A confirmação do adaptador indica comando aceito; "
-                                + "observe o efeito no computador remoto.");
+        JLabel note = new JLabel(Texts.get("mainWindow.testNote"));
         note.setBorder(BorderFactory.createEmptyBorder(0, 6, 4, 6));
         diagnostics.add(note, BorderLayout.SOUTH);
-        top.add(section("Diagnóstico", diagnostics));
-        top.add(section("Monitores", new JScrollPane(monitors)));
+        top.add(section(Texts.get("mainWindow.diagnostics"), diagnostics));
+        top.add(section(Texts.get("mainWindow.monitors"), new JScrollPane(monitors)));
 
         JPanel content = new JPanel(new BorderLayout());
         content.setBorder(BorderFactory.createEmptyBorder(6, 8, 8, 8));
         content.add(top, BorderLayout.NORTH);
-        content.add(section("Registro", new JScrollPane(log)), BorderLayout.CENTER);
+        content.add(
+                section(Texts.get("mainWindow.log"), new JScrollPane(log)), BorderLayout.CENTER);
         frame.setContentPane(content);
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
     }
@@ -214,9 +213,9 @@ public final class MainWindow {
         p.add(state, c);
         c.gridwidth = 1;
         Object[][] cells = {
-            {"Monitor de origem", origin, "Comandos", commands},
-            {"Tela remota", screen, "Teclado remoto", leds},
-            {"Posição virtual", position, "Programa remoto", channel}
+            {Texts.get("mainWindow.origin"), origin, Texts.get("mainWindow.commands"), commands},
+            {Texts.get("mainWindow.screen"), screen, Texts.get("mainWindow.leds"), leds},
+            {Texts.get("mainWindow.position"), position, Texts.get("mainWindow.program"), channel}
         };
         for (int i = 0; i < cells.length; i++) {
             c.gridy = i + 1;
@@ -230,7 +229,7 @@ public final class MainWindow {
         c.gridx = 0;
         c.gridy++;
         c.weightx = 0;
-        p.add(new JLabel("Área de transferência"), c);
+        p.add(new JLabel(Texts.get("mainWindow.clipboard")), c);
         c.gridx = 1;
         c.gridwidth = 3;
         c.weightx = 1;
@@ -239,7 +238,7 @@ public final class MainWindow {
         c.gridx = 0;
         c.gridy++;
         c.weightx = 0;
-        p.add(new JLabel("Última mensagem"), c);
+        p.add(new JLabel(Texts.get("mainWindow.message")), c);
         c.gridx = 1;
         c.gridwidth = 3;
         c.weightx = 1;
@@ -321,7 +320,7 @@ public final class MainWindow {
     }
 
     void releaseControl() {
-        app.control(() -> controller.release("Controle liberado; portais desarmados."));
+        app.control(() -> controller.release(Texts.get("mainWindow.released")));
     }
 
     private void withParameters(Consumer<Parameters> action) {
@@ -334,7 +333,7 @@ public final class MainWindow {
                             Settings.ADDRESS.parse(address.getText())));
         } catch (IllegalArgumentException e) {
             JOptionPane.showMessageDialog(
-                    frame, e.getMessage(), Main.TITLE, JOptionPane.WARNING_MESSAGE);
+                    frame, e.getMessage(), Main.title(), JOptionPane.WARNING_MESSAGE);
         }
     }
 
@@ -347,8 +346,8 @@ public final class MainWindow {
                 Object value =
                         JOptionPane.showInputDialog(
                                 frame,
-                                "Mais de um adaptador foi encontrado. Qual deles usar?",
-                                Main.TITLE,
+                                Texts.get("mainWindow.chooseAdapter"),
+                                Main.title(),
                                 JOptionPane.QUESTION_MESSAGE,
                                 null,
                                 options.toArray(),
@@ -370,19 +369,16 @@ public final class MainWindow {
                             if (error != null) {
                                 JOptionPane.showMessageDialog(
                                         frame,
-                                        "Não foi possível consultar a velocidade do adaptador.",
-                                        Main.TITLE,
+                                        Texts.get("mainWindow.baudUnknown"),
+                                        Main.title(),
                                         JOptionPane.WARNING_MESSAGE);
                                 return;
                             }
                             Object chosen =
                                     JOptionPane.showInputDialog(
                                             frame,
-                                            "Velocidade gravada no adaptador: "
-                                                    + current
-                                                    + ".\n\nAo alterar, o adaptador é reiniciado e a conexão é refeita.\n"
-                                                    + "115200 não é suportada se o adaptador for alimentado com 3,3 V.\n\nNova velocidade:",
-                                            "Velocidade do adaptador",
+                                            Texts.get("mainWindow.baudQuestion", current),
+                                            Texts.get("mainWindow.adapterBaud"),
                                             JOptionPane.QUESTION_MESSAGE,
                                             null,
                                             Settings.BAUDS.toArray(),
@@ -391,8 +387,8 @@ public final class MainWindow {
                                     && !b.equals(current)
                                     && JOptionPane.showConfirmDialog(
                                                     frame,
-                                                    "Gravar a velocidade " + b + " no adaptador?",
-                                                    "Velocidade do adaptador",
+                                                    Texts.get("mainWindow.baudConfirm", b),
+                                                    Texts.get("mainWindow.adapterBaud"),
                                                     JOptionPane.YES_NO_OPTION)
                                             == JOptionPane.YES_OPTION) {
                                 app.connection.changeBaud(
@@ -402,7 +398,7 @@ public final class MainWindow {
                                                         JOptionPane.showMessageDialog(
                                                                 frame,
                                                                 result,
-                                                                "Velocidade do adaptador",
+                                                                Texts.get("mainWindow.adapterBaud"),
                                                                 JOptionPane.INFORMATION_MESSAGE)));
                             }
                         }));
@@ -456,29 +452,39 @@ public final class MainWindow {
         locate.setEnabled(editable);
         disconnect.setEnabled(phase != Phase.IDLE || s == ControlState.FAILED);
 
-        emergency.setText("Emergência: " + app.settings.get(Settings.HOTKEY_EMERGENCY));
+        emergency.setText(
+                Texts.get(
+                        "mainWindow.emergency",
+                        app.settings.get(Settings.HOTKEY_EMERGENCY).label()));
         mapping.setSelected(controller.mappingConfirmed());
         mapping.setEnabled(healthy);
         armed.setSelected(controller.armed());
         armed.setEnabled(healthy);
 
         String portals =
-                healthy ? controller.armed() ? ", portais armados" : ", portais desarmados" : "";
+                healthy
+                        ? Texts.get(
+                                controller.armed()
+                                        ? "mainWindow.portalsArmed"
+                                        : "mainWindow.portalsDisarmed")
+                        : "";
         state.setText(s.label() + portals);
         state.setForeground(StateIcon.color(s));
         Monitor from = controller.origin();
-        origin.setText(from == null ? "Nenhum" : from.name());
+        origin.setText(from == null ? Texts.get("mainWindow.none") : from.name());
         RemotePointer pointer = controller.pointer();
-        screen.setText(healthy ? screenName(pointer) : "Nenhuma");
+        screen.setText(healthy ? screenName(pointer) : Texts.get("mainWindow.noScreen"));
         position.setText(
                 healthy
-                        ? pointer.position().x()
-                                + ", "
-                                + pointer.position().y()
-                                + (pointer.tracking()
-                                        ? " (real)"
-                                        : pointer.exact() ? " (exata)" : " (estimada)")
-                        : "Desconhecida");
+                        ? Texts.get(
+                                pointer.tracking()
+                                        ? "mainWindow.positionReal"
+                                        : pointer.exact()
+                                                ? "mainWindow.positionExact"
+                                                : "mainWindow.positionEstimated",
+                                pointer.position().x(),
+                                pointer.position().y())
+                        : Texts.get("mainWindow.positionUnknown"));
         channel.setText(channelText());
         LocalChannel current = app.channel();
         if (current != null) {
@@ -492,17 +498,13 @@ public final class MainWindow {
         AdapterLink link = app.connection.link();
         commands.setText(
                 link == null
-                        ? "Nenhum"
-                        : link.confirmed() + " confirmados, " + link.pending() + " pendentes");
+                        ? Texts.get("mainWindow.none")
+                        : Texts.get("mainWindow.commandCounts", link.confirmed(), link.pending()));
         leds.setText(
                 link == null || !healthy
-                        ? "Desconhecido"
-                        : "Num "
-                                + led(link, 1)
-                                + ", Caps "
-                                + led(link, 2)
-                                + ", Scroll "
-                                + led(link, 4));
+                        ? Texts.get("mainWindow.ledsUnknown")
+                        : Texts.get(
+                                "mainWindow.ledStates", led(link, 1), led(link, 2), led(link, 4)));
         String text =
                 !controller.hint().isEmpty()
                         ? controller.hint()
@@ -546,27 +548,29 @@ public final class MainWindow {
     /** Situação do canal com o programa do computador remoto (RF-115). */
     private String channelText() {
         if (!app.settings.get(Settings.CHANNEL_ENABLED)) {
-            return "Desligado";
+            return Texts.get("mainWindow.programOff");
         }
         LocalChannel c = app.channel();
         if (c == null || app.connection.link() == null) {
-            return "Sem conexão";
+            return Texts.get("mainWindow.programNoConnection");
         }
         RemoteInfo info = c.info();
         Endpoint.PairingRequest pairing = c.pairingRequest();
         if (pairing != null && pairing.confirmedHere()) {
-            return "Pareamento: aguardando a confirmação no computador remoto";
+            return Texts.get("mainWindow.pairingWaiting");
         }
-        return info != null ? LocalChannel.describe(info) : c.status().label;
+        return info != null ? LocalChannel.describe(info) : c.status().label();
     }
 
     private static String led(AdapterLink link, int bit) {
-        return (link.leds() & bit) != 0 ? "ligado" : "desligado";
+        return Texts.get((link.leds() & bit) != 0 ? "mainWindow.ledOn" : "mainWindow.ledOff");
     }
 
     private static String screenName(RemotePointer pointer) {
         var current = pointer.screen();
         int index = pointer.layout().screens().indexOf(current) + 1;
-        return index + (current != null && current.primary() ? " (principal)" : "");
+        return current != null && current.primary()
+                ? Texts.get("mainWindow.screenPrimary", index)
+                : String.valueOf(index);
     }
 }

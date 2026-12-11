@@ -1,12 +1,19 @@
 package br.com.rafaelbiasi.kvm.config;
 
+import br.com.rafaelbiasi.kvm.core.Hotkey;
 import br.com.rafaelbiasi.kvm.core.Labeled;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
+import java.text.DecimalFormatSymbols;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
-/** Definição de uma configuração: padrão, limites e conversão de e para texto. */
+/**
+ * Definição de uma configuração: padrão, limites e conversão de e para texto. Os textos vêm da
+ * chave {@code setting.<chave>}, no idioma em uso (RF-149).
+ */
 public final class Setting<T> {
     public enum Kind {
         TEXT,
@@ -21,23 +28,24 @@ public final class Setting<T> {
     }
 
     public final String key;
-    public final String group;
-    public final String label;
-    public final String limits;
     public final T defaultValue;
     public final Kind kind;
 
     /** Opções, para {@link Kind#CHOICE}. */
     public final List<T> choices;
 
+    /** Aba: o nome do texto {@code group.<nome>}. */
+    private final String group;
+
+    private final Supplier<String> limits;
     private final Function<String, T> parser;
     private final Function<T, String> formatter;
 
+    /** {@code limits} nulo: os limites são o texto {@code setting.<chave>.limits}. */
     Setting(
             String key,
             String group,
-            String label,
-            String limits,
+            Supplier<String> limits,
             T defaultValue,
             Kind kind,
             List<T> choices,
@@ -45,13 +53,25 @@ public final class Setting<T> {
             Function<T, String> formatter) {
         this.key = key;
         this.group = group;
-        this.label = label;
-        this.limits = limits;
+        this.limits = limits != null ? limits : () -> Texts.get("setting." + key + ".limits");
         this.defaultValue = defaultValue;
         this.kind = kind;
         this.choices = choices;
         this.parser = parser;
         this.formatter = formatter;
+    }
+
+    public String label() {
+        return Texts.get("setting." + key);
+    }
+
+    /** Nome da aba. */
+    public String group() {
+        return Texts.get("group." + group);
+    }
+
+    public String limits() {
+        return limits.get();
     }
 
     /** Lança {@link IllegalArgumentException} com a explicação se o valor for inválido. */
@@ -71,18 +91,18 @@ public final class Setting<T> {
     /** Texto do valor para a interface. */
     public String display(Object value) {
         return switch (value) {
-            case Boolean b -> b ? "Ligado" : "Desligado";
+            case Boolean b -> Texts.get(b ? "setting.on" : "setting.off");
             case Labeled l -> l.label();
+            case Hotkey h -> h.label();
             default -> formatObject(value).replace(';', ' ');
         };
     }
 
-    static Setting<Boolean> toggle(String key, String group, String label, boolean def) {
+    static Setting<Boolean> toggle(String key, String group, boolean def) {
         return new Setting<>(
                 key,
                 group,
-                label,
-                "ligado ou desligado",
+                () -> Texts.get("setting.toggle.limits"),
                 def,
                 Kind.TOGGLE,
                 List.of(),
@@ -92,18 +112,18 @@ public final class Setting<T> {
                             case "false" -> false;
                             default ->
                                     throw new IllegalArgumentException(
-                                            label + ": use ligado ou desligado.");
+                                            Texts.get("setting.toggle.invalid", label(key)));
                         },
                 String::valueOf);
     }
 
+    /** {@code unit}: o nome do texto {@code unit.<nome>}, ou vazio. */
     static Setting<Integer> integer(
-            String key, String group, String label, String unit, int def, int min, int max) {
-        String limits = min + " a " + max + (unit.isEmpty() ? "" : " " + unit);
+            String key, String group, String unit, int def, int min, int max) {
+        Supplier<String> limits = () -> range(String.valueOf(min), String.valueOf(max), unit);
         return new Setting<>(
                 key,
                 group,
-                label,
                 limits,
                 def,
                 Kind.TEXT,
@@ -118,30 +138,25 @@ public final class Setting<T> {
                         // Explicado abaixo.
                     }
                     throw new IllegalArgumentException(
-                            label + ": informe um número inteiro de " + limits + ".");
+                            Texts.get("setting.integer.invalid", label(key), limits.get()));
                 },
                 String::valueOf);
     }
 
+    /** Aceita vírgula ou ponto; mostra o separador decimal do idioma em uso. */
     static Setting<Double> decimal(
-            String key,
-            String group,
-            String label,
-            String unit,
-            double def,
-            double min,
-            double max) {
+            String key, String group, String unit, double def, double min, double max) {
         Function<Double, String> format =
                 v -> {
                     String s = String.format(Locale.ROOT, "%.3f", v).replaceAll("0+$", "");
-                    return (s.endsWith(".") ? s + "0" : s).replace('.', ',');
+                    char separator =
+                            DecimalFormatSymbols.getInstance(Texts.locale()).getDecimalSeparator();
+                    return (s.endsWith(".") ? s + "0" : s).replace('.', separator);
                 };
-        String limits =
-                format.apply(min) + " a " + format.apply(max) + (unit.isEmpty() ? "" : " " + unit);
+        Supplier<String> limits = () -> range(format.apply(min), format.apply(max), unit);
         return new Setting<>(
                 key,
                 group,
-                label,
                 limits,
                 def,
                 Kind.TEXT,
@@ -156,21 +171,20 @@ public final class Setting<T> {
                         // Explicado abaixo.
                     }
                     throw new IllegalArgumentException(
-                            label + ": informe um número de " + limits + ".");
+                            Texts.get("setting.decimal.invalid", label(key), limits.get()));
                 },
                 format);
     }
 
-    static <E extends Enum<E> & Labeled> Setting<E> choice(
-            String key, String group, String label, E def) {
+    static <E extends Enum<E> & Labeled> Setting<E> choice(String key, String group, E def) {
         List<E> all = Arrays.asList(def.getDeclaringClass().getEnumConstants());
-        String limits =
-                String.join(", ", all.stream().map(Labeled::label).toList())
-                        .toLowerCase(Locale.ROOT);
+        Supplier<String> limits =
+                () ->
+                        String.join(", ", all.stream().map(Labeled::label).toList())
+                                .toLowerCase(Texts.locale());
         return new Setting<>(
                 key,
                 group,
-                label,
                 limits,
                 def,
                 Kind.CHOICE,
@@ -181,7 +195,19 @@ public final class Setting<T> {
                                 .findFirst()
                                 .orElseThrow(() ->
                                         new IllegalArgumentException(
-                                                label + ": escolha entre " + limits + ".")),
+                                                Texts.get(
+                                                        "setting.choice.invalid",
+                                                        label(key),
+                                                        limits.get()))),
                 Enum::name);
+    }
+
+    private static String label(String key) {
+        return Texts.get("setting." + key);
+    }
+
+    private static String range(String min, String max, String unit) {
+        String range = Texts.get("setting.range", min, max);
+        return unit.isEmpty() ? range : range + " " + Texts.get("unit." + unit);
     }
 }

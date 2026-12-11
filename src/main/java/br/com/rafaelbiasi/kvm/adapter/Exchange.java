@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.adapter;
 
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.function.Consumer;
@@ -97,7 +98,7 @@ final class Exchange {
             if (left <= 0) {
                 throw new AdapterException(
                         AdapterException.Cause.NO_RESPONSE,
-                        "O adaptador não respondeu em " + timeoutMillis + " ms.");
+                        Texts.get("exchange.timeout", timeoutMillis));
             }
             // Passos fixos evitam reconfigurar a porta a cada leitura.
             reader.feed(buffer, transport.read(buffer, 50), System.nanoTime());
@@ -119,8 +120,7 @@ final class Exchange {
         int reply = f[3] & 0xFF;
         // Um adaptador com endereço 0 aceita comandos destinados a qualquer endereço.
         if (f[f.length - 1] != Ch9329.checksum(f) || from != address && from != 0) {
-            throw new AdapterException(
-                    AdapterException.Cause.OTHER, "Resposta inválida do adaptador.");
+            throw new AdapterException(AdapterException.Cause.OTHER, Texts.get("exchange.invalid"));
         }
         byte[] data = Arrays.copyOfRange(f, 5, f.length - 1);
         int expected =
@@ -138,13 +138,14 @@ final class Exchange {
         if (refused) {
             throw new AdapterException(
                     AdapterException.Cause.REFUSED,
-                    String.format(
-                            "O adaptador recusou o comando %02X: %s.",
-                            command, Ch9329.reason(data.length == 0 ? 0 : data[0] & 0xFF)));
+                    Texts.get(
+                            "exchange.refused",
+                            command,
+                            Ch9329.reason(data.length == 0 ? 0 : data[0] & 0xFF)));
         }
         if (reply != (command | 0x80) || data.length != expected) {
             throw new AdapterException(
-                    AdapterException.Cause.OTHER, "Resposta inesperada do adaptador.");
+                    AdapterException.Cause.OTHER, Texts.get("exchange.unexpected"));
         }
         return data;
     }

@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.adapter;
 
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import com.fazecast.jSerialComm.SerialPort;
 import com.sun.jna.platform.win32.Advapi32Util;
 import com.sun.jna.platform.win32.WinReg;
@@ -44,8 +45,7 @@ public final class SerialTransport implements Transport {
     public void open() throws IOException {
         if (!port.openPort(0)) {
             throw new AdapterException(
-                    AdapterException.Cause.NO_RESPONSE,
-                    "A porta " + name + " não existe ou está em uso.");
+                    AdapterException.Cause.NO_RESPONSE, Texts.get("serial.unavailable", name));
         }
     }
 
@@ -53,8 +53,7 @@ public final class SerialTransport implements Transport {
     public void write(byte[] data) throws IOException {
         if (port.writeBytes(data, data.length) != data.length) {
             throw new AdapterException(
-                    AdapterException.Cause.NO_RESPONSE,
-                    "A porta " + name + " deixou de funcionar.");
+                    AdapterException.Cause.NO_RESPONSE, Texts.get("serial.stopped", name));
         }
     }
 
@@ -67,8 +66,7 @@ public final class SerialTransport implements Transport {
         int n = port.readBytes(buffer, buffer.length);
         if (n < 0) {
             throw new AdapterException(
-                    AdapterException.Cause.NO_RESPONSE,
-                    "A porta " + name + " deixou de funcionar.");
+                    AdapterException.Cause.NO_RESPONSE, Texts.get("serial.stopped", name));
         }
         return n;
     }
@@ -78,8 +76,7 @@ public final class SerialTransport implements Transport {
         int available = port.bytesAvailable();
         if (available < 0) {
             throw new AdapterException(
-                    AdapterException.Cause.NO_RESPONSE,
-                    "A porta " + name + " deixou de funcionar.");
+                    AdapterException.Cause.NO_RESPONSE, Texts.get("serial.stopped", name));
         }
         return available == 0 ? 0 : read(buffer, timeout > 0 ? timeout : 50);
     }

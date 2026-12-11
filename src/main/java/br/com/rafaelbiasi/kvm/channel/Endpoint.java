@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.channel;
 
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.security.SecureRandom;
@@ -239,10 +240,7 @@ public final class Endpoint {
                 pairing.trust(identity);
             } catch (IOException e) {
                 events.add(() ->
-                        listener.warning(
-                                "O pareamento não pôde ser gravado ("
-                                        + e.getMessage()
-                                        + "); ele será pedido de novo na próxima execução."));
+                        listener.warning(Texts.get("endpoint.pairingNotSaved", e.getMessage())));
             }
             synchronized (this) {
                 if (state == State.PAIRING
@@ -605,22 +603,12 @@ public final class Endpoint {
             events.add(() -> listener.stateChanged(State.BLOCKED, 0));
             events.add(() ->
                     listener.warning(
-                            "O canal recebeu "
-                                    + FORGERY_LIMIT
-                                    + " blocos com marca de autenticidade inválida pela "
-                                    + FORGERY_RESTARTS
-                                    + "ª vez e foi desativado. Teclado e mouse continuam "
-                                    + "funcionando."));
+                            Texts.get("endpoint.forgeryBlocked", FORGERY_LIMIT, FORGERY_RESTARTS)));
             return;
         }
         session = newSession(); // a outra ponta percebe a sessão nova e também recomeça
         nextHello = Long.MIN_VALUE;
-        events.add(() ->
-                listener.warning(
-                        "O canal recebeu "
-                                + FORGERY_LIMIT
-                                + " blocos com marca de autenticidade inválida e recomeçou "
-                                + "com chaves novas."));
+        events.add(() -> listener.warning(Texts.get("endpoint.forgeryRestart", FORGERY_LIMIT)));
     }
 
     private boolean hello(byte[] body, long now, List<Runnable> events) {

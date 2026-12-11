@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm;
 
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
@@ -39,7 +40,9 @@ public final class EventLog {
 
     private void add(Level level, String message) {
         String prefix =
-                level == Level.FAILURE ? "FALHA: " : level == Level.WARNING ? "Aviso: " : "";
+                level == Level.FAILURE
+                        ? Texts.get("log.failure") + " "
+                        : level == Level.WARNING ? Texts.get("log.warning") + " " : "";
         LocalDateTime now = LocalDateTime.now();
         String line = now.format(TIME) + "  " + prefix + message + "\n";
         synchronized (this) {

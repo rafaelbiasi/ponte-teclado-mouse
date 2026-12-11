@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.windows;
 
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import com.sun.jna.platform.win32.Advapi32Util;
 import com.sun.jna.platform.win32.WinReg;
 import java.io.File;
@@ -74,13 +75,11 @@ public final class JavaCommand {
         try {
             String command = startCommand(main, System.getProperty("kvm.home"));
             if (command.length() > 260) {
-                throw new IOException(
-                        "o comando é longo demais; execute a aplicação pelo arquivo .jar, "
-                                + "em uma pasta de caminho mais curto");
+                throw new IOException(Texts.get("startup.tooLong"));
             }
             Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, RUN, NAME, command);
         } catch (RuntimeException e) {
-            throw new IOException("o registro do Windows recusou a alteração", e);
+            throw new IOException(Texts.get("startup.refused"), e);
         }
     }
 
@@ -91,7 +90,7 @@ public final class JavaCommand {
                 Advapi32Util.registryDeleteValue(WinReg.HKEY_CURRENT_USER, RUN, NAME);
             }
         } catch (RuntimeException e) {
-            throw new IOException("o registro do Windows recusou a alteração", e);
+            throw new IOException(Texts.get("startup.refused"), e);
         }
     }
 }

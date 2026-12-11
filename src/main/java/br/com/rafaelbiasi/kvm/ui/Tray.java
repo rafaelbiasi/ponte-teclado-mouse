@@ -4,6 +4,7 @@ import br.com.rafaelbiasi.kvm.Application;
 import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Phase;
 import br.com.rafaelbiasi.kvm.core.ControlState;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.awt.AWTException;
 import java.awt.MenuItem;
 import java.awt.PopupMenu;
@@ -15,11 +16,11 @@ final class Tray {
     private final TrayIcon icon;
     private final MenuItem connect = new MenuItem();
     private final MenuItem arm = new MenuItem();
-    private final MenuItem ctrlAltDel = new MenuItem("Enviar Ctrl+Alt+Del");
+    private final MenuItem ctrlAltDel = new MenuItem(Texts.get("mainWindow.ctrlAltDel"));
     private String shown = "";
 
     private Tray(Application app, MainWindow window) throws AWTException {
-        MenuItem open = new MenuItem("Abrir");
+        MenuItem open = new MenuItem(Texts.get("tray.open"));
         open.addActionListener(e -> window.open());
         connect.addActionListener(e -> {
             if (app.connection.phase() == Phase.IDLE) {
@@ -29,10 +30,10 @@ final class Tray {
             }
         });
         arm.addActionListener(e -> app.control(() -> app.controller.arm(!app.controller.armed())));
-        MenuItem release = new MenuItem("Liberar controle");
+        MenuItem release = new MenuItem(Texts.get("mainWindow.release"));
         release.addActionListener(e -> window.releaseControl());
         ctrlAltDel.addActionListener(e -> app.control(app.controller::sendCtrlAltDel));
-        MenuItem exit = new MenuItem("Encerrar");
+        MenuItem exit = new MenuItem(Texts.get("tray.exit"));
         exit.addActionListener(e -> app.exit());
 
         PopupMenu menu = new PopupMenu();
@@ -44,7 +45,9 @@ final class Tray {
         menu.add(ctrlAltDel);
         menu.addSeparator();
         menu.add(exit);
-        icon = new TrayIcon(StateIcon.draw(ControlState.DISCONNECTED, false, 32), Main.TITLE, menu);
+        icon =
+                new TrayIcon(
+                        StateIcon.draw(ControlState.DISCONNECTED, false, 32), Main.title(), menu);
         icon.setImageAutoSize(true);
         icon.addActionListener(e -> window.open());
         SystemTray.getSystemTray().add(icon);
@@ -55,7 +58,7 @@ final class Tray {
         try {
             return SystemTray.isSupported() ? new Tray(app, window) : null;
         } catch (AWTException e) {
-            app.log.warn("O ícone da bandeja não pôde ser criado.");
+            app.log.warn(Texts.get("tray.failed"));
             return null;
         }
     }
@@ -72,19 +75,20 @@ final class Tray {
         shown = now;
         icon.setImage(StateIcon.draw(state, armed, 32));
         icon.setToolTip(
-                Main.TITLE
+                Main.title()
                         + "\n"
                         + state.label()
-                        + (armed ? ", portais armados" : ", portais desarmados"));
-        connect.setLabel(idle ? "Conectar" : "Desconectar");
-        arm.setLabel(armed ? "Desarmar portais" : "Armar portais");
+                        + Texts.get(
+                                armed ? "mainWindow.portalsArmed" : "mainWindow.portalsDisarmed"));
+        connect.setLabel(Texts.get(idle ? "mainWindow.connect" : "mainWindow.disconnect"));
+        arm.setLabel(Texts.get(armed ? "tray.disarm" : "tray.arm"));
         arm.setEnabled(healthy);
         ctrlAltDel.setEnabled(healthy);
     }
 
     void notify(String message, boolean failure) {
         icon.displayMessage(
-                Main.TITLE,
+                Main.title(),
                 message,
                 failure ? TrayIcon.MessageType.ERROR : TrayIcon.MessageType.INFO);
     }
