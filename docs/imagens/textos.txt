@@ -154,6 +154,7 @@ Usar como computador local
 Reabrir a aplicação no papel de computador local?\n
 Nesse papel, ela captura teclado e mouse e usa a porta serial do adaptador.
 Encerrar
+Apagar dados e encerrar
 A configuração não pôde ser gravada:
 Copiar e colar com o computador local
 Situação
@@ -174,6 +175,7 @@ Controle no computador local.
 [SettingsDialog]
 Configurações
 Restaurar todos os padrões
+Apagar dados e encerrar
 Salvar
 Cancelar
 Padrão
