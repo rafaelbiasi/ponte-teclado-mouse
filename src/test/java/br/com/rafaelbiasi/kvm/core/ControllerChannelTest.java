@@ -103,6 +103,7 @@ class ControllerChannelTest {
     void controlIsReportedToTheProgram() { // RF-120
         connect(SINGLE, false);
         cross();
+        b.move(side.dx * 100, side.dy * 100);
         b.move(-side.dx * 3000, -side.dy * 3000);
         assertEquals(ControlState.LOCAL, b.controller.state());
         assertEquals(List.of(true, false), ch.control);
@@ -129,6 +130,9 @@ class ControllerChannelTest {
         connect(SINGLE, true);
         b.controller.remotePosition(ch, new Point(500, 500), 0, true);
         cross();
+        b.move(side.dx * 100, side.dy * 100);
+        b.controller.remotePosition(ch, b.controller.pointer().position(), ch.places.size(), true);
+        b.move(-side.dx * 100, -side.dy * 100);
         b.controller.remotePosition(ch, returnEdge(side), ch.places.size(), true);
         assertEquals(
                 ControlState.REMOTE,

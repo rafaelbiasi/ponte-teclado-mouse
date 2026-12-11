@@ -47,9 +47,10 @@ esquerda, que é o padrão, empurre o ponteiro pela borda esquerda para ir e pel
 - **Outros equipamentos seriais:** se o adaptador não responder, a aplicação o procura nas demais portas. Abrir a porta
   pode reiniciar alguns equipamentos, como um Arduino. Desligue-os no primeiro uso e depois os inclua em **Portas
   excluídas da busca**, nas configurações.
-- **Vários monitores:** a saída pode ser por qualquer monitor, e a chegada é sempre no principal do outro
-  computador, em altura proporcional à de saída. O lado e as telas do computador remoto ficam em **Configurações**,
-  na aba "Tela e portais".
+- **Vários monitores:** a saída pode ser por qualquer monitor. No computador remoto, a chegada é na tela voltada para
+  o portal; no local, sempre no monitor principal. A altura é proporcional à de saída, ao longo de toda a borda: ir e
+  voltar sem subir nem descer retorna ao mesmo ponto. Depois de atravessar, afaste o ponteiro da borda antes de voltar
+  por ela. O lado e as telas do computador remoto ficam em **Configurações**, na aba "Tela e portais".
 - **Várias telas no computador remoto:** desarme os portais e use **Calibrar telas**.
 - **Brilho na borda:** ao chegar perto do portal, um brilho discreto acende na borda dos dois computadores, mais
   forte onde o ponteiro vai passar, para mostrar com antecedência onde ele vai surgir. O mesmo vale na volta. O brilho

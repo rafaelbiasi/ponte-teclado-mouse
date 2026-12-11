@@ -187,7 +187,7 @@ stateDiagram-v2
 - **RF-34.** Na travessia:
   1. o monitor atual passa a ser o de origem;
   2. o computador remoto recebe o estado neutro;
-  3. o ponteiro remoto surge sempre na tela principal do computador remoto (com a posição real, na tela voltada para o portal: RF-127), na borda voltada para o computador local, em posição proporcional à de saída no monitor de origem (altura, se o computador remoto está ao lado; posição horizontal, se está acima ou abaixo);
+  3. o ponteiro remoto surge na borda de retorno (RF-98), na tela voltada para o portal, em posição proporcional à de saída no monitor de origem, medida ao longo da borda de retorno inteira (altura, se o computador remoto está ao lado; posição horizontal, se está acima ou abaixo). É a mesma referência da volta (RF-59): ir e voltar sem mover o ponteiro ao longo da borda retorna ao ponto de saída no monitor principal. Sem a posição real, a chegada fora da tela principal é estimada (RF-99 e RF-100);
   4. teclado e mouse deixam de agir no computador local;
   5. o ponteiro local é ocultado e fica parado a 12 pixels ⚙ do portal.
 
@@ -259,14 +259,14 @@ Só o teclado e o mouse do computador local controlam o computador remoto. Assim
 
 ### 4.11 Volta ao computador local
 
-- **RF-57.** O usuário volta empurrando o ponteiro para além da borda de retorno. Fora da tela principal, aplica-se também o RF-101.
+- **RF-57.** O usuário volta empurrando o ponteiro para além da borda de retorno. Como na ida (RF-31), a borda de retorno só funciona depois de o ponteiro se afastar dela pelo menos 32 pixels ⚙ desde a ida, limitados à metade da extensão das telas do computador remoto: um tremor ou um movimento que passa do ponto logo depois da travessia não devolve o controle. Fora da tela principal, aplica-se também o RF-101.
 - **RF-58.** Se houver tecla ou botão pressionado, o retorno fica pendente e a aplicação avisa. Isso permite arrastar até a borda sem perder o controle. Nesse caso:
   - ao soltar tudo, o retorno acontece imediatamente;
   - ao afastar o ponteiro da borda antes disso, o retorno é cancelado.
 - **RF-59.** No retorno:
   1. o computador remoto recebe o estado neutro;
   2. teclado e mouse voltam a agir no computador local;
-  3. o ponteiro local reaparece sempre no monitor principal, a 12 pixels ⚙ da borda do lado do computador remoto, em posição proporcional à do ponteiro na tela de onde saiu. A saída pode ocorrer por qualquer tela do computador remoto;
+  3. o ponteiro local reaparece sempre no monitor principal, a 12 pixels ⚙ da borda do lado do computador remoto, em posição proporcional à do ponteiro ao longo da borda de retorno inteira, a mesma referência da ida (RF-34). A saída pode ocorrer por qualquer tela do computador remoto;
   4. os portais continuam armados, sujeitos ao afastamento do RF-31.
 - **RF-60.** A soltura que conclui um retorno pendente pertence ao computador remoto e não age no computador local.
 - **RF-61.** O retorno não depende do monitor de origem. Se ele não existir mais, o ponteiro reaparece normalmente no monitor principal.
@@ -347,7 +347,7 @@ Só o teclado e o mouse do computador local controlam o computador remoto. Assim
 - **RF-98.** As telas formam uma única superfície:
   - o ponteiro não entra em áreas sem tela;
   - a borda de retorno é formada pelos trechos voltados para o computador local que não têm outra tela do computador remoto adiante;
-  - na ida, a chegada é sempre na tela principal (RF-34); na volta, a saída pode ser por qualquer tela que tenha borda de retorno (RF-59).
+  - na ida, a chegada é na tela voltada para o portal (RF-34); na volta, a saída pode ser por qualquer tela que tenha borda de retorno (RF-59). As duas usam a mesma posição proporcional ao longo da borda de retorno inteira.
 - **RF-99.** Na tela principal, a posição é exata. Nas demais, é estimada, por limite do adaptador (Anexo A.8). Ao voltar à tela principal sem botão pressionado, a posição é corrigida automaticamente. Nenhuma ação nas demais telas, inclusive clicar, usar a roda ou soltar tudo, pode puxar o ponteiro para a principal.
 - **RF-100.** Para levar o ponteiro diretamente a outra tela, como ao alternar o controle, a aplicação parte de um ponto conhecido da tela principal e segue até o destino.
 - **RF-101.** Fora da tela principal, o retorno exige empurrar mais 50 pixels ⚙ além da borda de retorno, para compensar o erro da estimativa.
@@ -403,8 +403,8 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 
 **Posição real do ponteiro**
 
-- **RF-127.** Com a posição real disponível, o movimento usa somente mensagens relativas, em todas as telas, inclusive para botões e roda. Cada movimento é enviado na hora, e a posição recebida apenas corrige a estimativa. Valem a velocidade e a aceleração do ponteiro do computador remoto; opcionalmente ⚙, cada unidade move 1 pixel, como no RF-35. Na ida, a chegada é na tela do computador remoto voltada para o portal, na altura proporcional do RF-34. Com uma fonte de posição no modo Proporcional (RF-52 e RF-53), a posição real não é usada.
-- **RF-128.** O retorno ocorre quando o ponteiro está **de fato** na borda de retorno e o usuário continua empurrando, sem o empurrão adicional do RF-101. Funciona igual em todas as telas, mesmo que alguém use o mouse ou o touchpad do próprio computador remoto. Continuam valendo o RF-58 e o afastamento do RF-31.
+- **RF-127.** Com a posição real disponível, o movimento usa somente mensagens relativas, em todas as telas, inclusive para botões e roda. Cada movimento é enviado na hora, e a posição recebida apenas corrige a estimativa. Valem a velocidade e a aceleração do ponteiro do computador remoto; opcionalmente ⚙, cada unidade move 1 pixel, como no RF-35. Na ida, o programa coloca o ponteiro no ponto de chegada do RF-34 (RF-130). Com uma fonte de posição no modo Proporcional (RF-52 e RF-53), a posição real não é usada.
+- **RF-128.** O retorno ocorre quando o ponteiro está **de fato** na borda de retorno e o usuário continua empurrando, sem o empurrão adicional do RF-101. Funciona igual em todas as telas, mesmo que alguém use o mouse ou o touchpad do próprio computador remoto. Continuam valendo o RF-58 e o afastamento do RF-57.
 - **RF-129.** Se as posições deixarem de chegar por 300 ms ⚙ durante o controle, ou se a sessão do computador remoto estiver bloqueada, a aplicação volta às regras da seção 4.17, sem interromper o controle, e registra a mudança. A posição real volta a ser usada quando as posições voltam, sem botões pressionados.
 - **RF-130.** O programa do computador remoto coloca o ponteiro em um ponto exato de qualquer tela. Isso é usado na chegada e ao reposicionar (RF-104). O ponto pedido é um dado: ele é limitado às telas existentes, e as posições anteriores ao pedido são desconsideradas por até 300 ms ⚙.
 - **RF-131.** Nenhuma posição recebida transfere o controle, em nenhum sentido. Ela só é usada durante o controle do computador remoto.
@@ -576,6 +576,7 @@ A janela **Configurações** reúne os itens da seção 5, o editor visual do RF
 - **RF-89.** O menu do ícone permite abrir a janela, conectar ou desconectar, armar ou desarmar os portais, liberar o controle, enviar Ctrl+Alt+Del e encerrar.
 - **RF-90.** O registro tem tamanho limitado ⚙ e descarta as entradas mais antigas.
 - **RF-91.** O registro inclui conexões, buscas, trocas de controle, emergências, falhas, testes, mudanças de monitores e eventos de sessão. Ele **não** inclui o conteúdo digitado.
+- **RF-153.** Em cada troca de controle pelo portal ou pelo atalho, o registro informa o monitor, o ponto de saída e o de chegada, em pixels de cada computador. Na volta, informa também o motivo (pela borda ou pelo atalho) e se o ponto de saída do computador remoto é a posição real (RF-127) ou a estimada. Serve para conferir se ida e volta correspondem (RF-34 e RF-59).
 - **RF-147.** Opcionalmente ⚙, o registro também é gravado em `registro.txt`, na pasta de configurações, com data e hora em cada linha e uma linha em branco entre as execuções. Ao passar do tamanho ⚙, o arquivo passa a `registro.1.txt`, os anteriores avançam (`registro.2.txt`, ...) e os além do número mantido ⚙ são apagados. A gravação acontece em segundo plano e nunca faz a captura esperar (RQ-02): se o disco não acompanhar, as linhas em excesso são descartadas, e o arquivo informa quantas. Se a gravação falhar, um aviso aparece uma vez, e ela fica suspensa até as configurações serem salvas de novo ou a aplicação ser reaberta. Como o registro na memória, o arquivo nunca contém o conteúdo digitado nem o copiado (RF-91, RF-138). No papel de computador remoto, as configurações do arquivo valem ao abrir a aplicação.
 - **RF-146.** A versão da aplicação aparece no título da janela principal e da janela do computador remoto. O registro começa por ela, acompanhada do commit de origem, quando conhecido, e da indicação de alterações ainda não commitadas no momento do build; a mensagem de versão incompatível do canal também a informa. `--versao` mostra a mesma informação no console e encerra, sem abrir a aplicação.
 
@@ -651,11 +652,11 @@ Salvo indicação, valem as configurações padrão.
 | CA-31 | Computador remoto com duas telas empilhadas, calibradas | O ponteiro desce além da tela principal | Passa à segunda tela, onde clique, roda e teclado funcionam |
 | CA-32 | Situação do CA-31 | O usuário arrasta uma janela de uma tela à outra e de volta | A janela acompanha o ponteiro sem ser solta no caminho |
 | CA-33 | Situação do CA-31, com as opções do RF-103 desligadas | O usuário vai à segunda tela e volta, dez vezes | A correção visível ao voltar não passa de 20 pixels |
-| CA-34 | Computador remoto à esquerda, com a tela secundária à direita da principal | O ponteiro cruza o portal e depois volta | Surge na borda direita da tela principal e retorna pela borda direita da secundária |
+| CA-34 | Computador remoto à esquerda, com a tela secundária à direita da principal | O ponteiro cruza o portal e depois volta | Surge na borda direita da secundária, voltada para o computador local, e retorna por ela |
 | CA-35 | Ponteiro na segunda tela, deslocado pelo mouse ou touchpad do próprio computador remoto | O atalho de reposicionar é usado | O ponteiro vai ao centro da tela principal e volta a ser acompanhado corretamente |
 | CA-36 | Computador remoto com três telas de resoluções diferentes | O teste 16 é enviado | O ponteiro passa pelas três telas |
 | CA-37 | Controle no computador remoto, mouse em movimento contínuo | O ponteiro entra em uma altura e sai em outra | Reaparece na altura de saída, não na de entrada |
-| CA-38 | Dois monitores locais e computador remoto com duas telas empilhadas | O usuário sai pelo monitor secundário e volta pela tela secundária | Chega à tela principal do computador remoto e, na volta, ao monitor principal |
+| CA-38 | Dois monitores locais e computador remoto com duas telas empilhadas | O usuário sai pelo monitor secundário e volta pela tela secundária | Chega à tela do computador remoto na posição proporcional ao longo da borda de retorno e, na volta, ao monitor principal, na mesma referência |
 | CA-39 | Controle no computador remoto | Num, Caps ou Scroll Lock é pressionado | A trava muda nos dois computadores, e a conexão é mantida |
 | CA-40 | Caps Lock ligado só no computador local | O ponteiro passa ao computador remoto | O Caps Lock é ligado no computador remoto |
 | CA-41 | Controle no computador remoto, aplicação sem privilégio de administrador | Uma janela de administrador fica em primeiro plano | O controle volta, com um aviso, e a conexão é mantida |
@@ -691,6 +692,8 @@ Salvo indicação, valem as configurações padrão.
 | CA-71 | Brilho aceso sobre uma janela, inclusive uma em tela cheia que não seja exclusiva | O usuário clica, arrasta e rola junto à borda | A janela de baixo recebe tudo, e o brilho não ganha foco nem aparece na barra de tarefas |
 | CA-72 | Controle no computador remoto, com o programa do computador remoto | O ponteiro se afasta da borda de retorno e volta a se aproximar dela | Brilham a borda de retorno do computador remoto, na altura do ponteiro, e a borda esquerda do monitor principal local, no ponto onde o ponteiro vai reaparecer |
 | CA-73 | Cor do brilho trocada para vermelho no computador local | O ponteiro se aproxima do portal | O brilho aparece em vermelho nos dois computadores |
+| CA-74 | Computador remoto à esquerda, com duas telas empilhadas, com e sem o programa do computador remoto | O ponteiro sai do monitor principal perto do topo, à meia altura e perto da base, e em cada caso se afasta da borda de retorno e volta, sem subir nem descer | Volta à altura de saída, e o registro mostra os pontos de saída e de chegada nos dois sentidos |
+| CA-75 | Controle recém-passado ao computador remoto | O ponteiro volta à borda de retorno sem antes se afastar 32 pixels dela, e depois se afasta e volta | Na primeira vez, o controle continua no computador remoto; na segunda, retorna ao computador local |
 
 ## 10. Riscos a validar primeiro
 
@@ -1000,3 +1003,14 @@ Preparação: o programa do computador remoto conectado, em qualquer velocidade.
 | CA-70 a CA-73 | Conforme a seção 9 | Conforme a seção 9 |
 
 **Resultado:** ainda não testado com o computador remoto. No computador local, a janela do brilho foi conferida sozinha, sem o adaptador: aparece acima de um navegador, mais forte no ponto pedido, e o ponto da borda continua pertencendo à janela de baixo.
+
+### C.7 Ida e volta pelos portais (CA-74 e CA-75)
+
+Preparação: o registro aberto, para ler as linhas de cada troca de controle (RF-153). Conferir com uma tela e com várias telas no computador remoto, com e sem o programa do computador remoto.
+
+| Critério | Como fazer | Esperado |
+|---|---|---|
+| CA-74 e CA-75 | Conforme a seção 9 | Conforme a seção 9 |
+| CA-34 e CA-38 | Conforme a seção 9 | Conforme a seção 9 |
+
+**Resultado:** ainda não testado com o computador remoto.

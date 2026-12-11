@@ -52,9 +52,11 @@ to come back.
 - **Other serial devices:** if the adapter does not respond, the application looks for it on the other ports. Opening
   a port can reset some devices, such as an Arduino. Unplug them the first time and then add them to **Ports excluded
   from the search**, in the settings.
-- **Multiple monitors:** you can leave through any monitor, and you always arrive on the other computer's primary
-  screen, at a height proportional to the one you left from. The side and the screens of the remote computer are in
-  **Settings**, on the "Screen and portals" tab.
+- **Multiple monitors:** you can leave through any monitor. On the remote computer, you arrive on the screen facing
+  the portal; on the local one, always on the primary monitor. The height is proportional to the one you left from,
+  along the whole edge: going and coming back without moving up or down returns to the same point. After crossing,
+  move the pointer away from the edge before going back through it. The side and the screens of the remote computer
+  are in **Settings**, on the "Screen and portals" tab.
 - **Multiple screens on the remote computer:** disarm the portals and use **Calibrate screens**.
 - **Edge glow:** when the pointer gets close to the portal, a subtle glow lights up on the edge of both computers,
   stronger where the pointer will cross, to show in advance where it will appear. The same happens on the way back.
