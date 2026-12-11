@@ -137,4 +137,25 @@ class ScreenLayoutTest {
         List<Report> sent = new ArrayList<>(pointer.move(0, 100).reports());
         assertEquals(List.of(50), sent.stream().map(r -> ((Report.Relative) r).dy()).toList());
     }
+
+    @Test
+    void returnStripsAreTheEdgesFacingTheLocalComputerWithNoScreenAhead() { // RF-98, RF-150
+        ScreenLayout sideBySide =
+                ScreenLayout.parse("0,0,1920,1080,1,principal;1920,0,2560,1440,1");
+        assertEquals(List.of(new Glow.Strip(4479, 0, 1440)), sideBySide.returnStrips(Side.LEFT));
+        // Pela esquerda, a parte da tela maior abaixo da menor também fica sem tela adiante.
+        assertEquals(
+                List.of(new Glow.Strip(0, 0, 1080), new Glow.Strip(1920, 1080, 1440)),
+                sideBySide.returnStrips(Side.RIGHT));
+
+        ScreenLayout stacked = ScreenLayout.parse("0,0,1920,1080,1,principal;0,1080,1920,1080,1");
+        assertEquals(
+                List.of(new Glow.Strip(1919, 0, 1080), new Glow.Strip(1919, 1080, 2160)),
+                stacked.returnStrips(Side.LEFT));
+
+        ScreenLayout partial = ScreenLayout.parse("0,0,1920,1080,1,principal;1920,0,1280,720,1");
+        assertEquals(
+                List.of(new Glow.Strip(1919, 720, 1080), new Glow.Strip(3199, 0, 720)),
+                partial.returnStrips(Side.LEFT));
+    }
 }

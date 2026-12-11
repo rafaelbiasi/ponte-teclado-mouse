@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.windows;
 
 import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
 import com.sun.jna.Library;
@@ -16,6 +17,7 @@ import com.sun.jna.platform.win32.WinUser;
 import com.sun.jna.ptr.IntByReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -28,10 +30,35 @@ public final class WindowsRemoteDesktop implements RemoteAgent.Desktop {
     private static final int SPI_GETMOUSESPEED = 0x0070;
     private static final int DISPLAY_DEVICE_SIZE = 840;
 
+    private volatile Consumer<String> warn = text -> {};
+
+    /** Criada no primeiro uso, para não ter uma thread sem o brilho em uso (RF-150). */
+    private EdgeGlowWindow glow;
+
     interface Shcore extends Library {
         Shcore INSTANCE = Native.load("shcore", Shcore.class);
 
         int GetDpiForMonitor(Pointer monitor, int type, IntByReference x, IntByReference y);
+    }
+
+    @Override
+    public void warnings(Consumer<String> warn) {
+        this.warn = warn;
+    }
+
+    @Override
+    public void glow(Glow g, int rgb) {
+        EdgeGlowWindow w;
+        synchronized (this) {
+            if (glow == null) {
+                if (g == null) {
+                    return;
+                }
+                glow = new EdgeGlowWindow(text -> warn.accept(text));
+            }
+            w = glow;
+        }
+        w.show(g, rgb);
     }
 
     @Override

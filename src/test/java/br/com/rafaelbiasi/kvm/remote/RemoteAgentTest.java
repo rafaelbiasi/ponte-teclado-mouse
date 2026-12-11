@@ -6,7 +6,9 @@ import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.channel.TestKeys;
+import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Point;
+import br.com.rafaelbiasi.kvm.core.Side;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -33,6 +35,11 @@ class RemoteAgentTest {
     private final List<Point> moved = new CopyOnWriteArrayList<>();
     private final List<Message> received = new CopyOnWriteArrayList<>();
     private volatile Point cursor = new Point(100, 100);
+
+    /** Brilho mostrado, com a cor; nulo se apagado. */
+    private volatile Glow glow;
+
+    private volatile int glowColor;
     private volatile boolean running = true;
 
     private final RemoteAgent.Port port =
@@ -85,12 +92,18 @@ class RemoteAgentTest {
                     moved.add(p);
                     cursor = p;
                 }
+
+                @Override
+                public void glow(Glow g, int rgb) {
+                    glow = g;
+                    glowColor = rgb;
+                }
             };
 
     private final Endpoint local =
             new Endpoint(
                     Endpoint.ROLE_LOCAL,
-                    Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_POSITION,
+                    Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_POSITION | Endpoint.FEATURE_GLOW,
                     3_000_000_000L,
                     TestKeys.of(Endpoint.ROLE_LOCAL),
                     new Endpoint.Listener() {
@@ -195,5 +208,36 @@ class RemoteAgentTest {
         until(() -> !moved.isEmpty());
         assertEquals(new Point(1920 + 2560 - 1, 500), moved.getFirst());
         until(() -> !positions().isEmpty() && positions().getLast().placeId() == 7);
+    }
+
+    @Test
+    void glowLightsTheReturnEdgeStrongestAtTheInformedPoint() { // RF-150, RF-152
+        until(() -> !agent.screens().isEmpty());
+        // A tela da direita tem a borda voltada para o computador local; a da esquerda fica atrás.
+        local.send(new Message.GlowStyle(Side.RIGHT, 0x112233));
+        until(() -> {
+            local.latest(new Message.GlowSpot(4479, 700, 255));
+            return glow != null;
+        });
+        assertEquals(Side.RIGHT, glow.side());
+        assertEquals(List.of(new Glow.Strip(1920 + 2560 - 1, 0, 1440)), glow.strips());
+        assertEquals(700, glow.spot());
+        assertEquals(1.0, glow.strength());
+        assertEquals(0x112233, glowColor);
+        local.latest(new Message.GlowSpot(0, 0, 0));
+        until(() -> glow == null);
+    }
+
+    @Test
+    void glowGoesOutByItselfWhenTheLocalComputerStopsRepeatingIt() { // RF-150
+        until(() -> !agent.screens().isEmpty());
+        local.send(new Message.GlowStyle(Side.RIGHT, 0x3AA0FF));
+        until(() -> {
+            local.latest(new Message.GlowSpot(4479, 100, 128));
+            return glow != null;
+        });
+        long shown = System.nanoTime();
+        until(() -> glow == null);
+        assertTrue(System.nanoTime() - shown >= 400_000_000L);
     }
 }

@@ -56,6 +56,10 @@ to come back.
   screen, at a height proportional to the one you left from. The side and the screens of the remote computer are in
   **Settings**, on the "Screen and portals" tab.
 - **Multiple screens on the remote computer:** disarm the portals and use **Calibrate screens**.
+- **Edge glow:** when the pointer gets close to the portal, a subtle glow lights up on the edge of both computers,
+  stronger where the pointer will cross, to show in advance where it will appear. The same happens on the way back.
+  The glow stays above the windows but does not take clicks. On the remote computer, it requires the remote
+  computer's program. Color, distance and turning it off are in **Settings**, on the "Screen and portals" tab.
 - **Num, Caps and Scroll Lock:** they stay synchronized. The remote computer takes on the local computer's state when
   you go there and, while it is in use, the keyboard lights follow the remote computer. This can be turned off in
   **Settings**.
@@ -205,7 +209,7 @@ should avoid and reconnection after a failure.
 **Screen and portals:** on the left, the local monitors in their real arrangement. Drag the "Remote" rectangle to the
 side where the other computer is; the orange edges are the portals. On the right, reproduce the remote computer's
 screens, with resolution and primary screen. Below, the portal rules: which edges and monitors take part, when to
-arm and disarm, and the distances that prevent accidental crossings. With the remote computer's program in use, the
+arm and disarm, the distances that prevent accidental crossings and the edge glow. With the remote computer's program in use, the
 screens are reported by it.
 
 ![Screen and portals tab of the settings](docs/imagens/en-US/configuracoes-tela-e-portais.png)

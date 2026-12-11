@@ -18,6 +18,12 @@ class ControllerChannelTest {
         final List<Point> places = new ArrayList<>();
         final List<Boolean> control = new ArrayList<>();
 
+        /** Pedidos de brilho: ponto de passagem e intensidade, de 0 a 255. */
+        final List<Point> glowSpots = new ArrayList<>();
+
+        final List<Integer> glowLevels = new ArrayList<>();
+        Side glowFacing;
+
         @Override
         public int place(Point p) {
             places.add(p);
@@ -27,6 +33,13 @@ class ControllerChannelTest {
         @Override
         public void controlActive(boolean active) {
             control.add(active);
+        }
+
+        @Override
+        public void glow(Side facing, int rgb, Point spot, int level) {
+            glowFacing = facing;
+            glowSpots.add(spot);
+            glowLevels.add(level);
         }
     }
 

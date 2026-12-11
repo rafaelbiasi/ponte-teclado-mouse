@@ -51,6 +51,10 @@ esquerda, que é o padrão, empurre o ponteiro pela borda esquerda para ir e pel
   computador, em altura proporcional à de saída. O lado e as telas do computador remoto ficam em **Configurações**,
   na aba "Tela e portais".
 - **Várias telas no computador remoto:** desarme os portais e use **Calibrar telas**.
+- **Brilho na borda:** ao chegar perto do portal, um brilho discreto acende na borda dos dois computadores, mais
+  forte onde o ponteiro vai passar, para mostrar com antecedência onde ele vai surgir. O mesmo vale na volta. O brilho
+  fica acima das janelas, mas não recebe cliques. No computador remoto, ele exige o programa do computador remoto.
+  Cor, distância e desligar ficam em **Configurações**, na aba "Tela e portais".
 - **Num, Caps e Scroll Lock:** ficam sincronizados. O computador remoto assume a situação do computador local na ida
   e, durante o uso, as luzes do teclado acompanham o computador remoto. Pode ser desligado em **Configurações**.
 
@@ -198,7 +202,7 @@ evitar e a reconexão após uma falha.
 **Tela e portais:** à esquerda, os monitores locais em sua disposição real. Arraste o retângulo "Remoto" para o lado
 onde fica o outro computador; as bordas em laranja são os portais. À direita, reproduza as telas do computador
 remoto, com resolução e tela principal. Abaixo, as regras dos portais: quais bordas e monitores participam, quando
-armar e desarmar e as distâncias que evitam passagens acidentais. Com o programa do computador remoto em uso, as
+armar e desarmar, as distâncias que evitam passagens acidentais e o brilho na borda. Com o programa do computador remoto em uso, as
 telas são informadas por ele.
 
 ![Aba Tela e portais das configurações](docs/imagens/pt-BR/configuracoes-tela-e-portais.png)

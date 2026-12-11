@@ -11,6 +11,7 @@ import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import br.com.rafaelbiasi.kvm.ui.MainWindow;
+import br.com.rafaelbiasi.kvm.windows.EdgeGlowWindow;
 import br.com.rafaelbiasi.kvm.windows.Guard;
 import br.com.rafaelbiasi.kvm.windows.JavaCommand;
 import br.com.rafaelbiasi.kvm.windows.SingleInstance;
@@ -69,6 +70,8 @@ public final class Application {
         clipboard = new ClipboardSync(settings, log, new WindowsClipboard());
         pairing = Pairing.load(new WindowsVault(directory.resolve(VAULT)), log::warn);
         input.bind(controller);
+        EdgeGlowWindow glow = new EdgeGlowWindow(log::warn);
+        controller.onGlow(g -> glow.show(g, settings.get(Settings.GLOW_COLOR)));
         connection =
                 new ConnectionManager(
                         settings,

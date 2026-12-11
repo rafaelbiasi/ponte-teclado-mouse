@@ -6,8 +6,13 @@ import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
+import br.com.rafaelbiasi.kvm.core.Box;
+import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Labeled;
 import br.com.rafaelbiasi.kvm.core.Point;
+import br.com.rafaelbiasi.kvm.core.Screen;
+import br.com.rafaelbiasi.kvm.core.ScreenLayout;
+import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.util.List;
@@ -46,6 +51,15 @@ public final class RemoteAgent {
         Point cursor();
 
         void moveCursor(Point p);
+
+        /**
+         * Mostra o brilho na borda, com a cor em {@code 0xRRGGBB}, ou o apaga com {@code null}
+         * (RF-150). Não espera.
+         */
+        void glow(Glow glow, int rgb);
+
+        /** Onde avisar o que o sistema não permitiu fazer, como mostrar o brilho. */
+        default void warnings(java.util.function.Consumer<String> warn) {}
     }
 
     public enum State implements Labeled {
@@ -63,6 +77,12 @@ public final class RemoteAgent {
     private static final long REFRESH = 1_000 * MILLI;
     private static final int BLOCK = 63;
     private static final Message.Control IDLE = new Message.Control(false, false, 16);
+
+    /**
+     * O computador local repete o brilho a cada 100 ms; sem notícias por este tempo, ele se apaga,
+     * mesmo que o pedido de apagar tenha se perdido (RF-150).
+     */
+    private static final long GLOW_TIMEOUT = 500 * MILLI;
 
     private final Port port;
     private final Desktop desktop;
@@ -93,6 +113,11 @@ public final class RemoteAgent {
     private Point lastPosition;
     private boolean lastAvailable;
 
+    // Brilho na borda (RF-150), com a trava do próprio objeto.
+    private Message.GlowStyle glowStyle;
+    private boolean glowShown;
+    private long glowTime;
+
     public RemoteAgent(
             Port port, Desktop desktop, EventLog log, long absenceNanos, Pairing pairing) {
         this(port, desktop, log, absenceNanos, pairing, null);
@@ -113,11 +138,13 @@ public final class RemoteAgent {
         this.desktop = desktop;
         this.log = log;
         this.clipboard = clipboard;
+        desktop.warnings(log::warn);
         endpoint =
                 new Endpoint(
                         Endpoint.ROLE_REMOTE,
                         Endpoint.FEATURE_SCREENS
                                 | Endpoint.FEATURE_POSITION
+                                | Endpoint.FEATURE_GLOW
                                 | (clipboard != null ? Endpoint.FEATURE_CLIPBOARD : 0),
                         absenceNanos,
                         pairing,
@@ -226,6 +253,7 @@ public final class RemoteAgent {
             refresh();
         }
         samplePosition(now);
+        expireGlow(now);
         Message.Control c = control;
         // Os dados enviados também atrasam o mouse: durante o controle, blocos pequenos (RF-119 e
         // RF-120).
@@ -284,6 +312,7 @@ public final class RemoteAgent {
             if (clipboard != null) {
                 clipboard.disconnected(endpoint);
             }
+            glowOff();
         }
     }
 
@@ -291,6 +320,9 @@ public final class RemoteAgent {
 
     private void peerChanged(Endpoint.State s) {
         State before = state;
+        if (s != Endpoint.State.CONNECTED) {
+            glowOff();
+        }
         switch (s) {
             case CONNECTED -> {
                 state = State.CONNECTED;
@@ -337,6 +369,8 @@ public final class RemoteAgent {
                 positionDue = true;
             }
             case Message.Place p -> place(p);
+            case Message.GlowStyle g -> glowStyle(g);
+            case Message.GlowSpot g -> glow(g);
             case Message.ClipboardRules r -> {
                 if (clipboard != null) {
                     clipboard.received(endpoint, r);
@@ -375,6 +409,58 @@ public final class RemoteAgent {
         desktop.moveCursor(best);
         placed = p.id();
         positionDue = true;
+    }
+
+    // ---------------------------------------------------------------- brilho na borda (RF-150)
+
+    private synchronized void glowStyle(Message.GlowStyle g) {
+        glowStyle = g;
+    }
+
+    /**
+     * Brilho na borda de retorno, a voltada para o computador local, mais forte no ponto informado.
+     * O ponto é um dado: só a coordenada ao longo da borda é usada, e as telas são as deste
+     * computador.
+     */
+    private synchronized void glow(Message.GlowSpot g) {
+        Message.GlowStyle style = glowStyle;
+        ScreenLayout layout = layout(screens);
+        if (g.level() == 0 || style == null || layout == null) {
+            glowOff();
+            return;
+        }
+        Side facing = style.facing();
+        glowShown = true;
+        glowTime = System.nanoTime();
+        desktop.glow(
+                new Glow(
+                        facing,
+                        layout.returnStrips(facing.opposite()),
+                        facing.horizontal() ? g.y() : g.x(),
+                        g.level() / 255.0),
+                style.rgb());
+    }
+
+    private synchronized void expireGlow(long now) {
+        if (glowShown && now - glowTime > GLOW_TIMEOUT) {
+            glowOff();
+        }
+    }
+
+    private synchronized void glowOff() {
+        if (glowShown) {
+            glowShown = false;
+            desktop.glow(null, 0);
+        }
+    }
+
+    /** Telas deste computador como um conjunto; nulo se não formarem um válido (RF-96). */
+    private static ScreenLayout layout(List<Message.ScreenInfo> list) {
+        List<Screen> screens =
+                list.stream()
+                        .map(i -> new Screen(new Box(i.x(), i.y(), i.w(), i.h()), i.primary(), 1))
+                        .toList();
+        return ScreenLayout.problem(screens) == null ? new ScreenLayout(screens) : null;
     }
 
     private void refresh() {

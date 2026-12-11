@@ -467,6 +467,23 @@ class EndpointTest {
     }
 
     @Test
+    void onlyTheLatestGlowIsSentInTheSmallBlockApartFromThePosition() { // RF-150, RF-119
+        run(1500);
+        local.max = 16;
+        remote.max = 16;
+        for (int i = 0; i < 5; i++) {
+            local.endpoint.latest(new Message.GlowSpot(i, 1_000_000, 255));
+        }
+        local.endpoint.latest(new Message.GlowSpot(-1_000_000, 1_000_000, 255));
+        remote.endpoint.latest(new Message.Position(7, 8, 9, true));
+        largest = 0;
+        run(20);
+        assertEquals(List.of(new Message.GlowSpot(-1_000_000, 1_000_000, 255)), remote.messages);
+        assertEquals(List.of(new Message.Position(7, 8, 9, true)), local.messages);
+        assertTrue(largest <= 16, largest + " bytes");
+    }
+
+    @Test
     void manyForgedBlocksRestartWithNewKeys() { // RF-145
         run(1500);
         for (int i = 0; i < Endpoint.FORGERY_LIMIT; i++) {

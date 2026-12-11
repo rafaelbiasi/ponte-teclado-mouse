@@ -36,9 +36,9 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 | Pacote | Conteúdo |
 |---|---|
 | raiz | `Main`, `Application` (liga as partes, vigia a captura e encerra), `EventLog` e `StoredData` (arquivos gravados pela aplicação e sua remoção) |
-| `core` | Regras. `Controller` decide, com `RemoteKeyboard` (teclado no computador remoto), `LockSync` (Num, Caps e Scroll Lock), `RemoteProgram` (o que o programa do computador remoto informa), `PositionSource` (fontes de posição), `LateMoves` (movimentos em trânsito) e `Diagnostics` (testes); `RemotePointer` e `ScreenLayout` cuidam do ponteiro e das telas remotas |
+| `core` | Regras. `Controller` decide, com `RemoteKeyboard` (teclado no computador remoto), `LockSync` (Num, Caps e Scroll Lock), `RemoteProgram` (o que o programa do computador remoto informa), `PositionSource` (fontes de posição), `LateMoves` (movimentos em trânsito) e `Diagnostics` (testes); `RemotePointer` e `ScreenLayout` cuidam do ponteiro e das telas remotas; `Glow` descreve o brilho na borda |
 | `adapter` | `Ch9329` e `Exchange` (protocolo), `AdapterLink` (fila de envio), `ConnectionManager` (conexão, busca e reconexão) |
-| `windows` | `WindowsInput` (ganchos, Raw Input e eventos do sistema), `SystemCursor`, `SingleInstance`, `Guard`, `WindowsClipboard` e `WindowsVault` (nos dois papéis); no papel de computador remoto, `WindowsHidPort` e `WindowsRemoteDesktop` |
+| `windows` | `WindowsInput` (ganchos, Raw Input e eventos do sistema), `SystemCursor`, `SingleInstance`, `Guard`, `WindowsClipboard`, `WindowsVault` e `EdgeGlowWindow` (brilho na borda) (nos dois papéis); no papel de computador remoto, `WindowsHidPort` e `WindowsRemoteDesktop` |
 | `channel` | Canal com o programa do computador remoto: `Segment` e `Message` (formato), `Endpoint` (apresentação e cifra), `ReliableStream` (fragmentos, confirmação e reenvio), `Handshake` (troca de chaves), `Pairing` (identidade e pareamento), `SessionKeys` (cifra), `LocalChannel` (lado local) |
 | `remote` | Papel de computador remoto: `RemoteAgent` e `RemoteApplication`, sem dependência do Windows |
 | `clipboard` | `ClipboardSync`: copiar e colar pelo canal, igual nos dois papéis e sem dependência do Windows |
@@ -67,6 +67,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 | `canal`, `canal-leitura` | Somente no papel de computador remoto: envio e leitura do canal pelo HID do adaptador |
 | `registro` | Nos dois papéis: grava o registro em arquivo, se ativado. Ninguém espera por ela |
 | `area-transferencia` | Nos dois papéis: lê e grava a área de transferência. As threads do canal só entregam o que chega e nunca esperam por ela |
+| `brilho` | Nos dois papéis: desenha o brilho na borda; no computador remoto, só depois do primeiro pedido. Desenha só o pedido mais recente, e ninguém espera por ela |
 | EDT | Interface |
 
 - Fora da thread de captura, chame os comandos do `Controller` por `Application.control`. As consultas e
@@ -88,6 +89,8 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
   que ele ainda não confirmou.
 - **Mensagens absolutas:** fora da tela principal do computador remoto, qualquer uma puxa o ponteiro de volta. Use
   relativas, inclusive para botões, roda e soltura.
+- **Constantes de ponteiro no JNA:** `Pointer.createConstant(-1)`, com `int`, vira `0xFFFFFFFF` em 64 bits, e o
+  Windows recusa o `HWND_TOPMOST` sem erro aparente. Use `-1L`.
 - **Entradas próprias:** teclas geradas pela aplicação levam a marca `OWN_INPUT`, para que os ganchos as ignorem.
 
 ## Cuidados com o equipamento

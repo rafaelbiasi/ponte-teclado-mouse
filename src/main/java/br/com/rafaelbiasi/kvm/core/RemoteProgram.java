@@ -192,6 +192,13 @@ final class RemoteProgram {
         }
     }
 
+    /** Brilho no computador remoto (RF-150); sem o programa, não há onde mostrá-lo. */
+    void glow(Side facing, int rgb, Point spot, int level) {
+        if (channel != null) {
+            channel.glow(facing, rgb, spot, level);
+        }
+    }
+
     /** A fonte de posição passou ao modo Proporcional. Verdadeiro se isso for novidade. */
     boolean startProportional() {
         if (proportionalSource) {

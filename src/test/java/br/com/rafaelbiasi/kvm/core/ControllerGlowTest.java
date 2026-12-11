@@ -1,0 +1,135 @@
+package br.com.rafaelbiasi.kvm.core;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import br.com.rafaelbiasi.kvm.config.Settings;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** Brilho na borda dos dois computadores (RF-150 a RF-152). Computador remoto à esquerda. */
+class ControllerGlowTest {
+    private static final ScreenLayout SINGLE = ScreenLayout.parse("0,0,1920,1080,1,principal");
+
+    private final Bench b = new Bench();
+    private final ControllerChannelTest.FakeChannel ch = new ControllerChannelTest.FakeChannel();
+
+    private void connectProgram() {
+        b.controller.channelChanged(
+                ch,
+                new RemoteInfo(
+                        SINGLE, List.of(), "Windows 11", 10, false, false, false, false, false));
+    }
+
+    /** Portal do monitor: a borda esquerda, sem as extremidades (RF-30). */
+    private static final List<Glow.Strip> PORTAL = List.of(new Glow.Strip(0, 8, 1072));
+
+    @Test
+    void portalGlowsWhenThePointerApproachesStrongerCloserToTheEdge() { // RF-150
+        b.move(-960, 0); // a 40 px da borda
+        assertEquals(new Glow(Side.LEFT, PORTAL, 500, 0.375), b.glow());
+        b.move(-30, 0); // a 10 px
+        assertEquals(new Glow(Side.LEFT, PORTAL, 500, 0.84375), b.glow());
+        b.move(0, 100);
+        assertEquals(600, b.glow().spot(), "mais forte onde está o ponteiro");
+    }
+
+    @Test
+    void glowGoesOutAwayFromTheEdgeAndOnCrossing() { // RF-150
+        b.move(-960, 0);
+        assertNotNull(b.glow());
+        b.move(200, 0);
+        assertNull(b.glow());
+        b.move(-230, 0); // a 10 px
+        assertNotNull(b.glow());
+        b.move(-10, 0);
+        assertEquals(ControlState.REMOTE, b.controller.state());
+        assertNull(b.glow());
+    }
+
+    @Test
+    void noGlowWhereTheCrossingWouldNotHappen() { // RF-150, RF-30, RF-31
+        b.cursor = new Point(20, 500); // portal ainda não pronto
+        b.move(-1, 0);
+        b.cursor = new Point(300, 3);
+        b.move(-260, 0); // pronto, mas na extremidade excluída
+        assertTrue(b.glows.isEmpty());
+        b.controller.arm(false);
+        b.cursor = new Point(1000, 500);
+        b.move(-960, 0);
+        assertTrue(b.glows.isEmpty());
+    }
+
+    @Test
+    void disarmingTurnsTheGlowOff() { // RF-150
+        b.move(-960, 0);
+        assertNotNull(b.glow());
+        b.controller.arm(false);
+        assertNull(b.glow());
+    }
+
+    @Test
+    void glowCanBeTurnedOff() { // RF-152
+        Bench off = new Bench(Settings.GLOW, false);
+        off.move(-960, 0);
+        assertTrue(off.glows.isEmpty());
+    }
+
+    @Test
+    void glowDistanceIsConfigurable() { // RF-152
+        Bench near = new Bench(Settings.GLOW_DISTANCE, 20);
+        near.move(-960, 0); // a 40 px
+        assertTrue(near.glows.isEmpty());
+        near.move(-30, 0); // a 10 px
+        assertEquals(0.5, near.glow().strength());
+    }
+
+    @Test
+    void remoteComputerGlowsWhereThePointerWillArrive() { // RF-150, RF-34
+        connectProgram();
+        b.move(-960, 0);
+        assertEquals(Side.RIGHT, ch.glowFacing);
+        assertEquals(new Point(1919, 500), ch.glowSpots.getLast());
+        assertEquals(96, ch.glowLevels.getLast());
+        b.move(960, 0);
+        assertEquals(0, ch.glowLevels.getLast());
+    }
+
+    @Test
+    void remoteGlowIsRepeatedAndSoIsTurningItOff() { // RF-150
+        connectProgram();
+        b.move(-960, 0);
+        int before = ch.glowLevels.size();
+        b.advance(100);
+        b.advance(100);
+        assertEquals(before + 2, ch.glowLevels.size(), "repetido enquanto aceso");
+        b.move(960, 0);
+        for (int i = 0; i < 10; i++) {
+            b.advance(100);
+        }
+        List<Integer> last = ch.glowLevels.subList(ch.glowLevels.size() - 4, ch.glowLevels.size());
+        assertEquals(List.of(0, 0, 0, 0), last);
+        assertNotEquals(0, ch.glowLevels.get(ch.glowLevels.size() - 5), "apagar vai só 4 vezes");
+    }
+
+    @Test
+    void duringRemoteControlBothComputersGlowAtTheReturnEdge() { // RF-150, RF-59
+        connectProgram();
+        b.cursor = new Point(960, 540);
+        b.move(-3000, 0);
+        assertEquals(ControlState.REMOTE, b.controller.state());
+        assertNull(b.glow());
+        b.move(-20, 0); // ainda perto da borda de retorno desde a chegada: sem brilho
+        assertNull(b.glow());
+        b.move(-80, 0); // afastou-se (RF-31)
+        assertNull(b.glow());
+        b.move(70, 0); // a 30 px da borda de retorno
+        assertEquals(
+                new Glow(Side.LEFT, List.of(new Glow.Strip(0, 0, 1080)), 540, 0.53125), b.glow());
+        assertEquals(new Point(1889, 540), ch.glowSpots.getLast());
+        assertEquals(135, ch.glowLevels.getLast());
+        b.move(40, 0);
+        assertEquals(ControlState.LOCAL, b.controller.state());
+        assertNull(b.glow());
+        assertEquals(0, ch.glowLevels.getLast());
+    }
+}

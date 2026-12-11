@@ -13,4 +13,11 @@ public interface RemoteChannel {
 
     /** Há controle do computador remoto em uso (RF-120). */
     void controlActive(boolean active);
+
+    /**
+     * Brilho na borda do computador remoto (RF-150): a borda voltada para o computador local, a
+     * cor, o ponto de passagem e a intensidade, de 1 a 255; 0 apaga. Vale o mais recente, sem
+     * reenvio.
+     */
+    void glow(Side facing, int rgb, Point spot, int level);
 }

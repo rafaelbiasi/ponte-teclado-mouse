@@ -30,6 +30,8 @@ class MessageTest {
                         new Message.Status("Windows 11", 10, true, false, true, false),
                         new Message.Position(-5, 7, 3, false),
                         new Message.ClipboardRules(true, false),
+                        new Message.GlowStyle(br.com.rafaelbiasi.kvm.core.Side.UP, 0xABCDEF),
+                        new Message.GlowSpot(-5, 1079, 200),
                         new Message.ClipboardText("Ação\r\n\tçãõ 😀 \u0000fim"));
         for (Message m : all) {
             assertEquals(m, Message.decode(Message.encode(m)));

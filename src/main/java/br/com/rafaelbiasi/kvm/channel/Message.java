@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.channel;
 
+import br.com.rafaelbiasi.kvm.core.Side;
 import java.io.ByteArrayOutputStream;
 import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
@@ -22,6 +23,8 @@ public sealed interface Message {
     int POSITION = 5;
     int CLIPBOARD_RULES = 6;
     int CLIPBOARD_TEXT = 7;
+    int GLOW_STYLE = 8;
+    int GLOW_SPOT = 9;
 
     /** Maior mensagem aceita, para que dados estranhos não ocupem a memória. */
     int MAX_SIZE = 4096;
@@ -126,6 +129,28 @@ public sealed interface Message {
         }
     }
 
+    /**
+     * Do computador local: a borda do computador remoto voltada para ele e a cor do brilho, em
+     * {@code 0xRRGGBB} (RF-150 e RF-152). Enviada quando muda.
+     */
+    record GlowStyle(Side facing, int rgb) implements Message {
+        @Override
+        public int type() {
+            return GLOW_STYLE;
+        }
+    }
+
+    /**
+     * Do computador local: ponto de passagem e intensidade do brilho, de 1 a 255; 0 apaga (RF-150).
+     * Vai como bloco avulso, sem reenvio; vale o mais recente.
+     */
+    record GlowSpot(int x, int y, int level) implements Message {
+        @Override
+        public int type() {
+            return GLOW_SPOT;
+        }
+    }
+
     static byte[] encode(Message m) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(m.type());
@@ -169,6 +194,17 @@ public sealed interface Message {
             }
             case ClipboardRules r -> out.write((r.sends() ? 1 : 0) | (r.receives() ? 2 : 0));
             case ClipboardText t -> out.writeBytes(t.text().getBytes(StandardCharsets.UTF_8));
+            case GlowStyle g -> {
+                out.write(g.facing().ordinal());
+                out.write(g.rgb() >> 16);
+                out.write(g.rgb() >> 8);
+                out.write(g.rgb());
+            }
+            case GlowSpot g -> {
+                int32(out, g.x());
+                int32(out, g.y());
+                out.write(g.level());
+            }
         }
         return out.toByteArray();
     }
@@ -243,6 +279,17 @@ public sealed interface Message {
                             b.get(bytes);
                             yield new ClipboardText(utf8(bytes));
                         }
+                        case GLOW_STYLE -> {
+                            Side facing = Side.values()[range(b.get() & 0xFF, 0, 3)];
+                            int rgb =
+                                    (b.get() & 0xFF) << 16 | (b.get() & 0xFF) << 8 | b.get() & 0xFF;
+                            yield new GlowStyle(facing, rgb);
+                        }
+                        case GLOW_SPOT ->
+                                new GlowSpot(
+                                        coordinate(b.getInt()),
+                                        coordinate(b.getInt()),
+                                        b.get() & 0xFF);
                         default -> throw new IllegalArgumentException("tipo desconhecido");
                     };
             if (b.hasRemaining()) {

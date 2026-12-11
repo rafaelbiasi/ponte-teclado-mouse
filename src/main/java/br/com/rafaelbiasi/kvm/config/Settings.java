@@ -201,6 +201,14 @@ public final class Settings {
     public static final Setting<Integer> RETURN_INSET =
             Setting.integer("portal.retorno", PORTALS, "px", 12, 1, 499);
 
+    /** Brilho na borda dos dois computadores ao se aproximar dela (RF-150 a RF-152). */
+    public static final Setting<Boolean> GLOW = Setting.toggle("portal.brilho", PORTALS, true);
+
+    public static final Setting<Integer> GLOW_COLOR =
+            Setting.color("portal.brilho.cor", PORTALS, 0x3AA0FF);
+    public static final Setting<Integer> GLOW_DISTANCE =
+            Setting.integer("portal.brilho.distancia", PORTALS, "px", 64, 8, 1000);
+
     public static final Setting<Double> SENSITIVITY =
             Setting.decimal("mouse.sensibilidade", INPUT, "", 1, 0.1, 10);
     public static final Setting<Integer> WHEEL_STEPS =
@@ -318,6 +326,9 @@ public final class Settings {
                     CORNER,
                     READY_DISTANCE,
                     RETURN_INSET,
+                    GLOW,
+                    GLOW_COLOR,
+                    GLOW_DISTANCE,
                     SENSITIVITY,
                     WHEEL_STEPS,
                     WHEEL_DIRECTION,

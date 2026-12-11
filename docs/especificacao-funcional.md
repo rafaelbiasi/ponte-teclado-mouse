@@ -64,6 +64,7 @@ O símbolo **⚙** indica um valor configurável. O valor citado no texto é sem
 | **Borda de retorno** | Borda da tela do computador remoto voltada para o computador local; com várias telas, ver RF-98 |
 | **Portais armados** | A travessia pela borda está habilitada |
 | **Portal pronto** | O ponteiro já se afastou da borda o suficiente para que a próxima aproximação conte como travessia |
+| **Brilho na borda** | Realce discreto na borda dos dois computadores, que indica por onde o ponteiro vai passar (RF-150) |
 | **Monitor de origem** | Monitor local de onde o ponteiro saiu |
 | **Monitor principal** | Monitor definido como principal no Windows do computador local |
 | **Posição virtual** | Posição do ponteiro no computador remoto, calculada pela aplicação |
@@ -420,6 +421,15 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 
 - **RF-132.** `--teste-canal[=segundos]`, executado nos dois computadores com a Ponte fechada no computador local, troca mensagens numeradas de 8 e 63 bytes nos dois sentidos, por 20 segundos, e mostra no console as recebidas, faltantes, repetidas e inválidas. No computador local, usa só a consulta de situação e o envio de dados: nenhuma tecla, nenhum movimento e nenhuma gravação no adaptador. `--porta=` e `--velocidade=` substituem os valores memorizados.
 
+### 4.19 Brilho na borda
+
+- **RF-150.** Quando o ponteiro chega a menos de 64 pixels ⚙ da borda por onde passaria ao outro computador, um brilho acende na borda dos dois computadores. Ele é mais forte no ponto de passagem e fica mais intenso à medida que o ponteiro se aproxima, para mostrar com antecedência onde o ponteiro vai surgir:
+  - **com o controle local**, os portais armados e o portal pronto (RF-31), diante de um trecho de portal (RF-23 e RF-30): no computador local, brilham os trechos de portal do monitor em que o ponteiro está, mais fortes na altura dele; no computador remoto, brilha a borda de retorno (RF-98), mais forte no ponto em que o ponteiro vai surgir (RF-34 e RF-127);
+  - **com o controle remoto**, depois que o ponteiro se afasta da borda de retorno pelo menos o afastamento do RF-31 desde a ida: no computador remoto, brilha a borda de retorno, mais forte na altura do ponteiro; no computador local, brilha a borda do monitor principal do lado do computador remoto, mais forte no ponto em que o ponteiro vai reaparecer (RF-59);
+  - o brilho apaga quando o ponteiro se afasta, na travessia, no retorno, quando os portais são desarmados e em qualquer falha ou mudança de sessão. Ele só indica, não muda as regras de travessia e retorno: com uma tecla ou um botão pressionado, ele aparece mesmo sem travessia (RF-33 e RF-58).
+- **RF-151.** O brilho é discreto e fica acima de todas as janelas, sem receber cliques, movimentos, rolagem ou foco: tudo passa para a janela de baixo, inclusive junto à borda. Ele não aparece na barra de tarefas e não depende da janela da aplicação. Mostrá-lo nunca faz a captura esperar (RQ-02). Se o Windows não permitir mostrá-lo, um aviso vai ao registro uma vez, e o resto da aplicação continua funcionando.
+- **RF-152.** O brilho pode ser desligado ⚙. A cor (azul, `#3AA0FF` ⚙) e a distância são definidas no computador local, que as informa ao computador remoto. No computador remoto, o brilho exige o programa do computador remoto e o canal (seção 4.18); sem eles, só o computador local brilha. O ponto de passagem vai pelo canal sem confirmação (Anexo B): enquanto o brilho está aceso, o computador local o repete a cada 100 ms, e o computador remoto apaga o brilho sozinho se ficar 0,5 s sem notícias.
+
 ## 5. Configurações
 
 - **RF-83.** As configurações são mantidas entre execuções. Se não puderem ser lidas, a aplicação usa os padrões e avisa.
@@ -457,6 +467,9 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 | Extremidades excluídas do portal | 8 px | 0 a 200 px |
 | Afastamento para o portal ficar pronto | 32 px | 2 a 500 px |
 | Distância do ponteiro à borda no retorno | 12 px | 1 a 499 px |
+| Brilho na borda ao se aproximar dela | Ligado | Ligado, desligado |
+| Cor do brilho | `#3AA0FF` (azul) | Qualquer cor, no formato `#RRGGBB` |
+| Distância da borda para acender o brilho | 64 px | 8 a 1.000 px |
 
 A distância de retorno deve ser menor que o afastamento. Todas as distâncias devem ser compatíveis com o menor monitor participante.
 
@@ -672,6 +685,10 @@ Salvo indicação, valem as configurações padrão.
 | CA-67 | Gravar o registro em arquivo ligado, com 16 KB por arquivo e 2 anteriores | A aplicação é usada até gerar muitos eventos e depois encerrada à força | `registro.txt`, `registro.1.txt` e `registro.2.txt` existem, nenhum passa de 16 KB, e o arquivo atual tem os eventos até pouco antes do encerramento |
 | CA-68 | Aplicação usada nos dois papéis, com pareamento, registro em arquivo e início com o Windows ligados | **Apagar dados e encerrar** é confirmado | A aplicação encerra, e não restam a pasta de configurações, a entrada de início com o Windows nem a biblioteca do JNA na pasta temporária; ao abrir de novo, ela começa como na primeira execução e pede o pareamento |
 | CA-69 | Windows em inglês e aplicação nunca executada | A aplicação é aberta, Idioma é trocado para Português (Brasil) e ela é reaberta pela oferta | Na primeira abertura, janelas, mensagens e registro estão em inglês; depois de reabrir, em português, com as demais configurações mantidas |
+| CA-70 | Portais armados, computador remoto à esquerda, com o programa do computador remoto | O ponteiro se aproxima da borda esquerda à meia altura, sem cruzar, e depois se afasta | Um brilho azul discreto acende na borda esquerda do computador local e na borda direita do computador remoto, mais forte à meia altura e mais intenso quanto mais perto; ao se afastar, apaga nos dois |
+| CA-71 | Brilho aceso sobre uma janela, inclusive uma em tela cheia que não seja exclusiva | O usuário clica, arrasta e rola junto à borda | A janela de baixo recebe tudo, e o brilho não ganha foco nem aparece na barra de tarefas |
+| CA-72 | Controle no computador remoto, com o programa do computador remoto | O ponteiro se afasta da borda de retorno e volta a se aproximar dela | Brilham a borda de retorno do computador remoto, na altura do ponteiro, e a borda esquerda do monitor principal local, no ponto onde o ponteiro vai reaparecer |
+| CA-73 | Cor do brilho trocada para vermelho no computador local | O ponteiro se aproxima do portal | O brilho aparece em vermelho nos dois computadores |
 
 ## 10. Riscos a validar primeiro
 
@@ -875,15 +892,15 @@ Formato próprio da aplicação, versão `02`, carregado nos dados do comando `0
 | Campo | Tamanho | Conteúdo |
 |---|---|---|
 | Marca | 1 byte | `4B` |
-| Tipo e indicações | 1 byte | Tipo nos 4 bits altos: `1` apresentação, `3` dados, `4` confirmação aberta, `5` dados de menor prioridade, `6` confirmação aberta deles, `7` posição, `8` confirmação com marca, `9` confirmação com marca dos de menor prioridade. O `2`, avulsa aberta da versão `01`, não é mais aceito. Nos dados: bit 0, último fragmento; bit 1, mensagem cancelada. Na posição: bit 0, posição disponível |
+| Tipo e indicações | 1 byte | Tipo nos 4 bits altos: `1` apresentação, `3` dados, `4` confirmação aberta, `5` dados de menor prioridade, `6` confirmação aberta deles, `7` posição, `8` confirmação com marca, `9` confirmação com marca dos de menor prioridade. O `2`, avulsa aberta da versão `01`, não é mais aceito. Nos dados: bit 0, último fragmento; bit 1, mensagem cancelada. Na posição: bit 0, posição disponível; bit 1, brilho na borda no lugar da posição |
 | Corpo | Variável | Conforme o tipo |
 | Verificação | 2 bytes | CRC-16 CCITT (polinômio `1021`, início `FFFF`) dos campos anteriores |
 
-- **Apresentação**, a cada 0,5 s, aberta: versão (`02`), papel (`01` local, `02` remoto), sessão própria (4 bytes, aleatória a cada execução), última sessão recebida da outra ponta (4 bytes) e recursos (bit 0 telas, bit 1 posição, bit 2 área de transferência). As pontas se reconhecem quando cada uma devolve a sessão da outra, e então começa a troca de chaves (B.3); uma sessão nova da outra ponta reinicia o canal.
+- **Apresentação**, a cada 0,5 s, aberta: versão (`02`), papel (`01` local, `02` remoto), sessão própria (4 bytes, aleatória a cada execução), última sessão recebida da outra ponta (4 bytes) e recursos (bit 0 telas, bit 1 posição, bit 2 área de transferência, bit 3 brilho na borda). As pontas se reconhecem quando cada uma devolve a sessão da outra, e então começa a troca de chaves (B.3); uma sessão nova da outra ponta reinicia o canal.
 - **Dados**: número do fragmento (1 byte) e parte de uma mensagem. Até 4 fragmentos sem confirmação; sem confirmação em 200 ms, o envio recomeça do primeiro não confirmado.
 - **Confirmação**: número do próximo fragmento esperado. Aberta (`4` e `6`) só durante a troca de chaves; depois, com marca (`8` e `9`), e as abertas são recusadas.
 - **Dados de menor prioridade** (`5` e `6`): igual aos dados, em uma sequência própria, que só usa o canal quando nada mais tem a enviar (RF-135). Um fragmento com o bit 1 cancela a mensagem em andamento: a outra ponta descarta o que já recebeu dela.
-- **Posição** (`7`): número de envio (1 byte), a posição cifrada em 7 bytes (X e Y com 3 bytes cada e o último pedido atendido) e a marca de 4 bytes, sem reenvio: 16 bytes no total.
+- **Posição** (`7`): número de envio (1 byte), a posição cifrada em 7 bytes (X e Y com 3 bytes cada e o último pedido atendido) e a marca de 4 bytes, sem reenvio: 16 bytes no total. Com o bit 1, o mesmo bloco leva o ponto do brilho na borda (B.2, `09`): X e Y com 3 bytes cada e a intensidade.
 - **Com marca curta** (`7`, `8` e `9`): o número de envio tem só os 8 bits mais baixos; a ponta completa o número a partir do último aceito. Conteúdo cifrado com ChaCha20 e marca de HMAC-SHA256 cortada em 4 bytes, que cobre também a marca do bloco, o tipo, as indicações e o número (RF-145).
 
 ### B.2 Mensagens
@@ -897,8 +914,10 @@ Formato próprio da aplicação, versão `02`, carregado nos dados do comando `0
 | `05` | Posição | Remoto → local | Bloco `7` | X, Y, último pedido de posicionamento atendido e se a posição está disponível |
 | `06` | Área de transferência: permissões | Nos dois | Confiável | Se este computador permite enviar e receber (RF-134) |
 | `07` | Área de transferência: texto | Nos dois | Menor prioridade | Texto em UTF-8 válido, até 4 MB (RF-135 e RF-136) |
+| `08` | Brilho: borda e cor | Local → remoto | Confiável | Borda do computador remoto voltada para o computador local (`00` esquerda, `01` direita, `02` acima, `03` abaixo) e cor em 3 bytes (RF-150 e RF-152) |
+| `09` | Brilho: ponto | Local → remoto | Bloco `7`, com o bit 1 | X, Y e intensidade, de 1 a 255; 0 apaga (RF-150) |
 
-Mensagens de até 4.096 bytes (decimal), exceto o texto (`07`), de até 4 MB (4.194.304 bytes), antes da compressão. Valores fora dos limites e textos longos tornam a mensagem inválida, e ela é descartada (RF-121). Dos textos, exceto o da área de transferência, são retirados os caracteres de controle e de formatação e o `<` (RF-139). Durante o controle, a posição é enviada a cada mudança, no máximo a cada 8 ms, e ao menos a cada 100 ms; fora dele, só as mudanças, no máximo a cada 100 ms.
+Mensagens de até 4.096 bytes (decimal), exceto o texto (`07`), de até 4 MB (4.194.304 bytes), antes da compressão. Valores fora dos limites e textos longos tornam a mensagem inválida, e ela é descartada (RF-121). Dos textos, exceto o da área de transferência, são retirados os caracteres de controle e de formatação e o `<` (RF-139). Durante o controle, a posição é enviada a cada mudança, no máximo a cada 8 ms, e ao menos a cada 100 ms; fora dele, só as mudanças, no máximo a cada 100 ms. O ponto do brilho vai a cada mudança e é repetido a cada 100 ms enquanto o brilho está aceso; o pedido para apagar vai quatro vezes. As mensagens `08` e `09` só são usadas se os dois lados suportarem o brilho (RF-112).
 
 ### B.3 Troca de chaves e cifra
 
@@ -969,3 +988,13 @@ Preparação: o programa do computador remoto conectado. No computador local, em
 | Fluidez (RF-135) | Copiar um texto de cerca de 50 KB e passar logo ao computador remoto, movendo o mouse sem parar | O ponteiro não perde fluidez: a linha "Movimentos enviados" continua abaixo de 10 ms |
 
 **Resultado** em 10/12/2026: CA-53 a CA-56 e a fluidez com texto em envio atendidos, segundo o usuário. A gravação na área de transferência foi conferida nos dois computadores.
+
+### C.6 Brilho na borda (CA-70 a CA-73)
+
+Preparação: o programa do computador remoto conectado, em qualquer velocidade. Conferir também com o computador remoto em outro lado e com várias telas.
+
+| Critério | Como fazer | Esperado |
+|---|---|---|
+| CA-70 a CA-73 | Conforme a seção 9 | Conforme a seção 9 |
+
+**Resultado:** ainda não testado com o computador remoto. No computador local, a janela do brilho foi conferida sozinha, sem o adaptador: aparece acima de um navegador, mais forte no ponto pedido, e o ponto da borda continua pertencendo à janela de baixo.

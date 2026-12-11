@@ -31,8 +31,9 @@ import java.util.zip.Inflater;
  *       partir do primeiro não confirmado. Repetidos são ignorados.
  *   <li>Mensagens de menor prioridade, como a área de transferência: iguais, em uma sequência
  *       própria, que só usa o canal quando a principal não tem nada a enviar (RF-118).
- *   <li>Posições: não são reenviadas, e vale só a mais recente (RF-117). Elas e as confirmações
- *       levam marca de 4 bytes, para caber nos blocos de 16 bytes (RF-145).
+ *   <li>Posições e o brilho na borda: não são reenviados, e vale só o mais recente (RF-117 e
+ *       RF-150). Eles e as confirmações levam marca de 4 bytes, para caber nos blocos de 16 bytes
+ *       (RF-145).
  * </ul>
  */
 public final class Endpoint {
@@ -96,6 +97,13 @@ public final class Endpoint {
     public static final int FEATURE_SCREENS = 1;
     public static final int FEATURE_POSITION = 2;
     public static final int FEATURE_CLIPBOARD = 4;
+    public static final int FEATURE_GLOW = 8;
+
+    /** Indicação do bloco avulso: posição disponível. */
+    static final int POSITION_AVAILABLE = 1;
+
+    /** Indicação do bloco avulso: brilho na borda, no lugar da posição (RF-150). */
+    static final int GLOW_DATAGRAM = 2;
 
     /**
      * Meio segundo: com a ausência de 3 s, tolera cerca de cinco apresentações perdidas seguidas
@@ -172,6 +180,9 @@ public final class Endpoint {
 
     /** Posição mais recente ainda não enviada. */
     private Message.Position position;
+
+    /** Brilho mais recente ainda não enviado. */
+    private Message.GlowSpot glow;
 
     public Endpoint(int role, int features, long absenceNanos, Pairing pairing, Listener listener) {
         this.role = role;
@@ -365,6 +376,15 @@ public final class Endpoint {
         return true;
     }
 
+    /** Brilho avulso: substitui o anterior ainda não enviado. Falso sem conexão. */
+    public synchronized boolean latest(Message.GlowSpot g) {
+        if (state != State.CONNECTED) {
+            return false;
+        }
+        glow = g;
+        return true;
+    }
+
     /** Há algo para enviar agora. */
     public synchronized boolean pending(long now) {
         return state != State.BLOCKED && now >= nextHello
@@ -372,6 +392,7 @@ public final class Endpoint {
                         && (main.pending()
                                 || state == State.CONNECTED
                                         && (position != null
+                                                || glow != null
                                                 || bulk.pending()
                                                         && now - lastBulkSent >= bulkInterval));
     }
@@ -418,9 +439,19 @@ public final class Endpoint {
         if (state == State.CONNECTED && position != null) {
             Message.Position p = position;
             byte[] segment =
-                    sealedShort(Segment.SEALED_DATAGRAM, p.available() ? 1 : 0, encodePosition(p));
+                    sealedShort(
+                            Segment.SEALED_DATAGRAM,
+                            p.available() ? POSITION_AVAILABLE : 0,
+                            encodePosition(p));
             if (segment.length <= max) {
                 position = null;
+                return segment;
+            }
+        }
+        if (state == State.CONNECTED && glow != null) {
+            byte[] segment = sealedShort(Segment.SEALED_DATAGRAM, GLOW_DATAGRAM, encodeGlow(glow));
+            if (segment.length <= max) {
+                glow = null;
                 return segment;
             }
         }
@@ -547,11 +578,14 @@ public final class Endpoint {
         }
         keys.accept(SessionKeys.SHORT, number);
         if (s.kind() == Segment.SEALED_DATAGRAM) {
-            Message.Position p = decodePosition(plain, (s.flags() & 1) != 0);
-            if (p != null && state == State.CONNECTED) {
-                events.add(() -> listener.received(p));
+            Message m =
+                    (s.flags() & GLOW_DATAGRAM) != 0
+                            ? decodeGlow(plain)
+                            : decodePosition(plain, (s.flags() & POSITION_AVAILABLE) != 0);
+            if (m != null && state == State.CONNECTED) {
+                events.add(() -> listener.received(m));
             }
-            return p != null;
+            return m != null;
         }
         if (plain.length != 1) {
             return false;
@@ -673,6 +707,7 @@ public final class Endpoint {
         main.reset();
         bulk.reset();
         position = null;
+        glow = null;
         handshake = null;
         keys = null;
         peerFinished = false;
@@ -798,6 +833,16 @@ public final class Endpoint {
             return null;
         }
         return new Message.Position(x, y, b[6] & 0xFF, available);
+    }
+
+    /** Brilho em 7 bytes, como a posição: x e y com 3 bytes cada e a intensidade (RF-150). */
+    static byte[] encodeGlow(Message.GlowSpot g) {
+        return encodePosition(new Message.Position(g.x(), g.y(), g.level(), true));
+    }
+
+    static Message.GlowSpot decodeGlow(byte[] b) {
+        Message.Position p = decodePosition(b, true);
+        return p == null ? null : new Message.GlowSpot(p.x(), p.y(), p.placeId());
     }
 
     private static void putInt(byte[] b, int at, int v) {
