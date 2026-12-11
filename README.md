@@ -102,6 +102,11 @@ nem movimentos e não grava nada no adaptador.
 
 As configurações ficam em `%APPDATA%\PonteTecladoMouse`. Para usar outra pasta: `-Dkvm.home=<pasta>`.
 
+**Apagar dados e encerrar**, em **Configurações** (ou na janela do computador remoto), apaga tudo o que a aplicação
+gravou no computador e a encerra: a pasta de configurações, com a identidade do canal e o registro em arquivo, o
+início com o Windows e a biblioteca que o JNA extrai na pasta temporária. Só o `.jar` fica. Ao abrir de novo, ela
+começa como na primeira vez, e o pareamento precisa ser refeito.
+
 Com uma janela de administrador em primeiro plano, o Windows não permite reter as entradas, e o controle volta
 ao computador local. Para usar o computador remoto nessa situação, execute a aplicação como administrador.
 

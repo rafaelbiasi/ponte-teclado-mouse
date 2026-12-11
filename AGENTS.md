@@ -35,7 +35,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 
 | Pacote | Conteúdo |
 |---|---|
-| raiz | `Main`, `Application` (liga as partes, vigia a captura e encerra) e `EventLog` |
+| raiz | `Main`, `Application` (liga as partes, vigia a captura e encerra), `EventLog` e `StoredData` (arquivos gravados pela aplicação e sua remoção) |
 | `core` | Regras. `Controller` decide, com `RemoteKeyboard` (teclado no computador remoto), `LockSync` (Num, Caps e Scroll Lock), `RemoteProgram` (o que o programa do computador remoto informa), `PositionSource` (fontes de posição), `LateMoves` (movimentos em trânsito) e `Diagnostics` (testes); `RemotePointer` e `ScreenLayout` cuidam do ponteiro e das telas remotas |
 | `adapter` | `Ch9329` e `Exchange` (protocolo), `AdapterLink` (fila de envio), `ConnectionManager` (conexão, busca e reconexão) |
 | `windows` | `WindowsInput` (ganchos, Raw Input e eventos do sistema), `SystemCursor`, `SingleInstance`, `Guard`, `WindowsClipboard` e `WindowsVault` (nos dois papéis); no papel de computador remoto, `WindowsHidPort` e `WindowsRemoteDesktop` |

@@ -52,6 +52,9 @@ public final class Application {
     private volatile boolean startWithWindows;
     private volatile LocalChannel channel;
 
+    /** Apagar os dados deste computador ao encerrar (RF-148). */
+    private volatile boolean erase;
+
     public Application(Path directory) {
         this.directory = directory;
         settings = new Settings(directory.resolve("configuracoes.properties"));
@@ -191,6 +194,22 @@ public final class Application {
         Thread.ofPlatform().name("saida").start(() -> System.exit(0));
     }
 
+    /** Pasta das configurações e dos demais dados da aplicação. */
+    public Path directory() {
+        return directory;
+    }
+
+    /**
+     * Encerra e apaga tudo o que a aplicação gravou neste computador (RF-148). Pode ser chamado de
+     * qualquer thread.
+     */
+    public void eraseAndExit() {
+        settings.stopSaving();
+        erase = true;
+        log.info("Os dados da aplicação neste computador serão apagados no encerramento.");
+        exit();
+    }
+
     /**
      * Devolve o controle, leva o computador remoto ao estado neutro, libera a porta e encerra
      * (RF-80). No fim da sessão, duas threads podem chegar aqui; a segunda espera a primeira
@@ -218,6 +237,28 @@ public final class Application {
         input.stop();
         SingleInstance.release();
         logFile.close();
+        if (erase) {
+            eraseData(directory);
+        }
+    }
+
+    /**
+     * Depois de devolvido o controle e levado o computador remoto ao estado neutro (RF-80), apaga
+     * os dados, o início com o Windows e, depois do fim do processo, a biblioteca extraída pelo JNA
+     * (RF-148). Nos dois papéis.
+     */
+    public static void eraseData(Path directory) {
+        try {
+            JavaCommand.dontStartWithWindows();
+        } catch (IOException e) {
+            // Sem como avisar: a aplicação está encerrando.
+        }
+        try {
+            Guard.eraseAfterExit(directory);
+        } catch (IOException e) {
+            // Os dados ainda são apagados abaixo; só a biblioteca do JNA fica.
+        }
+        StoredData.erase(directory);
     }
 
     private final class SystemEvents implements WindowsInput.Events {

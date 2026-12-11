@@ -67,13 +67,11 @@ public final class JavaCommand {
     }
 
     public static void startWithWindows(Class<?> main, boolean on) throws IOException {
+        if (!on) {
+            dontStartWithWindows();
+            return;
+        }
         try {
-            if (!on) {
-                if (Advapi32Util.registryValueExists(WinReg.HKEY_CURRENT_USER, RUN, NAME)) {
-                    Advapi32Util.registryDeleteValue(WinReg.HKEY_CURRENT_USER, RUN, NAME);
-                }
-                return;
-            }
             String command = startCommand(main, System.getProperty("kvm.home"));
             if (command.length() > 260) {
                 throw new IOException(
@@ -81,6 +79,17 @@ public final class JavaCommand {
                                 + "em uma pasta de caminho mais curto");
             }
             Advapi32Util.registrySetStringValue(WinReg.HKEY_CURRENT_USER, RUN, NAME, command);
+        } catch (RuntimeException e) {
+            throw new IOException("o registro do Windows recusou a alteração", e);
+        }
+    }
+
+    /** Retira o início com o Windows, se houver, em qualquer papel (RF-79 e RF-148). */
+    public static void dontStartWithWindows() throws IOException {
+        try {
+            if (Advapi32Util.registryValueExists(WinReg.HKEY_CURRENT_USER, RUN, NAME)) {
+                Advapi32Util.registryDeleteValue(WinReg.HKEY_CURRENT_USER, RUN, NAME);
+            }
         } catch (RuntimeException e) {
             throw new IOException("o registro do Windows recusou a alteração", e);
         }

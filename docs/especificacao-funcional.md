@@ -329,6 +329,13 @@ Só o teclado e o mouse do computador local controlam o computador remoto. Assim
   3. libera a porta e encerra.
 - **RF-81.** Um adaptador que não responde não impede o encerramento.
 - **RF-82.** Se a aplicação for encerrada à força durante o controle do computador remoto, o ponteiro local reaparece em até 5 segundos, sem ação do usuário, e há uma tentativa de levar o computador remoto ao estado neutro. Como última garantia, ambos são restaurados na execução seguinte.
+- **RF-148.** A aplicação é portátil, e é possível apagar tudo o que ela gravou no computador e encerrá-la, como se nunca tivesse sido executada: pe- **RF-148.** A aplicação é portátil, e é possível apagar tudo o que ela gravou no computador e encerrá-la, como se nunca tivesse sido executada: pelo botão **Apagar dados e encerrar**, na janela **Configurações** no papel de computador local e na janela do papel de computador remoto, depois de uma confirmação que informa o que será apagado e a pasta. A partir do pedido, nenhuma configuração é gravada. O encerramento segue o RF-80 e, em seguida, são apagados:
+  - na pasta de configurações, as configurações, a identidade do canal e o pareamento, com as cópias guardadas (RF-143), o registro em arquivo (RF-147) e a marca de conexão em uso (RF-82); arquivos de outros nomes são mantidos;
+  - a própria pasta, se ficar vazia;
+  - o início com o Windows (RF-79), em qualquer papel;
+  - depois do fim do processo, por um processo auxiliar, a biblioteca que o JNA extrai na pasta temporária do usuário, presa enquanto a aplicação roda, e a pasta dela, se ficar vazia. O auxiliar também apaga de novo os arquivos da pasta de configurações, caso algum tenha sido gravado no encerramento.
+
+  O arquivo da aplicação não é apagado. Como a marca de conexão em uso também é apagada, se o computador remoto não puder ser levado ao estado neutro no encerramento, não há a tentativa seguinte do RF-82.
 
 ### 4.17 Telas do computador remoto
 
@@ -355,7 +362,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 **Papel e conexão**
 
 - **RF-110.** O mesmo `.jar` funciona nos dois computadores. O papel, **computador local** (padrão ⚙) ou **computador remoto**, é escolhido nas configurações ou pela linha de comando (`--papel=local` ou `--papel=remoto`), é memorizado e vale ao reabrir a aplicação. Ao mudar o papel nas configurações, a aplicação oferece reabrir.
-- **RF-111.** No papel de computador remoto, a aplicação não captura teclado e mouse, não usa portas seriais e roda como usuário comum. Ela fica na bandeja, mostra se encontrou o adaptador e se há conexão com o computador local, as telas informadas e o registro, e permite voltar ao papel de computador local.
+- **RF-111.** No papel de computador remoto, a aplicação não captura teclado e mouse, não usa portas seriais e roda como usuário comum. Ela fica na bandeja, mostra se encontrou o adaptador e se há conexão com o computador local, as telas informadas e o registro, e permite voltar ao papel de computador local e apagar os dados da aplicação (RF-148).
 - **RF-140.** No computador remoto, a aplicação usa o canal do adaptador com exclusividade: enquanto ela o usa, nenhum outro programa lê o que chega nem envia por ele. Se outro programa já o estiver usando, a aplicação não se conecta e informa que o canal está em uso.
 - **RF-112.** Os dois lados se reconhecem sozinhos, em qualquer ordem de início e após reinícios de qualquer um deles, e trocam a versão do protocolo e os recursos que suportam. Um recurso só é usado se os dois lados o suportarem.
 - **RF-113.** Versões incompatíveis desativam o canal, com um aviso nos dois lados. Teclado e mouse continuam funcionando.
@@ -532,7 +539,7 @@ A janela principal é atualizada cerca de 10 vezes por segundo ⚙.
 | **Monitores** | Identificação, posição e tamanho de cada monitor local |
 | **Registro** | Eventos com horário, do mais antigo ao mais recente, rolando automaticamente |
 
-A janela **Configurações** reúne os itens da seção 5 e o editor visual do RF-22.
+A janela **Configurações** reúne os itens da seção 5, o editor visual do RF-22 e o botão **Apagar dados e encerrar** (RF-148).
 
 **Disponibilidade dos controles**
 
@@ -661,6 +668,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-65 | `kvm.jar` gerado por `./mvnw package` em um repositório Git | A aplicação é aberta, ou executada com `--versao` | O título mostra a versão; o registro e o console mostram a versão e o commit |
 | CA-66 | Canal conectado | Blocos com marca de autenticidade inválida chegam sem parar | O canal recomeça com chaves novas duas vezes e, na terceira, fica desativado, com um aviso; teclado e mouse continuam funcionando |
 | CA-67 | Gravar o registro em arquivo ligado, com 16 KB por arquivo e 2 anteriores | A aplicação é usada até gerar muitos eventos e depois encerrada à força | `registro.txt`, `registro.1.txt` e `registro.2.txt` existem, nenhum passa de 16 KB, e o arquivo atual tem os eventos até pouco antes do encerramento |
+| CA-68 | Aplicação usada nos dois papéis, com pareamento, registro em arquivo e início com o Windows ligados | **Apagar dados e encerrar** é confirmado | A aplicação encerra, e não restam a pasta de configurações, a entrada de início com o Windows nem a biblioteca do JNA na pasta temporária; ao abrir de novo, ela começa como na primeira execução e pede o pareamento |
 
 ## 10. Riscos a validar primeiro
 

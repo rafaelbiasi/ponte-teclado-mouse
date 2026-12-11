@@ -117,9 +117,17 @@ public final class RemoteWindow {
         });
         JButton exit = new JButton("Encerrar");
         exit.addActionListener(e -> app.exit());
+        JButton erase = new JButton("Apagar dados e encerrar");
+        erase.addActionListener(e -> {
+            if (EraseConfirmation.ask(frame, app.directory())) {
+                frame.setVisible(false);
+                app.eraseAndExit();
+            }
+        });
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
         actions.add(local);
         actions.add(exit);
+        actions.add(erase);
 
         // Sem a janela de configurações neste papel, a permissão é escolhida aqui (RF-134).
         clipboardMode.setRenderer(

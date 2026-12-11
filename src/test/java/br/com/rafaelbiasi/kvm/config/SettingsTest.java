@@ -29,6 +29,16 @@ class SettingsTest {
     }
 
     @Test
+    void afterStopSavingChangesApplyButAreNotWritten() throws IOException { // RF-148
+        Path file = dir.resolve("config.properties");
+        Settings settings = new Settings(file);
+        settings.stopSaving();
+        settings.set(Settings.BAUD, 9600);
+        assertEquals(9600, settings.get(Settings.BAUD));
+        assertFalse(Files.exists(file));
+    }
+
+    @Test
     void valuesAreKeptBetweenRuns() throws IOException { // CA-30
         Path file = dir.resolve("config.properties");
         ScreenLayout layout = ScreenLayout.parse("0,0,2560,1440,1.25,principal;0,1440,1920,1080,1");

@@ -86,6 +86,13 @@ final class SettingsDialog {
         JButton restore = new JButton("Restaurar todos os padrões");
         restore.addActionListener(
                 e -> Settings.ALL.forEach(s -> editors.get(s).write().accept(s.defaultValue)));
+        JButton erase = new JButton("Apagar dados e encerrar");
+        erase.addActionListener(e -> {
+            if (EraseConfirmation.ask(dialog, app.directory())) {
+                dialog.dispose();
+                app.eraseAndExit();
+            }
+        });
         JButton save = new JButton("Salvar");
         save.addActionListener(e -> save());
         JButton cancel = new JButton("Cancelar");
@@ -95,6 +102,7 @@ final class SettingsDialog {
         right.add(cancel);
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT));
         left.add(restore);
+        left.add(erase);
         JPanel buttons = new JPanel(new BorderLayout());
         buttons.add(left, BorderLayout.WEST);
         buttons.add(right, BorderLayout.EAST);

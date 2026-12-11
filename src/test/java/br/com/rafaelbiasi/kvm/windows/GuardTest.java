@@ -1,0 +1,42 @@
+package br.com.rafaelbiasi.kvm.windows;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class GuardTest {
+    @TempDir Path dir;
+
+    @Test
+    void libraryExtractedByJnaIsErasedWithItsMarkAndEmptyFolder() throws Exception { // RF-148
+        Path folder = Files.createDirectory(dir.resolve("jna--369579489"));
+        Path library = Files.writeString(folder.resolve("jna2977361254565872442.dll"), "x");
+        Files.writeString(folder.resolve("jna2977361254565872442.dll.x"), "");
+
+        assertTrue(Guard.eraseExtracted(library.toString()));
+        assertFalse(Files.exists(folder));
+    }
+
+    @Test
+    void folderSharedWithOtherProgramsIsKept() throws Exception { // RF-148
+        Path folder = Files.createDirectory(dir.resolve("jna--369579489"));
+        Path library = Files.writeString(folder.resolve("jna1.dll"), "x");
+        Path other = Files.writeString(folder.resolve("jna2.dll"), "x");
+
+        assertTrue(Guard.eraseExtracted(library.toString()));
+        assertFalse(Files.exists(library));
+        assertTrue(Files.exists(other));
+    }
+
+    @Test
+    void libraryInstalledInTheSystemIsNeverErased() throws Exception { // RF-148
+        Path library = Files.writeString(dir.resolve("jnidispatch.dll"), "x");
+
+        assertTrue(Guard.eraseExtracted(library.toString()));
+        assertTrue(Files.exists(library));
+        assertTrue(Guard.eraseExtracted(""), "JNA ainda não carregado");
+    }
+}

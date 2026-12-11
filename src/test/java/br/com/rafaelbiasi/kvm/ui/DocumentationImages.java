@@ -132,7 +132,8 @@ class DocumentationImages {
                         new WindowsRemoteDesktop(),
                         new WindowsClipboard(),
                         new WindowsVault(remote.resolve(Application.VAULT)),
-                        () -> {});
+                        () -> {},
+                        d -> {});
         app.start();
         return app;
     }

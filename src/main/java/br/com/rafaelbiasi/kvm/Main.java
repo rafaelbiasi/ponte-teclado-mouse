@@ -102,7 +102,8 @@ public final class Main {
                                 new WindowsRemoteDesktop(),
                                 new WindowsClipboard(),
                                 new WindowsVault(directory.resolve(Application.VAULT)),
-                                Main::restart);
+                                Main::restart,
+                                Application::eraseData);
                 app.start();
                 SwingUtilities.invokeAndWait(
                         () -> new RemoteWindow(app, settings.get(Settings.START_MINIMIZED)));

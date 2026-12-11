@@ -8,6 +8,7 @@ import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.function.Consumer;
 
 /**
  * A aplicação no papel de computador remoto (RF-110 e RF-111). Não captura teclado e mouse, não usa
@@ -22,6 +23,13 @@ public final class RemoteApplication {
     public final ClipboardSync clipboard;
 
     private final Runnable restart;
+    private final Path directory;
+
+    /** Apaga os dados deste computador, recebendo a pasta (RF-148). */
+    private final Consumer<Path> eraser;
+
+    /** Apagar os dados ao encerrar (RF-148). */
+    private volatile boolean erase;
 
     /** Cópia do registro em arquivo, se ativada (RF-147). */
     private final LogFile logFile;
@@ -29,7 +37,8 @@ public final class RemoteApplication {
     /**
      * {@code directory}: pasta das configurações, onde fica o registro em arquivo. {@code vault}:
      * onde fica a identidade deste computador no canal (RF-143). {@code restart} reabre a
-     * aplicação, que passa a usar o papel memorizado.
+     * aplicação, que passa a usar o papel memorizado. {@code eraser} apaga, no encerramento, tudo o
+     * que a aplicação gravou neste computador, se pedido (RF-148).
      */
     public RemoteApplication(
             Path directory,
@@ -38,9 +47,12 @@ public final class RemoteApplication {
             RemoteAgent.Desktop desktop,
             ClipboardSync.SystemClipboard systemClipboard,
             Pairing.Vault vault,
-            Runnable restart) {
+            Runnable restart,
+            Consumer<Path> eraser) {
+        this.directory = directory;
         this.settings = settings;
         this.restart = restart;
+        this.eraser = eraser;
         // Antes de tudo, para que os avisos da inicialização também cheguem ao arquivo.
         logFile = new LogFile(directory, log);
         logFile.apply(settings);
@@ -68,6 +80,9 @@ public final class RemoteApplication {
     private void stop() {
         agent.stop();
         logFile.close();
+        if (erase) {
+            eraser.accept(directory);
+        }
     }
 
     /** Passa ao papel de computador local e reabre a aplicação. */
@@ -84,5 +99,18 @@ public final class RemoteApplication {
 
     public void exit() {
         Thread.ofPlatform().name("saida").start(() -> System.exit(0));
+    }
+
+    /** Pasta das configurações e dos demais dados da aplicação. */
+    public Path directory() {
+        return directory;
+    }
+
+    /** Encerra e apaga tudo o que a aplicação gravou neste computador (RF-148). */
+    public void eraseAndExit() {
+        settings.stopSaving();
+        erase = true;
+        log.info("Os dados da aplicação neste computador serão apagados no encerramento.");
+        exit();
     }
 }
