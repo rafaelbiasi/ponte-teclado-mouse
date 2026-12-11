@@ -201,6 +201,7 @@ public sealed interface Message {
                 out.write(g.look().rgb() >> 8);
                 out.write(g.look().rgb());
                 out.write(g.look().concentration());
+                out.write(g.look().thickness());
             }
             case GlowSpot g -> {
                 int32(out, g.x());
@@ -286,7 +287,13 @@ public sealed interface Message {
                             int rgb =
                                     (b.get() & 0xFF) << 16 | (b.get() & 0xFF) << 8 | b.get() & 0xFF;
                             int concentration = range(b.get() & 0xFF, 0, 100);
-                            yield new GlowStyle(facing, new Glow.Look(rgb, concentration));
+                            int thickness =
+                                    range(
+                                            b.get() & 0xFF,
+                                            Glow.Look.MIN_THICKNESS,
+                                            Glow.Look.MAX_THICKNESS);
+                            yield new GlowStyle(
+                                    facing, new Glow.Look(rgb, concentration, thickness));
                         }
                         case GLOW_SPOT ->
                                 new GlowSpot(

@@ -31,9 +31,6 @@ import java.util.function.Consumer;
  * nem a thread de captura.
  */
 public final class EdgeGlowWindow {
-    /** Espessura do brilho, a partir da borda. */
-    static final int THICKNESS = 12;
-
     /** Opacidade no ponto de passagem, com o ponteiro encostado na borda. */
     static final double PEAK = 0.85;
 
@@ -130,8 +127,9 @@ public final class EdgeGlowWindow {
     }
 
     /**
-     * Pixels de um trecho, em ARGB pré-multiplicado, linha a linha: mais forte junto à borda e no
-     * ponto de passagem, tanto mais concentrado nele quanto maior a concentração (RF-152).
+     * Pixels de um trecho, com a espessura da aparência, em ARGB pré-multiplicado, linha a linha:
+     * mais forte junto à borda e no ponto de passagem, tanto mais concentrado nele quanto maior a
+     * concentração (RF-152).
      */
     static int[] pixels(Glow glow, Glow.Strip strip, Glow.Look look, int width, int height) {
         Side side = glow.side();
@@ -143,9 +141,10 @@ public final class EdgeGlowWindow {
             double d = (strip.from() + i - glow.spot()) / radius;
             along[i] = glow.strength() * (base + (PEAK - base) * Math.exp(-d * d));
         }
-        double[] depth = new double[THICKNESS];
-        for (int k = 0; k < THICKNESS; k++) {
-            double t = 1 - k / (double) THICKNESS;
+        int thickness = look.thickness();
+        double[] depth = new double[thickness];
+        for (int k = 0; k < thickness; k++) {
+            double t = 1 - k / (double) thickness;
             depth[k] = t * t;
         }
         int red = look.rgb() >> 16 & 0xFF;
@@ -186,18 +185,19 @@ public final class EdgeGlowWindow {
         boolean draw(Glow glow, Glow.Strip strip, Glow.Look look) {
             Side side = glow.side();
             int length = strip.to() - strip.from();
-            int w = side.horizontal() ? THICKNESS : length;
-            int h = side.horizontal() ? length : THICKNESS;
+            int thickness = look.thickness();
+            int w = side.horizontal() ? thickness : length;
+            int h = side.horizontal() ? length : thickness;
             int x =
                     switch (side) {
                         case LEFT -> strip.line();
-                        case RIGHT -> strip.line() - THICKNESS + 1;
+                        case RIGHT -> strip.line() - thickness + 1;
                         default -> strip.from();
                     };
             int y =
                     switch (side) {
                         case UP -> strip.line();
-                        case DOWN -> strip.line() - THICKNESS + 1;
+                        case DOWN -> strip.line() - thickness + 1;
                         default -> strip.from();
                     };
             if (!prepare(w, h)) {

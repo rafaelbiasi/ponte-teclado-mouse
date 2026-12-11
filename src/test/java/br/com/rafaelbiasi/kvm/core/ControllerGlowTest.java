@@ -134,11 +134,12 @@ class ControllerGlowTest {
     }
 
     @Test
-    void colorAndConcentrationGoToTheRemoteComputer() { // RF-152
+    void colorConcentrationAndThicknessGoToTheRemoteComputer() { // RF-152
         b.set(Settings.GLOW_COLOR, 0xFF0000);
         b.set(Settings.GLOW_CONCENTRATION, 20);
+        b.set(Settings.GLOW_THICKNESS, 40);
         connectProgram();
         b.move(-960, 0);
-        assertEquals(new Glow.Look(0xFF0000, 20), ch.glowLook);
+        assertEquals(new Glow.Look(0xFF0000, 20, 40), ch.glowLook);
     }
 }

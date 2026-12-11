@@ -7,9 +7,9 @@ import org.junit.jupiter.api.Test;
 class GlowTest {
     @Test
     void moreConcentratedGlowIsNarrowerAndLeavesTheRestOfTheEdgeDarker() { // RF-152
-        Glow.Look diffuse = new Glow.Look(0, 0);
-        Glow.Look middle = new Glow.Look(0, 50);
-        Glow.Look concentrated = new Glow.Look(0, 100);
+        Glow.Look diffuse = new Glow.Look(0, 0, 12);
+        Glow.Look middle = new Glow.Look(0, 50, 12);
+        Glow.Look concentrated = new Glow.Look(0, 100, 12);
         assertTrue(diffuse.radius() > middle.radius());
         assertTrue(middle.radius() > concentrated.radius());
         assertTrue(diffuse.base() > middle.base());

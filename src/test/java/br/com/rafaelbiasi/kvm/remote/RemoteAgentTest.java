@@ -214,7 +214,7 @@ class RemoteAgentTest {
     void glowLightsTheReturnEdgeStrongestAtTheInformedPoint() { // RF-150, RF-152
         until(() -> !agent.screens().isEmpty());
         // A tela da direita tem a borda voltada para o computador local; a da esquerda fica atrás.
-        local.send(new Message.GlowStyle(Side.RIGHT, new Glow.Look(0x112233, 40)));
+        local.send(new Message.GlowStyle(Side.RIGHT, new Glow.Look(0x112233, 40, 30)));
         until(() -> {
             local.latest(new Message.GlowSpot(4479, 700, 255));
             return glow != null;
@@ -223,7 +223,7 @@ class RemoteAgentTest {
         assertEquals(List.of(new Glow.Strip(1920 + 2560 - 1, 0, 1440)), glow.strips());
         assertEquals(700, glow.spot());
         assertEquals(1.0, glow.strength());
-        assertEquals(new Glow.Look(0x112233, 40), glowLook);
+        assertEquals(new Glow.Look(0x112233, 40, 30), glowLook);
         local.latest(new Message.GlowSpot(0, 0, 0));
         until(() -> glow == null);
     }
@@ -231,7 +231,7 @@ class RemoteAgentTest {
     @Test
     void glowGoesOutByItselfWhenTheLocalComputerStopsRepeatingIt() { // RF-150
         until(() -> !agent.screens().isEmpty());
-        local.send(new Message.GlowStyle(Side.RIGHT, new Glow.Look(0x3AA0FF, 75)));
+        local.send(new Message.GlowStyle(Side.RIGHT, new Glow.Look(0x3AA0FF, 75, 12)));
         until(() -> {
             local.latest(new Message.GlowSpot(4479, 100, 128));
             return glow != null;

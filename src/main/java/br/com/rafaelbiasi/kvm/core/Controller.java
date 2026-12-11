@@ -1248,10 +1248,12 @@ public final class Controller {
         }
     }
 
-    /** Cor e concentração do brilho em vigor (RF-152). */
+    /** Cor, concentração e espessura do brilho em vigor (RF-152). */
     public static Glow.Look glowLook(Settings settings) {
         return new Glow.Look(
-                settings.get(Settings.GLOW_COLOR), settings.get(Settings.GLOW_CONCENTRATION));
+                settings.get(Settings.GLOW_COLOR),
+                settings.get(Settings.GLOW_CONCENTRATION),
+                settings.get(Settings.GLOW_THICKNESS));
     }
 
     private void glowOff() {

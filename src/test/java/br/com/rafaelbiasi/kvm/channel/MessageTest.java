@@ -32,7 +32,7 @@ class MessageTest {
                         new Message.ClipboardRules(true, false),
                         new Message.GlowStyle(
                                 br.com.rafaelbiasi.kvm.core.Side.UP,
-                                new br.com.rafaelbiasi.kvm.core.Glow.Look(0xABCDEF, 100)),
+                                new br.com.rafaelbiasi.kvm.core.Glow.Look(0xABCDEF, 100, 200)),
                         new Message.GlowSpot(-5, 1079, 200),
                         new Message.ClipboardText("Ação\r\n\tçãõ 😀 \u0000fim"));
         for (Message m : all) {

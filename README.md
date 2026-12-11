@@ -59,8 +59,8 @@ to come back.
 - **Edge glow:** when the pointer gets close to the portal, a subtle glow lights up on the edge of both computers,
   stronger where the pointer will cross, to show in advance where it will appear. The same happens on the way back.
   The glow stays above the windows but does not take clicks. On the remote computer, it requires the remote
-  computer's program. Color, concentration around the pointer (from diffuse to concentrated), distance and turning it
-  off are in **Settings**, on the "Screen and portals" tab.
+  computer's program. Color, concentration around the pointer (from diffuse to concentrated), thickness, distance and
+  turning it off are in **Settings**, on the "Screen and portals" tab.
 - **Num, Caps and Scroll Lock:** they stay synchronized. The remote computer takes on the local computer's state when
   you go there and, while it is in use, the keyboard lights follow the remote computer. This can be turned off in
   **Settings**.

@@ -39,10 +39,14 @@ public record Glow(Side side, List<Strip> strips, int spot, double strength) {
     }
 
     /**
-     * Aparência do brilho (RF-152): a cor, em {@code 0xRRGGBB}, e a concentração em volta do ponto
-     * de passagem, de 0 (difuso, toda a borda acesa) a 100 (só em volta do ponto).
+     * Aparência do brilho (RF-152): a cor, em {@code 0xRRGGBB}, a concentração em volta do ponto de
+     * passagem, de 0 (difuso, toda a borda acesa) a 100 (só em volta do ponto), e a espessura, em
+     * pixels a partir da borda.
      */
-    public record Look(int rgb, int concentration) {
+    public record Look(int rgb, int concentration, int thickness) {
+        public static final int MIN_THICKNESS = 2;
+        public static final int MAX_THICKNESS = 200;
+
         static final double DIFFUSE_RADIUS = 480;
         static final double CONCENTRATED_RADIUS = 32;
         static final double DIFFUSE_BASE = 0.3;
