@@ -60,7 +60,8 @@ class ControllerChannelTest {
 
     private void cross() {
         b.cursor = new Point(960, 540);
-        assertTrue(b.move(side.dx * 3000, side.dy * 3000));
+        int d = new Box(0, 0, 1920, 1080).distanceToEdge(side, 960, 540) + 1;
+        assertTrue(b.move(side.dx * d, side.dy * d));
         assertEquals(ControlState.REMOTE, b.controller.state());
     }
 

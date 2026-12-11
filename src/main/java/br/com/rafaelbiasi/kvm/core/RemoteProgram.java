@@ -172,6 +172,11 @@ final class RemoteProgram {
         pointer.placed(p);
     }
 
+    /** Há um posicionamento pedido ainda sem confirmação nem prazo vencido (RF-130). */
+    boolean placePending() {
+        return placePending;
+    }
+
     /** O pedido de posicionamento não foi atendido a tempo: vale a posição informada. */
     void expirePlace(long now) {
         if (placePending && now - placeTime > positionWait()) {

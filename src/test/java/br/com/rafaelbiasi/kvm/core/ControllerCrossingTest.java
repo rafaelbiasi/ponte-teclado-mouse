@@ -43,8 +43,10 @@ class ControllerCrossingTest {
     }
 
     private void go(int along) {
+        b.now += 1_000_000_000L; // longe da volta anterior, sem movimentos em trânsito
         b.cursor = side.horizontal() ? new Point(960, along) : new Point(along, 540);
-        assertTrue(b.move(side.dx * 3000, side.dy * 3000));
+        int d = new Box(0, 0, 1920, 1080).distanceToEdge(side, b.cursor.x(), b.cursor.y()) + 1;
+        assertTrue(b.move(side.dx * d, side.dy * d));
         assertEquals(ControlState.REMOTE, b.controller.state());
     }
 
@@ -131,5 +133,79 @@ class ControllerCrossingTest {
                                 "pela borda: saída do computador remoto em (1919, 540),"
                                         + " posição estimada; chegada em (12, 540)"),
                 b.log.text());
+    }
+
+    @Test
+    void whatPassesTheEdgeContinuesOnTheRemoteComputer() { // RF-34
+        b.cursor = new Point(60, 540);
+        assertTrue(b.move(-400, 0));
+        assertEquals(new Point(1919 - 339, 540), b.controller.pointer().position());
+    }
+
+    @Test
+    void whatPassesTheReturnEdgeContinuesOnTheLocalComputer() { // RF-59
+        go(540);
+        b.move(side.dx * 100, side.dy * 100);
+        b.move(-side.dx * 100, -side.dy * 100);
+        b.move(-side.dx * 5, -side.dy * 5);
+        assertEquals(
+                12, new Box(0, 0, 1920, 1080).distanceToEdge(side, b.cursor.x(), b.cursor.y()));
+
+        go(540);
+        b.move(side.dx * 100, side.dy * 100);
+        b.move(-side.dx * 300, -side.dy * 300);
+        assertEquals(
+                199, new Box(0, 0, 1920, 1080).distanceToEdge(side, b.cursor.x(), b.cursor.y()));
+    }
+
+    @Test
+    void untilThePlacementIsConfirmedEverythingWaitsAndThenGoesInOrder() { // RF-130
+        connect(STACKED, true);
+        int before = b.sent.size();
+        go(540);
+        assertEquals(1, ch.places.size());
+        int entered = b.sent.size();
+        assertTrue(entered > before, "o estado neutro vai na hora");
+        b.move(side.dx * 30, side.dy * 30);
+        b.controller.onButton(1, true);
+        b.controller.onButton(1, false);
+        assertEquals(entered, b.sent.size(), "nada age a partir do ponto antigo");
+        b.controller.remotePosition(ch, new Point(500, 500), 0, true);
+        assertEquals(entered, b.sent.size(), "posição anterior ao posicionamento");
+
+        b.controller.remotePosition(ch, ch.places.getLast(), ch.places.size(), true);
+        List<Report> after = b.sent.subList(entered, b.sent.size());
+        assertEquals(3, after.size(), after.toString());
+        assertInstanceOf(Report.Relative.class, after.get(0));
+        assertEquals(side.dx * 30, ((Report.Relative) after.get(0)).dx(), 1);
+        assertEquals(1, ((Report.Relative) after.get(1)).buttons());
+        assertEquals(0, ((Report.Relative) after.get(2)).buttons());
+        b.move(side.dx * 10, side.dy * 10);
+        assertEquals(4, b.sent.size() - entered, "depois da confirmação, tudo vai na hora");
+    }
+
+    @Test
+    void withoutConfirmationWhatWaitedGoesWhenTheWaitEnds() { // RF-130
+        connect(STACKED, true);
+        go(540);
+        int entered = b.sent.size();
+        b.move(side.dx * 30, side.dy * 30);
+        assertEquals(entered, b.sent.size());
+        b.now += 301_000_000L;
+        b.controller.tick();
+        assertEquals(entered + 1, b.sent.size());
+    }
+
+    @Test
+    void handingBackSendsWhatWaitedBeforeTheRelease() { // RF-130, seção 1.1
+        connect(STACKED, true);
+        go(540);
+        b.move(side.dx * 30, side.dy * 30);
+        b.controller.onButton(1, true);
+        b.controller.release("teste");
+        assertFalse(b.controller.capturing());
+        Report last = b.last();
+        assertInstanceOf(Report.Relative.class, last);
+        assertEquals(0, ((Report.Relative) last).buttons(), "a soltura chega por último");
     }
 }

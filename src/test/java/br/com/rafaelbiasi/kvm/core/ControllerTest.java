@@ -20,7 +20,9 @@ class ControllerTest {
     private static void cross(Bench b) {
         Side side = b.settings.get(Settings.SIDE);
         b.cursor = new Point(960, 540);
-        assertTrue(b.move(side.dx * 3000, side.dy * 3000));
+        // Até 1 pixel além da borda: nada sobra para continuar no computador remoto.
+        int d = FULL_HD.distanceToEdge(side, 960, 540) + 1;
+        assertTrue(b.move(side.dx * d, side.dy * d));
         assertEquals(ControlState.REMOTE, b.controller.state());
     }
 
@@ -88,7 +90,7 @@ class ControllerTest {
                 new Bench(
                         List.of(monitor("A", 0, 0, 1920, 1080), monitor("B", 1920, 0, 2560, 1440)));
         b.cursor = new Point(2000, 720);
-        assertTrue(b.move(-200, 0));
+        assertTrue(b.move(-81, 0));
         b.move(-100, 270);
         b.move(101, 0);
         assertEquals(12, b.cursor.x());
@@ -518,7 +520,8 @@ class ControllerTest {
                                     "1920,-1080,1920,1080,1,principal;1920,0,1920,1080,1"));
             int top = startX < 2560 ? 0 : -1080;
             b.cursor = new Point(startX, top + 800);
-            assertTrue(b.move(-3000, 0));
+            int left = startX < 2560 ? 0 : 2560;
+            assertTrue(b.move(left - startX - 1, 0));
             // 800 de 1080 equivale a 1601 de 2160: a tela de baixo, que não é a principal.
             assertEquals(new Point(3839, 521), b.controller.pointer().position());
             b.move(-100, 0);

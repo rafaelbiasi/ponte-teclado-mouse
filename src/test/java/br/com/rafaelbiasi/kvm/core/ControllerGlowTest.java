@@ -115,7 +115,7 @@ class ControllerGlowTest {
     void duringRemoteControlBothComputersGlowAtTheReturnEdge() { // RF-150, RF-59
         connectProgram();
         b.cursor = new Point(960, 540);
-        b.move(-3000, 0);
+        b.move(-961, 0); // até 1 pixel além da borda: chega colado à borda de retorno
         assertEquals(ControlState.REMOTE, b.controller.state());
         assertNull(b.glow());
         b.move(-20, 0); // ainda perto da borda de retorno desde a chegada: sem brilho

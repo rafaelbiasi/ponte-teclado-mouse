@@ -100,6 +100,12 @@ public final class Controller {
     private final LateMoves lateMoves = new LateMoves();
 
     /**
+     * Mensagens guardadas até o computador remoto confirmar o posicionamento pedido pelo canal:
+     * enviadas antes, agiriam a partir do ponto antigo (RF-130). Nulo se nada espera.
+     */
+    private List<Report> held;
+
+    /**
      * Desde a ida, o ponteiro remoto já se afastou da borda de retorno: só então ela devolve o
      * controle (RF-57), como o afastamento do RF-31 na ida.
      */
@@ -466,6 +472,7 @@ public final class Controller {
             applyRemoteGeometry();
             updateTracking();
         }
+        releaseHeldIfPlaced();
     }
 
     /**
@@ -493,6 +500,7 @@ public final class Controller {
         if (program.position(ch, p, placeEcho, available, desktop.nanoTime(), pointer)) {
             updateTracking();
         }
+        releaseHeldIfPlaced();
     }
 
     private void updateTracking() {
@@ -501,6 +509,24 @@ public final class Controller {
 
     private void place(Point p) {
         program.place(p, pointer, desktop.nanoTime());
+        if (held == null) {
+            held = new ArrayList<>();
+        }
+    }
+
+    /** O posicionamento foi confirmado, ou o prazo venceu: o que esperava segue, na ordem. */
+    private void releaseHeldIfPlaced() {
+        if (held != null && !program.placePending()) {
+            releaseHeld();
+        }
+    }
+
+    private void releaseHeld() {
+        List<Report> h = held;
+        held = null;
+        if (h != null && !failed) {
+            send(h);
+        }
     }
 
     /** Monitores identificados novamente (RF-72). */
@@ -586,6 +612,7 @@ public final class Controller {
         drainKeys.values().removeIf(t -> now - t > DRAIN_LIMIT);
         keepGlow();
         program.expirePlace(now);
+        releaseHeldIfPlaced();
         updateTracking();
         if (diagnostics.tourDue(now)) {
             if (testsAllowed()) {
@@ -613,7 +640,7 @@ public final class Controller {
         togglePending = false;
         hint = "";
         if (capturing) {
-            returnLocal(true);
+            returnLocal(true, 0);
             return;
         }
         Point cursor = desktop.cursor();
@@ -664,7 +691,24 @@ public final class Controller {
             }
             return false;
         }
-        return enterRemote(m, from, touch, arrival(m, touch));
+        return enterRemote(m, from, touch, beyond(arrival(m, touch), m, from, x, y));
+    }
+
+    /**
+     * Continua no computador remoto o que o movimento passou da borda, na proporção de 1 pixel por
+     * pixel, a partir do ponto de chegada.
+     */
+    private Point beyond(Point arrival, Monitor m, Point from, int x, int y) {
+        int advance = side.along(x - from.x(), y - from.y());
+        int carry = advance - m.box().distanceToEdge(side, from.x(), from.y()) - 1;
+        if (carry <= 0) {
+            return arrival;
+        }
+        int sideways = side.horizontal() ? y - from.y() : x - from.x();
+        int across = (int) Math.round(sideways * (double) carry / advance);
+        int dx = side.horizontal() ? side.dx * carry : across;
+        int dy = side.horizontal() ? across : side.dy * carry;
+        return pointer.layout().walk(arrival, dx, dy, null).end();
     }
 
     /**
@@ -759,8 +803,9 @@ public final class Controller {
 
     // ---------------------------------------------------------------- volta
 
-    private void returnLocal(boolean toggled) {
-        Point target = toggled && monitorAt(lastLocal) != null ? lastLocal : returnPoint();
+    /** {@code carry}: quanto o movimento passou da borda de retorno, a continuar no local. */
+    private void returnLocal(boolean toggled, int carry) {
+        Point target = toggled && monitorAt(lastLocal) != null ? lastLocal : returnPoint(carry);
         if (!toggled && source.refusesWarp()) {
             target = source.last(); // a fonte não aceita reposicionamento (RF-53)
         }
@@ -797,7 +842,7 @@ public final class Controller {
         recenterPending = false;
         diagnostics.stopTour();
         if (capturing) {
-            handBack(returnPoint());
+            handBack(returnPoint(0));
             log.info(Texts.get("controller.handedBack"));
         }
     }
@@ -836,22 +881,27 @@ public final class Controller {
     /**
      * Chegada ao monitor principal, qualquer que seja a tela de saída do computador remoto ou o
      * monitor de origem, na posição proporcional do ponteiro ao longo da borda de retorno inteira,
-     * a mesma referência da ida (RF-59).
+     * a mesma referência da ida (RF-59). Fica a 12 pixels da borda, ou mais adiante, com o que o
+     * movimento passou da borda de retorno ({@code carry}).
      */
-    private Point returnPoint() {
+    private Point returnPoint(int carry) {
         // No Windows, o monitor principal é o que contém a origem das coordenadas.
         Monitor primary = monitorAt(new Point(0, 0));
         if (primary == null) {
             return null;
         }
         double fraction = pointer.layout().fraction(side, pointer.position());
-        return primary.box().atFraction(side, settings.get(Settings.RETURN_INSET), fraction);
+        Box box = primary.box();
+        int depth = side.horizontal() ? box.w() : box.h();
+        int inset = Math.min(Math.max(settings.get(Settings.RETURN_INSET), carry), depth - 1);
+        return box.atFraction(side, inset, fraction);
     }
 
     /**
      * O que o usuário ainda segura fica retido até a soltura, para não agir no computador local.
      */
     private void leaveCapture() {
+        releaseHeld(); // antes da soltura, que precisa chegar por último
         capturing = false;
         glowOff();
         if (!motionCaptured) {
@@ -905,7 +955,7 @@ public final class Controller {
             recenter();
         }
         if (returnPending && nothingPressed()) {
-            returnLocal(false);
+            returnLocal(false, 0);
         } else {
             settle();
         }
@@ -937,19 +987,15 @@ public final class Controller {
         boolean ready = awayFromReturnEdge();
         boolean atEdge = pointer.layout().distanceToReturnEdge(side, pointer.position()) == 0;
         pushed = atEdge && ready ? pushed + move.pushedBack() : 0;
-        boolean back =
-                ready
-                        && move.pushedBack() > 0
-                        && pushed
-                                > (pointer.needsExtraPush()
-                                        ? settings.get(Settings.EXTRA_PUSH)
-                                        : 0);
-        returnAtEdge(back && !source.evaluating(), atEdge);
+        int extra = pointer.needsExtraPush() ? settings.get(Settings.EXTRA_PUSH) : 0;
+        boolean back = ready && move.pushedBack() > 0 && pushed > extra;
+        // O primeiro pixel além da borda é o da borda local; o resto continua no local.
+        returnAtEdge(back && !source.evaluating(), atEdge, pushed - extra - 1);
     }
 
-    private void returnAtEdge(boolean back, boolean atEdge) {
+    private void returnAtEdge(boolean back, boolean atEdge, int carry) {
         if (back && nothingPressed()) {
-            returnLocal(false);
+            returnLocal(false, carry);
         } else if (back && !returnPending) {
             returnPending = true;
             hint = Texts.get("controller.hint.toLocal");
@@ -1009,7 +1055,7 @@ public final class Controller {
         glowBack();
         boolean ready = awayFromReturnEdge();
         boolean atEdge = pointer.layout().distanceToReturnEdge(side, pointer.position()) == 0;
-        returnAtEdge(atEdge && ready, atEdge);
+        returnAtEdge(atEdge && ready, atEdge, 0);
     }
 
     /**
@@ -1248,7 +1294,7 @@ public final class Controller {
         Point p = pointer.position();
         int distance = pointer.layout().distanceToReturnEdge(side, p);
         Monitor primary = monitorAt(new Point(0, 0));
-        Point target = returnPoint();
+        Point target = returnPoint(0);
         double strength = awayFromReturnEdge() && target != null ? glowStrength(distance) : 0;
         if (strength == 0) {
             glowOff();
@@ -1339,6 +1385,10 @@ public final class Controller {
             return true;
         }
         RemoteSink s = sink;
+        if (held != null && s != null && !failed) {
+            held.addAll(reports);
+            return true;
+        }
         if (s != null && !failed && s.send(reports)) {
             return true;
         }
