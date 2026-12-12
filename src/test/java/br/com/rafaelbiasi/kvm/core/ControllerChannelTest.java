@@ -25,6 +25,12 @@ class ControllerChannelTest {
         Side glowFacing;
         Glow.Look glowLook;
 
+        /** O programa acende o próprio brilho de retorno (RF-152). */
+        boolean glowsItself;
+
+        /** Alcances do brilho de retorno pedidos, a cada mudança. */
+        final List<Integer> returnReaches = new ArrayList<>();
+
         @Override
         public int place(Point p) {
             places.add(p);
@@ -42,6 +48,19 @@ class ControllerChannelTest {
             glowLook = look;
             glowSpots.add(spot);
             glowLevels.add(level);
+        }
+
+        @Override
+        public boolean returnGlow(Side facing, Glow.Look look, int reach) {
+            if (!glowsItself) {
+                return false;
+            }
+            glowFacing = facing;
+            glowLook = look;
+            if (returnReaches.isEmpty() || returnReaches.getLast() != reach) {
+                returnReaches.add(reach);
+            }
+            return true;
         }
     }
 

@@ -12,6 +12,12 @@ import java.util.List;
  * @param strength intensidade, de 0 (exclusive) a 1
  */
 public record Glow(Side side, List<Strip> strips, int spot, double strength) {
+    /** Degraus de intensidade: menos atualizações, sem diferença visível (RF-150). */
+    public static final int STEPS = 32;
+
+    /** Maior distância do brilho, em pixels (RF-152). */
+    public static final int MAX_REACH = 1000;
+
     /**
      * Trecho [from, to) da borda, no eixo paralelo a ela. {@code line} é a coordenada da última
      * coluna ou linha de pixels da tela, no eixo perpendicular.
@@ -75,5 +81,10 @@ public record Glow(Side side, List<Strip> strips, int spot, double strength) {
     /** Intensidade proporcional à proximidade da borda; zero fora da distância do brilho. */
     public static double strength(int distance, int reach) {
         return distance < 0 || distance >= reach ? 0 : 1 - distance / (double) reach;
+    }
+
+    /** {@link #strength} em {@link #STEPS} degraus, arredondada para cima. */
+    public static double stepped(int distance, int reach) {
+        return Math.ceil(strength(distance, reach) * STEPS) / STEPS;
     }
 }

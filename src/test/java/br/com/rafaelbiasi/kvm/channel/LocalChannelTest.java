@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.channel;
 import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
@@ -117,6 +118,44 @@ class LocalChannelTest {
         p.channel.controlActive(true);
         p.run(50);
         assertEquals(new Message.Control(true, true, 16), p.remote.messages.getLast());
+    }
+
+    @Test
+    void returnGlowGoesOnceAfterTheLookAndOnlyIfTheProgramKnowsIt() { // RF-152
+        br.com.rafaelbiasi.kvm.core.Side right = br.com.rafaelbiasi.kvm.core.Side.RIGHT;
+        Glow.Look look = new Glow.Look(0x3AA0FF, 75, 12);
+        Pair old = new Pair(115200);
+        old.run(1500);
+        assertFalse(old.channel.returnGlow(right, look, 64), "programa sem o recurso");
+
+        Pair p = new Pair(115200);
+        p.remote.endpoint =
+                new Endpoint(
+                        Endpoint.ROLE_REMOTE,
+                        Endpoint.FEATURE_SCREENS
+                                | Endpoint.FEATURE_POSITION
+                                | Endpoint.FEATURE_GLOW
+                                | Endpoint.FEATURE_RETURN_GLOW,
+                        3_000 * MILLI,
+                        TestKeys.of(Endpoint.ROLE_REMOTE),
+                        p.remote);
+        p.run(1500);
+        assertTrue(p.channel.returnGlow(right, look, 64));
+        assertTrue(p.channel.returnGlow(right, look, 64));
+        p.run(50);
+        p.channel.returnGlow(right, look, 0);
+        p.run(50);
+        List<Message> glow =
+                p.remote.messages.stream()
+                        .filter(m ->
+                                m instanceof Message.GlowStyle || m instanceof Message.ReturnGlow)
+                        .toList();
+        assertEquals(
+                List.of(
+                        new Message.GlowStyle(right, look),
+                        new Message.ReturnGlow(64),
+                        new Message.ReturnGlow(0)),
+                glow);
     }
 
     @Test

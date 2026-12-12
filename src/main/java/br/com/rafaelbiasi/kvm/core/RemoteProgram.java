@@ -204,6 +204,17 @@ final class RemoteProgram {
         }
     }
 
+    /**
+     * Brilho da borda de retorno calculado pelo computador remoto (RF-152). Só com a posição real,
+     * que garante as telas informadas por ele, as mesmas que valem aqui (RF-124).
+     */
+    boolean returnGlow(Side facing, Glow.Look look, int reach) {
+        RemoteChannel ch = channel;
+        return ch != null
+                && (reach == 0 || positionsAvailable())
+                && ch.returnGlow(facing, look, reach);
+    }
+
     /** A fonte de posição passou ao modo Proporcional. Verdadeiro se isso for novidade. */
     boolean startProportional() {
         if (proportionalSource) {
