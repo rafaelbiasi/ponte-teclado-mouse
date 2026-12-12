@@ -31,6 +31,9 @@ class LocalProbeTest {
         public void open() {}
 
         @Override
+        public void setBaud(int baud) {}
+
+        @Override
         public void write(byte[] f) {
             int command = f[3];
             commands.add(command);
