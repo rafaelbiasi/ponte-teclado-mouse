@@ -41,10 +41,48 @@ class MessageTest {
                         new Message.GlowSpot(-5, 1079, 200),
                         new Message.ReturnGlow(1000),
                         new Message.ReturnGlow(0),
-                        new Message.ClipboardText("Ação\r\n\tçãõ 😀 \u0000fim"));
+                        new Message.ClipboardText("Ação\r\n\tçãõ 😀 \u0000fim"),
+                        new Message.FileRules(true, false),
+                        new Message.FileRules(false, true, 256),
+                        new Message.FileOffer(
+                                -5L, Message.MAX_FILE, new byte[32], "relatório 😀.pdf"),
+                        new Message.FileAnswer(Long.MAX_VALUE, Message.FileStatus.ACCEPTED, 12345),
+                        new Message.FileAnswer(1, Message.FileStatus.CANCELLED),
+                        new Message.FileData(3, 16384, new byte[] {1, 2, 3}),
+                        new Message.FileCancel(-1));
         for (Message m : all) {
-            assertEquals(m, Message.decode(Message.encode(m)));
+            assertEquals(m, Message.decode(Message.encode(m), Message.MAX_FILE_MESSAGE));
         }
+    }
+
+    @Test
+    void fileMessagesOutsideTheLimitsAreRefused() { // RF-121, RF-158
+        byte[] offer = Message.encode(new Message.FileOffer(1, 10, new byte[32], "a.txt"));
+        offer[9] = 0x7F; // tamanho acima de 64 MB
+        assertThrows(IllegalArgumentException.class, () -> Message.decode(offer));
+        byte[] big = Message.encode(new Message.FileData(1, 0, new byte[Message.FILE_CHUNK + 1]));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Message.decode(big, Message.MAX_FILE_MESSAGE),
+                "parte maior que o limite");
+        byte[] one = Message.encode(new Message.FileData(1, 0, new byte[1]));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Message.decode(Arrays.copyOf(one, one.length - 1)),
+                "parte vazia");
+        byte[] answer = Message.encode(new Message.FileAnswer(1, Message.FileStatus.DONE));
+        answer[9] = 99;
+        assertThrows(IllegalArgumentException.class, () -> Message.decode(answer));
+    }
+
+    @Test
+    void receivedFileNameIsPlainText() { // RF-139, RF-160
+        byte[] bytes =
+                Message.encode(new Message.FileOffer(1, 1, new byte[32], "<html>a‮b\u0007.txt"));
+        Message.FileOffer o = (Message.FileOffer) Message.decode(bytes);
+        assertEquals("html>ab.txt", o.name());
+        assertFalse(o.toString().contains("html"), "o registro não mostra o nome cru");
+        assertFalse(new Message.FileData(1, 0, "segredo".getBytes()).toString().contains("seg"));
     }
 
     @Test

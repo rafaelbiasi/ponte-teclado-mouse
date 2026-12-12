@@ -31,6 +31,9 @@ import java.util.zip.Inflater;
  *       partir do primeiro não confirmado. Repetidos são ignorados.
  *   <li>Mensagens de menor prioridade, como a área de transferência: iguais, em uma sequência
  *       própria, que só usa o canal quando a principal não tem nada a enviar (RF-118).
+ *   <li>Arquivos: iguais, em outra sequência, que só usa o canal quando a da área de transferência
+ *       não está em uso. Assim, um texto copiado pausa o arquivo, que continua sozinho depois dele
+ *       (RF-162).
  *   <li>Posições e o brilho na borda: não são reenviados, e vale só o mais recente (RF-117 e
  *       RF-150). Eles e as confirmações levam marca de 4 bytes, para caber nos blocos de 16 bytes
  *       (RF-145).
@@ -111,6 +114,9 @@ public final class Endpoint {
     /** O brilho no computador remoto acende só nas telas de chegada (RF-155). */
     public static final int FEATURE_ENTRY_SCREENS = 64;
 
+    /** Envio de arquivos, pela sequência própria (RF-158). */
+    public static final int FEATURE_FILES = 128;
+
     /** Indicação do bloco avulso: posição disponível. */
     static final int POSITION_AVAILABLE = 1;
 
@@ -184,6 +190,8 @@ public final class Endpoint {
             new ReliableStream(Segment.DATA, Message.MAX_SIZE + 1 + ENVELOPE_OVERHEAD);
     private final ReliableStream bulk =
             new ReliableStream(Segment.BULK, Message.MAX_BULK_SIZE + 1 + ENVELOPE_OVERHEAD);
+    private final ReliableStream file =
+            new ReliableStream(Segment.FILE, Message.MAX_FILE_MESSAGE + 1 + ENVELOPE_OVERHEAD);
 
     /** Intervalo mínimo entre blocos da sequência de menor prioridade. */
     private long bulkInterval;
@@ -195,6 +203,13 @@ public final class Endpoint {
 
     /** Brilho mais recente ainda não enviado. */
     private Message.GlowSpot glow;
+
+    /**
+     * O último bloco foi a confirmação de dados de menor prioridade ou de arquivo. Com dados
+     * chegando sem parar, cada vaga teria uma confirmação a enviar, e as mensagens confiáveis desta
+     * ponta, como a resposta a um arquivo, nunca sairiam (RF-162).
+     */
+    private boolean lowAckSent;
 
     public Endpoint(int role, int features, long absenceNanos, Pairing pairing, Listener listener) {
         this.role = role;
@@ -322,6 +337,18 @@ public final class Endpoint {
 
     /** Como {@link #sendBulk(Message)}, com a mensagem já comprimida. */
     public boolean sendBulk(Packed p) {
+        return sendLow(SessionKeys.BULK, bulk, p);
+    }
+
+    /**
+     * Parte de um arquivo, já comprimida, na sequência dos arquivos: só usa o canal quando a da
+     * área de transferência não está em uso (RF-162). Falso, e descartada, sem conexão.
+     */
+    public boolean sendFile(Packed p) {
+        return sendLow(SessionKeys.FILE, file, p);
+    }
+
+    private boolean sendLow(int sequence, ReliableStream stream, Packed p) {
         // A cifra de um texto grande fica fora da trava da ponta, para não atrasar o mouse; a
         // trava própria mantém a ordem da numeração entre quem envia.
         synchronized (bulkLock) {
@@ -332,14 +359,14 @@ public final class Endpoint {
                     return false;
                 }
                 k = keys;
-                number = k.next(SessionKeys.BULK);
+                number = k.next(sequence);
             }
-            byte[] sealed = envelope(k, SessionKeys.BULK, number, p.plain);
+            byte[] sealed = envelope(k, sequence, number, p.plain);
             synchronized (this) {
                 if (state != State.CONNECTED || keys != k) {
                     return false;
                 }
-                bulk.add(sealed);
+                stream.add(sealed);
                 return true;
             }
         }
@@ -371,6 +398,24 @@ public final class Endpoint {
         return bulk.unconfirmed();
     }
 
+    /** Cancela as partes de arquivo ainda não enviadas por inteiro, como {@link #cancelBulk}. */
+    public synchronized void cancelFile() {
+        file.cancel();
+    }
+
+    /** Bytes de partes de arquivo ainda não confirmados; zero quando tudo chegou. */
+    public synchronized long fileUnconfirmed() {
+        return file.unconfirmed();
+    }
+
+    /**
+     * A sequência dos arquivos espera a da área de transferência, que tem prioridade sobre ela
+     * (RF-162).
+     */
+    public synchronized boolean filePaused() {
+        return !bulk.idle() && !file.idle();
+    }
+
     /**
      * Há controle do computador remoto em uso. Os blocos de menor prioridade ganham um intervalo
      * mínimo, pois os dados também atrasam o mouse (RF-120), e o reenvio fica mais rápido, pois com
@@ -382,6 +427,7 @@ public final class Endpoint {
                 active ? ReliableStream.CONTROL_RETRANSMIT_NANOS : ReliableStream.RETRANSMIT_NANOS;
         main.retransmitAfter(retransmit);
         bulk.retransmitAfter(retransmit);
+        file.retransmitAfter(retransmit);
     }
 
     /** Posição avulsa: substitui a anterior ainda não enviada. Falso sem conexão. */
@@ -407,18 +453,20 @@ public final class Endpoint {
         return state != State.BLOCKED && now >= nextHello
                 || linked
                         && (main.pending()
+                                || file.ackDue()
                                 || state == State.CONNECTED
                                         && (position != null
                                                 || glow != null
-                                                || bulk.pending()
+                                                || (bulk.pending() || file.pending() && bulk.idle())
                                                         && now - lastBulkSent >= bulkInterval));
     }
 
     /**
      * Próximo bloco a enviar, com até {@code max} bytes, ou {@code null}. A ordem segue o RF-118:
-     * confirmações, apresentação, posição, mensagens confiáveis, brilho e as de menor prioridade. O
-     * brilho muda a cada movimento do mouse: antes das confiáveis, não as deixaria passar, como a
-     * aparência dele e o posicionamento do ponteiro.
+     * confirmações, apresentação, posição, mensagens confiáveis, brilho, as de menor prioridade e,
+     * por último, os arquivos, só com a área de transferência sem uso (RF-162). O brilho muda a
+     * cada movimento do mouse: antes das confiáveis, não as deixaria passar, como a aparência dele
+     * e o posicionamento do ponteiro.
      */
     public byte[] next(long now, int max) {
         List<Runnable> events = new ArrayList<>();
@@ -443,11 +491,24 @@ public final class Endpoint {
             if (ack >= 0) {
                 return ack(Segment.ACK, Segment.SEALED_ACK, ack);
             }
-            ack = bulk.ack();
-            if (ack >= 0) {
-                return ack(Segment.BULK_ACK, Segment.SEALED_BULK_ACK, ack);
+            boolean other =
+                    now >= nextHello
+                            || state == State.CONNECTED && position != null
+                            || main.pending();
+            if (!lowAckSent || !other) {
+                ack = bulk.ack();
+                if (ack >= 0) {
+                    lowAckSent = true;
+                    return ack(Segment.BULK_ACK, Segment.SEALED_BULK_ACK, ack);
+                }
+                ack = keys == null ? -1 : file.ack();
+                if (ack >= 0) {
+                    lowAckSent = true;
+                    return sealedShort(Segment.SEALED_FILE_ACK, 0, new byte[] {(byte) ack});
+                }
             }
         }
+        lowAckSent = false;
         if (now >= nextHello) {
             nextHello = now + HELLO_NANOS;
             return hello();
@@ -477,6 +538,11 @@ public final class Endpoint {
         }
         if (out == null && state == State.CONNECTED && now - lastBulkSent >= bulkInterval) {
             out = bulk.next(now, max);
+            // Uma só transmissão de dados por vez: o arquivo espera a área de transferência
+            // terminar, inclusive as confirmações dela (RF-162).
+            if (out == null && bulk.idle()) {
+                out = file.next(now, max);
+            }
             if (out != null) {
                 lastBulkSent = now;
             }
@@ -558,6 +624,16 @@ public final class Endpoint {
                 }
                 yield valid;
             }
+            case Segment.FILE -> {
+                if (keys == null) {
+                    yield true; // como os blocos com marca, antes das chaves
+                }
+                boolean valid = file.receive(s, completed);
+                for (byte[] m : completed) {
+                    valid &= open(SessionKeys.FILE, m, events);
+                }
+                yield valid;
+            }
             case Segment.ACK, Segment.BULK_ACK -> {
                 // Abertas só antes da conexão: depois, uma confirmação forjada faria uma
                 // mensagem se perder.
@@ -567,7 +643,10 @@ public final class Endpoint {
                 (s.kind() == Segment.ACK ? main : bulk).acknowledge(body[0] & 0xFF, now);
                 yield true;
             }
-            case Segment.SEALED_ACK, Segment.SEALED_BULK_ACK, Segment.SEALED_DATAGRAM ->
+            case Segment.SEALED_ACK,
+                    Segment.SEALED_BULK_ACK,
+                    Segment.SEALED_FILE_ACK,
+                    Segment.SEALED_DATAGRAM ->
                     sealedShort(s, now, events);
             default -> false;
         };
@@ -609,7 +688,12 @@ public final class Endpoint {
         if (plain.length != 1) {
             return false;
         }
-        (s.kind() == Segment.SEALED_ACK ? main : bulk).acknowledge(plain[0] & 0xFF, now);
+        (switch (s.kind()) {
+                    case Segment.SEALED_ACK -> main;
+                    case Segment.SEALED_BULK_ACK -> bulk;
+                    default -> file;
+                })
+                .acknowledge(plain[0] & 0xFF, now);
         return true;
     }
 
@@ -633,7 +717,11 @@ public final class Endpoint {
         Message message =
                 unpack(
                         plain,
-                        sequence == SessionKeys.MAIN ? Message.MAX_SIZE : Message.MAX_BULK_SIZE);
+                        switch (sequence) {
+                            case SessionKeys.MAIN -> Message.MAX_SIZE;
+                            case SessionKeys.BULK -> Message.MAX_BULK_SIZE;
+                            default -> Message.MAX_FILE_MESSAGE;
+                        });
         if (message == null) {
             return false;
         }
@@ -725,6 +813,7 @@ public final class Endpoint {
     private void reset() {
         main.reset();
         bulk.reset();
+        file.reset();
         position = null;
         glow = null;
         handshake = null;
