@@ -152,6 +152,7 @@ public final class RemoteAgent {
                                 | Endpoint.FEATURE_POSITION
                                 | Endpoint.FEATURE_GLOW
                                 | Endpoint.FEATURE_RETURN_GLOW
+                                | Endpoint.FEATURE_ENTRY_SCREENS
                                 | (clipboard != null
                                         ? Endpoint.FEATURE_CLIPBOARD
                                                 | Endpoint.FEATURE_CLIPBOARD_LIMIT
@@ -439,9 +440,10 @@ public final class RemoteAgent {
     }
 
     /**
-     * Brilho na borda de retorno, a voltada para o computador local, mais forte no ponto informado.
-     * O ponto é um dado: só a coordenada ao longo da borda é usada, e as telas são as deste
-     * computador.
+     * Brilho na borda voltada para o computador local, mais forte no ponto informado: com o
+     * controle local, nas telas de chegada (RF-155); durante o controle, na borda de retorno
+     * inteira. O ponto é um dado: só a coordenada ao longo da borda é usada, e as telas são as
+     * deste computador.
      */
     private synchronized void glow(Message.GlowSpot g) {
         if (returnReach > 0) {
@@ -460,7 +462,9 @@ public final class RemoteAgent {
         desktop.glow(
                 new Glow(
                         facing,
-                        layout.returnStrips(facing.opposite()),
+                        control.active() || style.entry() == 0
+                                ? layout.returnStrips(facing.opposite())
+                                : layout.entryStrips(facing.opposite(), style.entry()),
                         facing.horizontal() ? g.y() : g.x(),
                         g.level() / 255.0),
                 style.look());

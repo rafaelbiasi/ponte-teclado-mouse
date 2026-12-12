@@ -13,12 +13,13 @@ Ports excluded from the search
 Reconnect automatically
 Interval between reconnections
 
-[Configurações: Screen and portals]
+[Configurações: Monitors and portals]
 Reach of exact positioning
-Extra push to return, outside the primary screen
+Extra push to return, outside the primary monitor
 Side of the remote computer
 Edges that work as a portal
-Participating monitors
+Local exit monitors
+Remote arrival monitors
 Disarm portals when the monitors change
 Restore portals when the session returns
 Ends excluded from the portal
@@ -86,7 +87,7 @@ Locate
 Arm portals
 Send Ctrl+Alt+Del
 Recenter pointer
-Calibrate screens
+Calibrate monitors
 Adapter baud rate
 Send copy
 Cancel copy
@@ -105,7 +106,7 @@ Monitors
 Log
 Source monitor
 Commands
-Remote screen
+Remote monitor
 Remote keyboard
 Virtual position
 Remote program
@@ -150,7 +151,7 @@ Exit
 Erase data and exit
 Language
 Status
-Screens reported to the local computer
+Monitors reported to the local computer
 Clipboard
 Actions
 Log
@@ -194,26 +195,33 @@ Ctrl+
 Alt+
 Shift+
 All
-Participating monitors: choose at least one or check All.
+Local exit monitors: choose at least one or check All.
+All
+Remote %d
+Remote arrival monitors: choose at least one or check All.
 The changes apply now, but could not be saved: %s
-For the pointer to be precise on every screen, turn off in Windows on the remote computer:
+For the pointer to be precise on every monitor, turn off in Windows on the remote computer:
 •  "Enhance pointer precision"
 •  "Ease cursor movement between displays"
 If you prefer to keep them on, reduce "Maximum displacement per message", in Advanced.
-Then use "Calibrate screens" in the main window.
-Several screens
-With absolute sending of the buttons, items cannot be dragged between the remote computer's screens.
+Then use "Calibrate monitors" in the main window.
+Several monitors
+With absolute sending of the buttons, items cannot be dragged between the remote computer's monitors.
 The role applies when the application is reopened. Reopen now as %s?
 The language applies when the application is reopened. Reopen now?
 
 [LayoutEditor]
-Add screen
+Add monitor
 Remove
 Make primary
 Position: drag the remote computer to one of the sides
-Screens: reproduce the remote computer's arrangement
-Selected screen
-Screens: reported by the remote computer, automatically
+Remote monitors: reproduce the remote computer's arrangement
+Selected monitor
+Remote monitors: reported by the remote computer, automatically
+Click a monitor to include or remove it
 Remote
-Screen %d, primary
-Screen %d
+Remote %d
+primary
+Exit
+Arrival
+Remote %d, primary
