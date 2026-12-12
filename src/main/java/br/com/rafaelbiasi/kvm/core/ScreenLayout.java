@@ -153,6 +153,34 @@ public final class ScreenLayout {
         return best;
     }
 
+    /**
+     * Trechos que formam a borda de retorno: os voltados para o computador local sem outra tela
+     * adiante (RF-98).
+     */
+    public List<Glow.Strip> returnStrips(Side remoteSide) {
+        Side back = remoteSide.opposite();
+        List<Glow.Strip> out = new ArrayList<>();
+        for (Screen s : screens) {
+            Box b = s.box();
+            int start = b.alongStart(back);
+            List<int[]> parts = new ArrayList<>();
+            parts.add(new int[] {start, start + b.alongLength(back)});
+            Point edge = b.nearEdge(back, 0, start);
+            for (Screen other : screens) {
+                Box o = other.box();
+                Point beyond = o.nearEdge(back, 0, o.alongStart(back));
+                if (other != s && back.along(beyond.x() - edge.x(), beyond.y() - edge.y()) > 0) {
+                    int from = o.alongStart(back);
+                    parts = PortalEdges.subtract(parts, from, from + o.alongLength(back));
+                }
+            }
+            for (int[] p : parts) {
+                out.add(Glow.Strip.of(b, back, p[0], p[1]));
+            }
+        }
+        return out;
+    }
+
     /** Posição proporcional (0 a 1) de um ponto, no eixo paralelo à borda de retorno. */
     public double fraction(Side remoteSide, Point p) {
         return bounds.fraction(remoteSide, p);

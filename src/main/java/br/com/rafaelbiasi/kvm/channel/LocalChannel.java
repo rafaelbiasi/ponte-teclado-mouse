@@ -6,12 +6,14 @@ import br.com.rafaelbiasi.kvm.adapter.AdapterLink;
 import br.com.rafaelbiasi.kvm.adapter.Ch9329;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.core.Box;
+import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Labeled;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.RemoteChannel;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.core.Screen;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
+import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +58,10 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     private volatile Message.Screens screens;
     private volatile Message.Status remoteStatus;
     private volatile RemoteInfo info;
+
+    /** Borda e cor do brilho já enviadas nesta conexão (RF-150). */
+    private volatile Message.GlowStyle glowStyle;
+
     private boolean slowWarned;
     private boolean invalidWarned;
     private int nextPlace;
@@ -82,6 +88,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                         Endpoint.ROLE_LOCAL,
                         Endpoint.FEATURE_SCREENS
                                 | Endpoint.FEATURE_POSITION
+                                | Endpoint.FEATURE_GLOW
                                 | (clipboard != null ? Endpoint.FEATURE_CLIPBOARD : 0),
                         absenceNanos,
                         pairing,
@@ -142,6 +149,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                 status = Status.WAITING;
                 screens = null;
                 remoteStatus = null;
+                glowStyle = null;
                 log.info(Texts.get("channel.found"));
                 endpoint.bulkInterval(control ? Endpoint.CONTROL_BULK_NANOS : 0);
                 sendControl();
@@ -341,5 +349,17 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
             endpoint.bulkInterval(active ? Endpoint.CONTROL_BULK_NANOS : 0);
             sendControl();
         }
+    }
+
+    @Override
+    public void glow(Side facing, Glow.Look look, Point spot, int level) {
+        if ((endpoint.features() & Endpoint.FEATURE_GLOW) == 0) {
+            return;
+        }
+        Message.GlowStyle style = new Message.GlowStyle(facing, look);
+        if (level > 0 && !style.equals(glowStyle) && endpoint.send(style)) {
+            glowStyle = style;
+        }
+        endpoint.latest(new Message.GlowSpot(spot.x(), spot.y(), level));
     }
 }
