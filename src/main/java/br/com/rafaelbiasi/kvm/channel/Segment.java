@@ -41,6 +41,14 @@ public record Segment(int kind, int flags, byte[] body) {
 
     public static final int SEALED_BULK_ACK = 9;
 
+    /**
+     * Dados da sequência dos arquivos, abaixo da área de transferência (RF-158), e a confirmação
+     * deles, sempre com marca: a sequência só é usada com a conexão estabelecida.
+     */
+    public static final int FILE = 10;
+
+    public static final int SEALED_FILE_ACK = 11;
+
     /** Último fragmento de uma mensagem confiável. */
     public static final int LAST = 1;
 

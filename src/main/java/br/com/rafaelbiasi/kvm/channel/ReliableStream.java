@@ -88,6 +88,16 @@ final class ReliableStream {
                 || unacked.size() < WINDOW && (!outgoing.isEmpty() || abortDue);
     }
 
+    /** Nada a enviar nem a confirmar pela outra ponta: a sequência não está em uso. */
+    boolean idle() {
+        return outgoing.isEmpty() && unacked.isEmpty() && !abortDue;
+    }
+
+    /** Há confirmação a enviar. */
+    boolean ackDue() {
+        return ackDue;
+    }
+
     /** Bytes de mensagens ainda não confirmados pela outra ponta. */
     long unconfirmed() {
         long total = -outgoingOffset;
