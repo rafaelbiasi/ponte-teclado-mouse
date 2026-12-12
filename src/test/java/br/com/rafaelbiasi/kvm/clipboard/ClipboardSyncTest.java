@@ -9,7 +9,6 @@ import br.com.rafaelbiasi.kvm.channel.TestKeys;
 import br.com.rafaelbiasi.kvm.channel.TestText;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
-import br.com.rafaelbiasi.kvm.config.Settings.ClipboardMode;
 import java.io.IOException;
 import org.junit.jupiter.api.Test;
 
@@ -64,17 +63,23 @@ class ClipboardSyncTest {
         final Settings settings = new Settings(null);
         final EventLog log = new EventLog();
         final FakeClipboard clipboard = new FakeClipboard();
-        final ClipboardSync sync = new ClipboardSync(settings, log, clipboard);
+        final ClipboardSync sync;
         final Endpoint endpoint;
 
         Computer(int role) {
-            endpoint =
-                    new Endpoint(
-                            role,
-                            Endpoint.FEATURE_CLIPBOARD,
-                            3_000 * MILLI,
-                            TestKeys.of(role),
-                            this);
+            this(
+                    role,
+                    role == Endpoint.ROLE_REMOTE,
+                    Endpoint.FEATURE_CLIPBOARD | Endpoint.FEATURE_CLIPBOARD_LIMIT);
+        }
+
+        /**
+         * Um programa anterior: no computador remoto, com a própria escolha ({@code followsLocal}
+         * falso); nos dois, sem o limite do computador local (RF-154).
+         */
+        Computer(int role, boolean followsLocal, int features) {
+            sync = new ClipboardSync(settings, log, clipboard, followsLocal);
+            endpoint = new Endpoint(role, features, 3_000 * MILLI, TestKeys.of(role), this);
         }
 
         @Override
@@ -102,8 +107,8 @@ class ClipboardSyncTest {
         }
     }
 
-    private final Computer local = new Computer(Endpoint.ROLE_LOCAL);
-    private final Computer remote = new Computer(Endpoint.ROLE_REMOTE);
+    private Computer local = new Computer(Endpoint.ROLE_LOCAL);
+    private Computer remote = new Computer(Endpoint.ROLE_REMOTE);
     private long now = 1_000_000_000_000L;
 
     /** Canal e as duas threads da área de transferência, por {@code millis} ms simulados. */
@@ -126,8 +131,7 @@ class ClipboardSyncTest {
     }
 
     private void bothWays() {
-        local.with(Settings.CLIPBOARD, ClipboardMode.BOTH);
-        remote.with(Settings.CLIPBOARD, ClipboardMode.BOTH);
+        local.with(Settings.CLIPBOARD_TO_REMOTE, true).with(Settings.CLIPBOARD_FROM_REMOTE, true);
         run(1500);
     }
 
@@ -135,6 +139,7 @@ class ClipboardSyncTest {
     void textWithAccentsAndEmojisArrivesIdenticalBothWays() { // CA-53, RF-135
         bothWays();
         assertEquals("Ativa: envia e recebe", local.sync.status().text());
+        assertEquals("Ativa: envia e recebe", remote.sync.status().text());
         String text = "Ação: café com pão ✓ 😀\r\n\tsegunda linha";
         local.clipboard.copy(text);
         run(200);
@@ -149,31 +154,69 @@ class ClipboardSyncTest {
     }
 
     @Test
-    void nothingIsSentWithoutPermissionOnBothComputers() { // CA-54, RF-134
-        local.with(Settings.CLIPBOARD, ClipboardMode.BOTH);
+    void eachDirectionFollowsTheLocalSettings() { // CA-54, RF-134, RF-154
         run(1500);
-        local.clipboard.copy("não deve sair");
-        run(200);
-        assertEquals("Desligada no outro computador", local.sync.status().text());
-        assertEquals(0, remote.clipboard.writes);
-        assertEquals(0, local.clipboard.reads, "o conteúdo nem é lido");
-
-        remote.with(Settings.CLIPBOARD, ClipboardMode.SEND);
-        local.with(Settings.CLIPBOARD, ClipboardMode.SEND);
-        run(200);
-        local.clipboard.copy("também não");
-        run(200);
+        assertEquals("Desligada neste computador", local.sync.status().text());
         assertEquals(
-                "Os sentidos permitidos nos dois computadores não combinam",
-                local.sync.status().text());
+                "Desligada nas configurações do computador local", remote.sync.status().text());
+        local.clipboard.copy("não deve sair");
+        remote.clipboard.copy("nem daqui");
+        run(200);
         assertEquals(0, remote.clipboard.writes);
+        assertEquals(0, local.clipboard.writes);
+        assertEquals(0, local.clipboard.reads, "o conteúdo nem é lido");
+        assertEquals(0, remote.clipboard.reads, "o conteúdo nem é lido");
 
-        remote.with(Settings.CLIPBOARD, ClipboardMode.RECEIVE);
+        local.with(Settings.CLIPBOARD_TO_REMOTE, true);
         run(200);
         assertEquals("Ativa: só envia", local.sync.status().text());
-        local.clipboard.copy("agora sim");
+        assertEquals("Ativa: só recebe", remote.sync.status().text());
+        remote.clipboard.copy("ainda não");
+        local.clipboard.copy("para o remoto");
         run(200);
-        assertEquals("agora sim", remote.clipboard.text);
+        assertEquals("para o remoto", remote.clipboard.text);
+        assertEquals(0, local.clipboard.writes);
+        assertEquals(0, remote.clipboard.reads, "o computador remoto não lê o que não envia");
+
+        local.with(Settings.CLIPBOARD_TO_REMOTE, false).with(Settings.CLIPBOARD_FROM_REMOTE, true);
+        run(200);
+        assertEquals("Ativa: só recebe", local.sync.status().text());
+        assertEquals("Ativa: só envia", remote.sync.status().text());
+        local.clipboard.copy("não vai mais");
+        remote.clipboard.copy("para o local");
+        run(200);
+        assertEquals("para o local", local.clipboard.text);
+        assertEquals(1, remote.clipboard.writes);
+    }
+
+    @Test
+    void remoteWaitsForTheLocalSettingsBeforeAnswering() { // RF-154
+        local.with(Settings.CLIPBOARD_TO_REMOTE, true).with(Settings.CLIPBOARD_FROM_REMOTE, true);
+        for (int i = 0; i < 150; i++) {
+            run(10);
+            assertNotEquals(
+                    "Desligada no outro computador",
+                    local.sync.status().text(),
+                    "o computador remoto não se declara desligado antes de saber");
+        }
+        assertEquals("Ativa: envia e recebe", local.sync.status().text());
+    }
+
+    @Test
+    void anOlderRemoteProgramKeepsItsOwnChoice() { // RF-134, RF-154
+        remote = new Computer(Endpoint.ROLE_REMOTE, false, Endpoint.FEATURE_CLIPBOARD);
+        bothWays();
+        assertEquals("Desligada no outro computador", local.sync.status().text());
+        local.clipboard.copy("não deve sair");
+        run(200);
+        assertEquals(0, remote.clipboard.writes);
+
+        remote.with(Settings.CLIPBOARD_TO_REMOTE, true); // envia, sem receber
+        run(200);
+        assertEquals("Ativa: só recebe", local.sync.status().text());
+        remote.clipboard.copy("de um programa anterior");
+        run(200);
+        assertEquals("de um programa anterior", local.clipboard.text);
     }
 
     @Test
@@ -234,6 +277,34 @@ class ClipboardSyncTest {
         run(500);
         assertEquals(other, remote.clipboard.text);
         assertTrue(local.log.text().contains("enviada ao outro computador: 2,0 KB"));
+    }
+
+    @Test
+    void remoteUsesTheLocalConfirmationLimit() { // RF-136, RF-154
+        local.with(Settings.CLIPBOARD_CONFIRM, 1);
+        bothWays();
+        remote.clipboard.copy(TestText.noise(2_000, 3));
+        run(200);
+        assertEquals(0, local.clipboard.writes, "o limite do computador remoto, 64 KB, não vale");
+        assertTrue(remote.sync.status().canSend(), remote.sync.status().toString());
+
+        local.with(Settings.CLIPBOARD_CONFIRM, 4096);
+        run(200);
+        String other = TestText.noise(2_000, 4);
+        remote.clipboard.copy(other);
+        run(500);
+        assertEquals(other, local.clipboard.text, "a mudança chega ao computador remoto");
+    }
+
+    @Test
+    void withAnOlderLocalProgramTheRemoteKeepsItsOwnLimit() { // RF-136, RF-154
+        local = new Computer(Endpoint.ROLE_LOCAL, false, Endpoint.FEATURE_CLIPBOARD);
+        local.with(Settings.CLIPBOARD_CONFIRM, 1);
+        bothWays();
+        String text = TestText.noise(2_000, 5);
+        remote.clipboard.copy(text);
+        run(500);
+        assertEquals(text, local.clipboard.text, "abaixo dos 64 KB do computador remoto");
     }
 
     @Test

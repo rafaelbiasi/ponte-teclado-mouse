@@ -64,7 +64,8 @@ Pointer speed with the real position
 Time to notice the program is absent
 Time without the real position before using the estimate
 Maximum block size during control
-Copy and paste with the other computer
+Copy and paste from the local computer to the remote one
+Copy and paste from the remote computer to the local one
 Send without asking for confirmation up to (compressed)
 
 [Configurações: Advanced]
@@ -148,13 +149,12 @@ In that role, it captures keyboard and mouse and uses the adapter's serial port.
 Exit
 Erase data and exit
 Language
-The setting could not be saved: %s
-Copy and paste with the local computer
 Status
 Screens reported to the local computer
 Clipboard
 Actions
 Log
+The setting could not be saved: %s
 The language applies when the application is reopened. Reopen now?
 Open
 Pairing: waiting for confirmation on the local computer
