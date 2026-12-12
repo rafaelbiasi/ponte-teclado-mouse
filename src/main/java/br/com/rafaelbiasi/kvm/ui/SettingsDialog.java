@@ -72,6 +72,9 @@ final class SettingsDialog {
     private final Map<Setting<?>, List<Component>> rows = new HashMap<>();
     private final LayoutEditor layout;
 
+    /** Monitores de saída e de chegada em edição, também trocados pelo clique no quadro. */
+    private final Picks picks = new Picks();
+
     /** Telas informadas pelo programa do computador remoto em uso (RF-125). */
     private final boolean automatic;
 
@@ -80,10 +83,7 @@ final class SettingsDialog {
         dialog = new JDialog(owner, Texts.get("settingsDialog.title"), true);
         layout =
                 new LayoutEditor(
-                        app.controller::monitors,
-                        this::previewPortals,
-                        this::previewEntry,
-                        this::sideDragged);
+                        app.controller::monitors, this::previewPortals, picks, this::sideDragged);
 
         JTabbedPane tabs = new JTabbedPane();
         Map<String, JPanel> groups = new LinkedHashMap<>();
@@ -469,6 +469,9 @@ final class SettingsDialog {
                     panel.add(b);
                     b.addActionListener(e -> refresh.run());
                 });
+        picks.exitAll = all;
+        picks.exitBoxes = boxes;
+        picks.exitRefresh = refresh;
         return new Editor(
                 panel,
                 () -> {
@@ -502,14 +505,14 @@ final class SettingsDialog {
     }
 
     /**
-     * Telas de chegada (RF-155): uma caixa para cada tela em uso, refeitas quando elas mudam. Lista
-     * vazia significa todas, inclusive as que forem conectadas depois.
+     * Monitores remotos de chegada (RF-155): uma caixa para cada monitor remoto em uso, refeitas
+     * quando eles mudam. Lista vazia significa todos, inclusive os que forem conectados depois.
      */
     private Editor entryScreens() {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         JCheckBox all = new JCheckBox(Texts.get("settingsDialog.allScreens"));
         List<JCheckBox> boxes = new ArrayList<>();
-        // Escolhidas, inclusive as que não existem agora, que são preservadas.
+        // Escolhidos, inclusive os que não existem agora, que são preservados.
         Set<Integer> chosen = new TreeSet<>();
         Runnable refresh =
                 () -> {
@@ -544,7 +547,7 @@ final class SettingsDialog {
                 };
         all.addActionListener(e -> {
             if (!all.isSelected()) {
-                // Ao desmarcar Todas, as telas atuais ficam marcadas, como estavam à vista.
+                // Ao desmarcar Todos, os monitores atuais ficam marcados, como estavam à vista.
                 for (int n = 1; n <= boxes.size(); n++) {
                     if (boxes.get(n - 1).isSelected()) {
                         chosen.add(n);
@@ -554,6 +557,10 @@ final class SettingsDialog {
             refresh.run();
         });
         panel.add(all);
+        picks.entryAll = all;
+        picks.entryBoxes = boxes;
+        picks.entryChosen = chosen;
+        picks.entryRefresh = refresh;
         layout.onScreens(rebuild);
         rebuild.run();
         return new Editor(
@@ -579,14 +586,66 @@ final class SettingsDialog {
                 });
     }
 
-    /** Telas de chegada em edição; todas enquanto a escolha for inválida (RF-155). */
-    @SuppressWarnings("unchecked")
-    private List<Integer> previewEntry() {
-        Editor e = editors.get(Settings.ENTRY_SCREENS);
-        try {
-            return e == null ? List.of() : (List<Integer>) e.read().get();
-        } catch (IllegalArgumentException ex) {
-            return List.of();
+    /**
+     * Estado das caixas dos monitores de saída e de chegada, para o quadro da posição mostrá-lo e
+     * trocá-lo pelo clique (RF-24 e RF-155). Antes de as caixas existirem, todos valem.
+     */
+    private static final class Picks implements LayoutEditor.Choices {
+        JCheckBox exitAll;
+        Map<String, JCheckBox> exitBoxes;
+        Runnable exitRefresh;
+        JCheckBox entryAll;
+        List<JCheckBox> entryBoxes;
+        Set<Integer> entryChosen;
+        Runnable entryRefresh;
+
+        @Override
+        public boolean exit(String monitorId) {
+            if (exitAll == null || exitAll.isSelected()) {
+                return true;
+            }
+            JCheckBox b = exitBoxes.get(monitorId);
+            return b != null && b.isSelected();
+        }
+
+        @Override
+        public boolean entry(int number) {
+            return entryAll == null || entryAll.isSelected() || entryChosen.contains(number);
+        }
+
+        /** Com Todos marcado, passa à escolha dos monitores atuais, menos o clicado. */
+        @Override
+        public void toggleExit(String monitorId) {
+            JCheckBox b = exitBoxes == null ? null : exitBoxes.get(monitorId);
+            if (b == null) {
+                return;
+            }
+            if (exitAll.isSelected()) {
+                exitAll.setSelected(false);
+                exitBoxes.values().forEach(o -> o.setSelected(true));
+            }
+            b.setSelected(!b.isSelected());
+            exitRefresh.run();
+        }
+
+        @Override
+        public void toggleEntry(int number) {
+            if (entryAll == null || number > entryBoxes.size()) {
+                return;
+            }
+            if (entryAll.isSelected()) {
+                entryAll.setSelected(false);
+                for (int n = 1; n <= entryBoxes.size(); n++) {
+                    entryChosen.add(n);
+                }
+            }
+            if (!entryChosen.remove(number)) {
+                entryChosen.add(number);
+            }
+            for (int n = 1; n <= entryBoxes.size(); n++) {
+                entryBoxes.get(n - 1).setSelected(entryChosen.contains(n));
+            }
+            entryRefresh.run();
         }
     }
 
