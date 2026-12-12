@@ -22,7 +22,7 @@ import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
 
 /**
- * Aplica o tema às janelas (RF-155), com o FlatLaf, e reúne os elementos comuns da aparência:
+ * Aplica o tema às janelas (RF-157), com o FlatLaf, e reúne os elementos comuns da aparência:
  * cartões, títulos, textos secundários e botões de destaque. As cores vêm do tema em uso no momento
  * do desenho, para que a troca de tema valha nas janelas abertas.
  */

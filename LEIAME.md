@@ -13,7 +13,7 @@ A ideia é ganhar produtividade unindo um programa a um dispositivo físico:
 - um **adaptador CH9329** os leva por cabo ao outro, o **computador remoto**, que o reconhece como teclado e mouse USB.
 
 No computador remoto, a instalação não é necessária. Opcionalmente, a mesma aplicação pode ser executada nele, no
-papel de computador remoto: os dois lados conversam pelo próprio adaptador, e as telas e a posição real do ponteiro
+papel de computador remoto: os dois lados conversam pelo próprio adaptador, e os monitores e a posição real do ponteiro
 passam a ser informadas automaticamente. Também é possível copiar e colar texto entre os dois computadores, nos
 sentidos permitidos no computador local. Outros recursos estão [em estudo](docs/evolucao-comunicacao-bidirecional.md).
 O comportamento atual está na [especificação funcional](docs/especificacao-funcional.md).
@@ -47,16 +47,20 @@ esquerda, que é o padrão, empurre o ponteiro pela borda esquerda para ir e pel
 - **Outros equipamentos seriais:** se o adaptador não responder, a aplicação o procura nas demais portas. Abrir a porta
   pode reiniciar alguns equipamentos, como um Arduino. Desligue-os no primeiro uso e depois os inclua em **Portas
   excluídas da busca**, nas configurações.
-- **Vários monitores:** a saída pode ser por qualquer monitor. No computador remoto, a chegada é na tela voltada para
-  o portal; no local, sempre no monitor principal. A altura é proporcional à de saída, ao longo de toda a borda: ir e
+- **Vários monitores:** a saída pode ser por qualquer monitor. No computador remoto, a chegada é no monitor voltado
+  para o portal; no local, sempre no monitor principal. A altura é proporcional à de saída, ao longo de toda a borda: ir e
   voltar sem subir nem descer retorna ao mesmo ponto. Depois de atravessar, afaste o ponteiro da borda antes de voltar
-  por ela. O lado e as telas do computador remoto ficam em **Configurações**, na aba "Tela e portais".
-- **Várias telas no computador remoto:** use **Calibrar telas**.
+  por ela. O lado e os monitores do computador remoto ficam em **Configurações**, na aba "Monitores e portais".
+- **Monitores de saída e de chegada:** **Monitores locais de saída** escolhe por quais monitores locais se vai ao
+  computador remoto, e **Monitores remotos de chegada**, com mais de um monitor no computador remoto, em quais deles o
+  ponteiro chega. A altura passa a ser proporcional ao longo dos monitores de chegada, e a volta continua possível por
+  qualquer monitor. As duas escolhas também se fazem com um clique no monitor, no quadro da posição.
+- **Vários monitores no computador remoto:** use **Calibrar monitores**.
 - **Brilho na borda:** ao chegar perto do portal, um brilho discreto acende na borda dos dois computadores, mais
   forte onde o ponteiro vai passar, para mostrar com antecedência onde ele vai surgir. O mesmo vale na volta. O brilho
   fica acima das janelas, mas não recebe cliques. No computador remoto, ele exige o programa do computador remoto.
   Cor, concentração em volta do ponteiro (de difuso a concentrado), espessura, distância e desligar ficam em
-  **Configurações**, na aba "Tela e portais".
+  **Configurações**, na aba "Monitores e portais".
 - **Num, Caps e Scroll Lock:** ficam sincronizados. O computador remoto assume a situação do computador local na ida
   e, durante o uso, as luzes do teclado acompanham o computador remoto. Pode ser desligado em **Configurações**.
 
@@ -65,7 +69,7 @@ esquerda, que é o padrão, empurre o ponteiro pela borda esquerda para ir e pel
 | Ctrl + Alt + Shift + F12 | Emergência: devolve o controle na hora e desarma os portais |
 | Ctrl + Alt + Shift + F11 | Alterna o controle, na última posição do ponteiro em cada computador |
 | Ctrl + Alt + Shift + F10 | Envia Ctrl+Alt+Del ao computador remoto |
-| Ctrl + Alt + Shift + F9 | Leva o ponteiro ao centro da tela principal do computador remoto |
+| Ctrl + Alt + Shift + F9 | Leva o ponteiro ao centro do monitor principal do computador remoto |
 
 ### No computador remoto (opcional)
 
@@ -76,7 +80,7 @@ javaw -jar kvm.jar --papel=remoto
 ```
 
 Nesse papel, a aplicação não captura teclado e mouse nem usa portas seriais: ela fica na bandeja, informa ao
-computador local as telas, a velocidade do ponteiro e, a 115200, a posição real do ponteiro. Com isso, a calibração
+computador local os monitores, a velocidade do ponteiro e, a 115200, a posição real do ponteiro. Com isso, a calibração
 e o empurrão adicional deixam de ser necessários. Para voltar ao papel normal, use o botão da janela ou
 `--papel=local`. Sem o programa, tudo funciona como antes.
 
@@ -166,12 +170,12 @@ Abre ao iniciar a aplicação no computador local e é atualizada continuamente.
   **Liberar controle** devolve o teclado e o mouse ao computador local e desarma os portais, a qualquer momento.
 - **Conexão:** porta, velocidade e endereço do adaptador. **Conectar** usa esses valores; **Localizar** procura o
   adaptador nas portas disponíveis.
-- **Situação:** o monitor local de onde o ponteiro saiu, a tela e a posição do ponteiro no computador remoto (exata,
+- **Situação:** o monitor local de onde o ponteiro saiu, o monitor e a posição do ponteiro no computador remoto (exata,
   estimada ou real), os comandos confirmados e pendentes do adaptador, as luzes do teclado remoto, o programa do
   computador remoto e a área de transferência. **Enviar cópia** e **Cancelar cópia** aparecem ao lado dela quando um
   texto grande copiado espera o pedido de envio.
 - **Monitores:** ao lado da situação, nome, posição e tamanho de cada monitor do computador local.
-- **Ações:** enviar Ctrl+Alt+Del, levar o ponteiro ao centro da tela principal remota, calibrar as telas remotas,
+- **Ações:** enviar Ctrl+Alt+Del, levar o ponteiro ao centro do monitor principal remoto, calibrar os monitores remotos,
   ler e gravar a velocidade do adaptador e abrir as configurações. Os botões que dependem do adaptador ficam
   indisponíveis sem conexão.
 - **Registro:** os eventos com horário, como conexões, trocas de controle e falhas. Nunca contém o que é digitado.
@@ -200,13 +204,16 @@ evitar e a reconexão após uma falha.
 
 ![Aba Conexão das configurações](docs/imagens/pt-BR/configuracoes-conexao.png)
 
-**Tela e portais:** à esquerda, os monitores locais em sua disposição real. Arraste o retângulo "Remoto" para o lado
-onde fica o outro computador; as bordas em laranja são os portais. À direita, reproduza as telas do computador
-remoto, com resolução e tela principal. Abaixo, as regras dos portais: quais bordas e monitores participam, quando
-desarmá-los e restaurá-los, as distâncias que evitam passagens acidentais e o brilho na borda. Com o programa do computador remoto em uso, as
-telas são informadas por ele.
+**Monitores e portais:** à esquerda, os monitores locais em sua disposição real e todos os monitores do computador
+remoto, numerados como "Remoto 1", "Remoto 2". Arraste o computador remoto para o lado onde ele fica; ele se posiciona
+de frente para os portais, em laranja, com as bordas de chegada em verde e uma faixa que liga as duas. Os monitores
+fora da saída ou da chegada ficam esmaecidos, e um clique em um monitor o inclui ou retira. À direita, reproduza os
+monitores do computador remoto, com resolução e monitor principal. Abaixo, as regras dos portais: quais bordas, os
+monitores locais de saída, os monitores remotos de chegada, quando desarmá-los e restaurá-los, as distâncias que
+evitam passagens acidentais e o brilho na borda. Com o programa do computador remoto em uso, os monitores são
+informados por ele.
 
-![Aba Tela e portais das configurações](docs/imagens/pt-BR/configuracoes-tela-e-portais.png)
+![Aba Monitores e portais das configurações](docs/imagens/pt-BR/configuracoes-tela-e-portais.png)
 
 **Mouse, teclado e atalhos:** sensibilidade do ponteiro, roda, botões laterais, teclas multimídia, sincronização de
 Num, Caps e Scroll Lock e os quatro atalhos.
@@ -239,11 +246,11 @@ brilho na borda não mudam com o tema.
 
 ![A janela principal em cada tema](docs/imagens/pt-BR/temas.png)
 
-### Calibrar telas
+### Calibrar monitores
 
-Com mais de uma tela no computador remoto e sem o programa dele, o botão **Calibrar telas** abre um assistente. Para
-cada tela, a aplicação leva o ponteiro de uma borda à oposta, e o usuário ajusta o deslocamento até que ele encoste
-nela. Ao final, o ponteiro percorre as telas para conferência. Só fica disponível com o adaptador conectado e o
+Com mais de um monitor no computador remoto e sem o programa dele, o botão **Calibrar monitores** abre um assistente.
+Para cada monitor, a aplicação leva o ponteiro de uma borda à oposta, e o usuário ajusta o deslocamento até que ele encoste
+nela. Ao final, o ponteiro percorre os monitores para conferência. Só fica disponível com o adaptador conectado e o
 controle no computador local; com o assistente aberto, os portais não funcionam.
 
 ### Janela do computador remoto
@@ -255,7 +262,7 @@ Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela 
 - **Situação:** "Adaptador não encontrado", "Aguardando o computador local", "Conectado ao computador local",
   "Versão incompatível com a do computador local" ou "Desativado por dados com marca inválida", com o motivo
   quando há um problema.
-- **Telas informadas ao computador local:** posição, tamanho e escala de cada tela deste computador.
+- **Monitores informados ao computador local:** posição, tamanho e escala de cada monitor deste computador.
 - **Área de transferência:** os sentidos de copiar e colar em vigor, escolhidos no computador local, com **Enviar
   cópia** e **Cancelar cópia**.
 - **Ações:** **Usar como computador local** reabre a aplicação no papel normal; **Idioma** escolhe o idioma, que vale
@@ -290,7 +297,7 @@ Use em computadores próprios ou com a autorização do responsável.
 
 Em `src/main/java/br/com/rafaelbiasi/kvm`:
 
-- `core`: regras de travessia, retorno, teclado, sessão e telas, sem dependência do Windows ou do adaptador
+- `core`: regras de travessia, retorno, teclado, sessão e monitores, sem dependência do Windows ou do adaptador
 - `adapter`: protocolo do CH9329, fila de envio, busca e reconexão
 - `channel`: canal de dados com o programa do computador remoto (formato, confirmação e reenvio)
 - `remote`: o papel de computador remoto, sem dependência do Windows
@@ -327,7 +334,7 @@ no canal real. Eles não rodam no commit nem no CI, só quando pedidos, com a Po
 ./mvnw test -Dtest=LoopbackAcceptance -Dkvm.laco=true
 ```
 
-Durante os testes, cerca de dois minutos a 115200, uma janela escura cobre as telas e o teclado e o mouse deste
+Durante os testes, cerca de dois minutos a 115200, uma janela escura cobre os monitores e o teclado e o mouse deste
 computador ficam bloqueados: nada do que o adaptador digita ou clica chega aos programas abertos. **Esc** cancela. A
 porta e a velocidade vêm das configurações da Ponte, que são só lidas, ou de `-Dkvm.laco.porta=COM3` e
 `-Dkvm.laco.velocidade=115200`. Nada é gravado no adaptador, e a área de transferência não é tocada. O roteiro está no

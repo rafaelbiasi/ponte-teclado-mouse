@@ -16,10 +16,10 @@ public interface RemoteChannel {
 
     /**
      * Brilho na borda do computador remoto (RF-150): a borda voltada para o computador local, a
-     * aparência, o ponto de passagem e a intensidade, de 1 a 255; 0 apaga. Vale o mais recente, sem
-     * reenvio.
+     * aparência, as telas de chegada, com o bit {@code i} para a tela {@code i} (RF-155), o ponto
+     * de passagem e a intensidade, de 1 a 255; 0 apaga. Vale o mais recente, sem reenvio.
      */
-    void glow(Side facing, Glow.Look look, Point spot, int level);
+    void glow(Side facing, Glow.Look look, int entry, Point spot, int level);
 
     /**
      * Durante o controle, o próprio computador remoto acende o brilho da borda de retorno, a partir

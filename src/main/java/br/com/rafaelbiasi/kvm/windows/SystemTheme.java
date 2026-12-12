@@ -4,7 +4,7 @@ import com.sun.jna.platform.win32.Advapi32Util;
 import com.sun.jna.platform.win32.WinReg;
 import java.awt.Toolkit;
 
-/** Aparência escolhida no Windows, para o tema automático (RF-155). */
+/** Aparência escolhida no Windows, para o tema automático (RF-157). */
 public final class SystemTheme {
     private static final String PERSONALIZE =
             "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";

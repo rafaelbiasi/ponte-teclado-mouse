@@ -202,7 +202,7 @@ class DocumentationImages {
     /** Largura de cada janela na galeria. */
     private static final int GALLERY_WIDTH = 420;
 
-    /** A janela principal em cada tema, reduzida, com o nome do tema embaixo (RF-155). */
+    /** A janela principal em cada tema, reduzida, com o nome do tema embaixo (RF-157). */
     private BufferedImage gallery(MainWindow main) throws Exception {
         List<Theme> themes = Arrays.stream(Theme.values()).filter(t -> t != Theme.SYSTEM).toList();
         List<BufferedImage> shots = new ArrayList<>();

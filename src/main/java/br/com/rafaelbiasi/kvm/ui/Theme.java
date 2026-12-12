@@ -6,7 +6,7 @@ import java.awt.Color;
 import java.util.Map;
 
 /**
- * Tema das janelas (RF-155). Cada um tem a sua paleta; o ícone da bandeja e o brilho na borda não
+ * Tema das janelas (RF-157). Cada um tem a sua paleta; o ícone da bandeja e o brilho na borda não
  * mudam com ele.
  */
 public enum Theme implements Labeled {

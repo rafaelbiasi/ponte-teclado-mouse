@@ -41,6 +41,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.swing.BorderFactory;
@@ -76,6 +77,9 @@ final class SettingsDialog {
     private final Map<Setting<?>, List<Component>> rows = new HashMap<>();
     private final LayoutEditor layout;
 
+    /** Monitores de saída e de chegada em edição, também trocados pelo clique no quadro. */
+    private final Picks picks = new Picks();
+
     /** Telas informadas pelo programa do computador remoto em uso (RF-125). */
     private final boolean automatic;
 
@@ -86,7 +90,8 @@ final class SettingsDialog {
         this.app = app;
         dialog = new JDialog(owner, Texts.get("settingsDialog.title"), true);
         layout =
-                new LayoutEditor(app.controller::monitors, this::previewPortals, this::sideDragged);
+                new LayoutEditor(
+                        app.controller::monitors, this::previewPortals, picks, this::sideDragged);
 
         // As abas à esquerda, como uma lista de categorias.
         JTabbedPane tabs = new JTabbedPane(JTabbedPane.LEFT);
@@ -138,7 +143,7 @@ final class SettingsDialog {
         dialog.add(tabs, BorderLayout.CENTER);
         dialog.add(buttons, BorderLayout.SOUTH);
         dialog.getRootPane().setDefaultButton(save);
-        // Sem salvar, o tema mostrado na prévia volta ao gravado (RF-155).
+        // Sem salvar, o tema mostrado na prévia volta ao gravado (RF-157).
         dialog.addWindowListener(
                 new WindowAdapter() {
                     @Override
@@ -328,6 +333,7 @@ final class SettingsDialog {
                         box::setSelectedItem);
             }
             case MONITORS -> monitors();
+            case ENTRY_SCREENS -> entryScreens();
             case COLOR -> color(s);
             case SCREENS ->
                     new Editor(
@@ -499,6 +505,9 @@ final class SettingsDialog {
                     panel.add(b);
                     b.addActionListener(e -> refresh.run());
                 });
+        picks.exitAll = all;
+        picks.exitBoxes = boxes;
+        picks.exitRefresh = refresh;
         return new Editor(
                 panel,
                 () -> {
@@ -529,6 +538,151 @@ final class SettingsDialog {
                             .forEach(absent::add);
                     refresh.run();
                 });
+    }
+
+    /**
+     * Monitores remotos de chegada (RF-155): uma caixa para cada monitor remoto em uso, refeitas
+     * quando eles mudam. Lista vazia significa todos, inclusive os que forem conectados depois.
+     */
+    private Editor entryScreens() {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        JCheckBox all = new JCheckBox(Texts.get("settingsDialog.allScreens"));
+        List<JCheckBox> boxes = new ArrayList<>();
+        // Escolhidos, inclusive os que não existem agora, que são preservados.
+        Set<Integer> chosen = new TreeSet<>();
+        Runnable refresh =
+                () -> {
+                    boxes.forEach(b -> b.setEnabled(!all.isSelected()));
+                    layout.repaint();
+                };
+        Runnable rebuild =
+                () -> {
+                    int count = layout.current().size();
+                    if (count == boxes.size()) {
+                        return;
+                    }
+                    boxes.forEach(panel::remove);
+                    boxes.clear();
+                    for (int n = 1; n <= count; n++) {
+                        int number = n;
+                        JCheckBox b = new JCheckBox(Texts.get("layoutEditor.screen", n));
+                        b.setSelected(all.isSelected() || chosen.contains(n));
+                        b.addActionListener(e -> {
+                            if (b.isSelected()) {
+                                chosen.add(number);
+                            } else {
+                                chosen.remove(number);
+                            }
+                            refresh.run();
+                        });
+                        boxes.add(b);
+                        panel.add(b);
+                    }
+                    refresh.run();
+                    panel.revalidate();
+                };
+        all.addActionListener(e -> {
+            if (!all.isSelected()) {
+                // Ao desmarcar Todos, os monitores atuais ficam marcados, como estavam à vista.
+                for (int n = 1; n <= boxes.size(); n++) {
+                    if (boxes.get(n - 1).isSelected()) {
+                        chosen.add(n);
+                    }
+                }
+            }
+            refresh.run();
+        });
+        panel.add(all);
+        picks.entryAll = all;
+        picks.entryBoxes = boxes;
+        picks.entryChosen = chosen;
+        picks.entryRefresh = refresh;
+        layout.onScreens(rebuild);
+        rebuild.run();
+        return new Editor(
+                panel,
+                () -> {
+                    if (all.isSelected()) {
+                        return List.of();
+                    }
+                    if (chosen.isEmpty()) {
+                        throw new IllegalArgumentException(Texts.get("settingsDialog.noScreen"));
+                    }
+                    return List.copyOf(chosen);
+                },
+                v -> {
+                    List<?> list = (List<?>) v;
+                    all.setSelected(list.isEmpty());
+                    chosen.clear();
+                    list.forEach(n -> chosen.add((Integer) n));
+                    for (int n = 1; n <= boxes.size(); n++) {
+                        boxes.get(n - 1).setSelected(list.isEmpty() || chosen.contains(n));
+                    }
+                    refresh.run();
+                });
+    }
+
+    /**
+     * Estado das caixas dos monitores de saída e de chegada, para o quadro da posição mostrá-lo e
+     * trocá-lo pelo clique (RF-24 e RF-155). Antes de as caixas existirem, todos valem.
+     */
+    private static final class Picks implements LayoutEditor.Choices {
+        JCheckBox exitAll;
+        Map<String, JCheckBox> exitBoxes;
+        Runnable exitRefresh;
+        JCheckBox entryAll;
+        List<JCheckBox> entryBoxes;
+        Set<Integer> entryChosen;
+        Runnable entryRefresh;
+
+        @Override
+        public boolean exit(String monitorId) {
+            if (exitAll == null || exitAll.isSelected()) {
+                return true;
+            }
+            JCheckBox b = exitBoxes.get(monitorId);
+            return b != null && b.isSelected();
+        }
+
+        @Override
+        public boolean entry(int number) {
+            return entryAll == null || entryAll.isSelected() || entryChosen.contains(number);
+        }
+
+        /** Com Todos marcado, passa à escolha dos monitores atuais, menos o clicado. */
+        @Override
+        public void toggleExit(String monitorId) {
+            JCheckBox b = exitBoxes == null ? null : exitBoxes.get(monitorId);
+            if (b == null) {
+                return;
+            }
+            if (exitAll.isSelected()) {
+                exitAll.setSelected(false);
+                exitBoxes.values().forEach(o -> o.setSelected(true));
+            }
+            b.setSelected(!b.isSelected());
+            exitRefresh.run();
+        }
+
+        @Override
+        public void toggleEntry(int number) {
+            if (entryAll == null || number > entryBoxes.size()) {
+                return;
+            }
+            if (entryAll.isSelected()) {
+                entryAll.setSelected(false);
+                for (int n = 1; n <= entryBoxes.size(); n++) {
+                    entryChosen.add(n);
+                }
+            }
+            if (!entryChosen.remove(number)) {
+                entryChosen.add(number);
+            }
+            for (int n = 1; n <= entryBoxes.size(); n++) {
+                entryBoxes.get(n - 1).setSelected(entryChosen.contains(n));
+            }
+            entryRefresh.run();
+        }
     }
 
     private void sideDragged() {
@@ -575,7 +729,7 @@ final class SettingsDialog {
         } catch (IOException e) {
             warn(Texts.get("settingsDialog.notSaved", e.getMessage()));
         }
-        // O tema automático confere de novo o modo do Windows (RF-155).
+        // O tema automático confere de novo o modo do Windows (RF-157).
         Appearance.apply((Theme) values.get(Settings.THEME));
         ScreenLayout now = (ScreenLayout) values.get(Settings.SCREENS);
         boolean several =

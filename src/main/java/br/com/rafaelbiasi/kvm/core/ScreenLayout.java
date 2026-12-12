@@ -158,15 +158,61 @@ public final class ScreenLayout {
      * adiante (RF-98).
      */
     public List<Glow.Strip> returnStrips(Side remoteSide) {
+        return entryStrips(remoteSide, all());
+    }
+
+    /** Todas as telas, como conjunto de telas de chegada (RF-155). */
+    public int all() {
+        return (1 << screens.size()) - 1;
+    }
+
+    /**
+     * Telas de chegada, com o bit {@code i} para a tela {@code i}, a partir dos números escolhidos,
+     * contados de 1 (RF-155). Os números sem tela são desconsiderados; sem nenhuma tela, valem
+     * todas, para que a ida nunca fique impossível.
+     */
+    public int entry(List<Integer> numbers) {
+        int mask = 0;
+        for (int n : numbers) {
+            if (n >= 1 && n <= screens.size()) {
+                mask |= 1 << (n - 1);
+            }
+        }
+        return mask == 0 ? all() : mask;
+    }
+
+    /** Somente as telas que existem; sem nenhuma, todas (RF-155). */
+    public int entryMask(int mask) {
+        int valid = mask & all();
+        return valid == 0 ? all() : valid;
+    }
+
+    private List<Screen> chosen(int entry) {
+        int mask = entryMask(entry);
+        List<Screen> out = new ArrayList<>();
+        for (int i = 0; i < screens.size(); i++) {
+            if ((mask & 1 << i) != 0) {
+                out.add(screens.get(i));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Trechos de chegada: nas telas de chegada, a borda voltada para o computador local sem outra
+     * tela de chegada adiante (RF-155). Com todas, é a borda de retorno.
+     */
+    public List<Glow.Strip> entryStrips(Side remoteSide, int entry) {
         Side back = remoteSide.opposite();
+        List<Screen> chosen = chosen(entry);
         List<Glow.Strip> out = new ArrayList<>();
-        for (Screen s : screens) {
+        for (Screen s : chosen) {
             Box b = s.box();
             int start = b.alongStart(back);
             List<int[]> parts = new ArrayList<>();
             parts.add(new int[] {start, start + b.alongLength(back)});
             Point edge = b.nearEdge(back, 0, start);
-            for (Screen other : screens) {
+            for (Screen other : chosen) {
                 Box o = other.box();
                 Point beyond = o.nearEdge(back, 0, o.alongStart(back));
                 if (other != s && back.along(beyond.x() - edge.x(), beyond.y() - edge.y()) > 0) {
@@ -179,6 +225,47 @@ public final class ScreenLayout {
             }
         }
         return out;
+    }
+
+    /**
+     * Ponto de chegada na posição proporcional (0 a 1) da extensão das telas de chegada, ao longo
+     * da borda voltada para o computador local (RF-34 e RF-155). Em um vão entre elas, o ponto mais
+     * próximo de uma delas. Com todas, é o da borda de retorno.
+     */
+    public Point entryEdge(Side remoteSide, double fraction, int entry) {
+        Side back = remoteSide.opposite();
+        List<Screen> chosen = chosen(entry);
+        Box span = Box.union(chosen.stream().map(Screen::box).toList());
+        int along =
+                span.alongStart(back)
+                        + (int)
+                                Math.round(
+                                        Math.clamp(fraction, 0, 1) * (span.alongLength(back) - 1));
+        Point best = null;
+        int gap = Integer.MAX_VALUE;
+        for (Screen s : chosen) {
+            Box b = s.box();
+            int start = b.alongStart(back);
+            int distance =
+                    Math.max(0, Math.max(start - along, along - (start + b.alongLength(back) - 1)));
+            Point p = b.nearEdge(back, 0, along);
+            if (distance < gap
+                    || distance == gap && back.along(p.x() - best.x(), p.y() - best.y()) > 0) {
+                best = p;
+                gap = distance;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Posição proporcional (0 a 1) de um ponto, na extensão das telas de chegada ao longo da borda
+     * de retorno: a referência da volta, a mesma da ida (RF-59 e RF-155). Fora dessa extensão, a
+     * extremidade mais próxima.
+     */
+    public double entryFraction(Side remoteSide, Point p, int entry) {
+        Box span = Box.union(chosen(entry).stream().map(Screen::box).toList());
+        return Math.clamp(span.fraction(remoteSide, p), 0, 1);
     }
 
     /** Posição proporcional (0 a 1) de um ponto, no eixo paralelo à borda de retorno. */

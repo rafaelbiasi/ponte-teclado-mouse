@@ -692,15 +692,16 @@ public final class Controller {
 
     /**
      * Chegada ao computador remoto pelo ponto {@code touch} do portal: a posição proporcional no
-     * monitor de saída, levada à borda de retorno inteira, a mesma referência da volta (RF-34 e
-     * RF-59).
+     * monitor de saída, levada à extensão das telas de chegada, a mesma referência da volta (RF-34,
+     * RF-59 e RF-155).
      */
     private Point arrival(Monitor m, Point touch) {
-        double fraction = m.box().fraction(side, touch);
-        Point destination = pointer.layout().returnEdge(side, fraction);
-        return destination != null
-                ? destination
-                : pointer.layout().primary().box().atFraction(side.opposite(), 0, fraction);
+        return pointer.layout().entryEdge(side, m.box().fraction(side, touch), entry());
+    }
+
+    /** Telas de chegada em vigor, nas telas atuais do computador remoto (RF-155). */
+    private int entry() {
+        return pointer.layout().entry(settings.get(Settings.ENTRY_SCREENS));
     }
 
     /** {@code touch} é a posição informada pela fonte no momento da ida. */
@@ -859,9 +860,9 @@ public final class Controller {
 
     /**
      * Chegada ao monitor principal, qualquer que seja a tela de saída do computador remoto ou o
-     * monitor de origem, na posição proporcional do ponteiro ao longo da borda de retorno inteira,
-     * a mesma referência da ida (RF-59). Fica a 12 pixels da borda, ou mais adiante, com o que o
-     * movimento passou da borda de retorno ({@code carry}).
+     * monitor de origem, na posição proporcional do ponteiro ao longo da extensão das telas de
+     * chegada, a mesma referência da ida (RF-59 e RF-155). Fica a 12 pixels da borda, ou mais
+     * adiante, com o que o movimento passou da borda de retorno ({@code carry}).
      */
     private Point returnPoint(int carry) {
         // No Windows, o monitor principal é o que contém a origem das coordenadas.
@@ -869,7 +870,7 @@ public final class Controller {
         if (primary == null) {
             return null;
         }
-        double fraction = pointer.layout().fraction(side, pointer.position());
+        double fraction = pointer.layout().entryFraction(side, pointer.position(), entry());
         Box box = primary.box();
         int depth = side.horizontal() ? box.w() : box.h();
         int inset = Math.min(Math.max(settings.get(Settings.RETURN_INSET), carry), depth - 1);
@@ -1350,6 +1351,7 @@ public final class Controller {
         program.glow(
                 side.opposite(),
                 glowLook(settings),
+                entry(),
                 remoteSpot != null ? remoteSpot : new Point(0, 0),
                 remoteLevel);
     }
