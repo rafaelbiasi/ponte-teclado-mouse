@@ -7,7 +7,6 @@ import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.ButtonMode;
 import br.com.rafaelbiasi.kvm.core.ControlState;
-import br.com.rafaelbiasi.kvm.core.DiagnosticTest;
 import br.com.rafaelbiasi.kvm.core.Labeled;
 import br.com.rafaelbiasi.kvm.core.MotionMode;
 import br.com.rafaelbiasi.kvm.core.PortalEdges;
@@ -115,6 +114,17 @@ class TextsTest {
     }
 
     @Test
+    void everySettingHasHelpInEveryLanguage() { // RF-85, RF-149
+        for (Language l : LANGUAGES) {
+            Map<String, String> texts = Texts.all(l);
+            for (Setting<?> s : Settings.ALL) {
+                String help = texts.get("setting." + s.key + ".help");
+                assertTrue(help != null && !help.isBlank(), l + " " + s.key);
+            }
+        }
+    }
+
+    @Test
     void everyOptionHasAText() { // RF-149
         List<Class<? extends Enum<?>>> types =
                 List.of(
@@ -133,7 +143,6 @@ class TextsTest {
                         ButtonMode.class,
                         ControlState.class,
                         PortalEdges.Scope.class,
-                        DiagnosticTest.class,
                         LocalChannel.Status.class,
                         RemoteAgent.State.class);
         for (Class<? extends Enum<?>> type : types) {

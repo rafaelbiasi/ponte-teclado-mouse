@@ -3,7 +3,6 @@ package br.com.rafaelbiasi.kvm.ui;
 import br.com.rafaelbiasi.kvm.Application;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.Calibration;
-import br.com.rafaelbiasi.kvm.core.DiagnosticTest;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
@@ -74,9 +73,8 @@ final class CalibrationDialog {
                     @Override
                     public void windowClosed(WindowEvent e) {
                         send.stop();
-                        if (index < order.size()) {
-                            app.control(app.controller::restPointer);
-                        }
+                        boolean finished = index >= order.size();
+                        app.control(() -> app.controller.endCalibration(finished));
                     }
                 });
         text.setBorder(BorderFactory.createEmptyBorder(12, 16, 8, 16));
@@ -89,6 +87,7 @@ final class CalibrationDialog {
     }
 
     void open() {
+        app.control(app.controller::startCalibration);
         dialog.setVisible(true);
     }
 
@@ -149,7 +148,6 @@ final class CalibrationDialog {
                     Texts.get("mainWindow.calibrate"),
                     JOptionPane.WARNING_MESSAGE);
         }
-        app.control(() -> app.controller.runTest(DiagnosticTest.TOUR));
         dialog.dispose();
     }
 }

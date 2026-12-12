@@ -75,6 +75,11 @@ public final class Setting<T> {
         return limits.get();
     }
 
+    /** Ajuda sobre o item, do texto {@code setting.<chave>.help} (RF-85). */
+    public String help() {
+        return Texts.get("setting." + key + ".help");
+    }
+
     /** Lança {@link IllegalArgumentException} com a explicação se o valor for inválido. */
     public T parse(String text) {
         return parser.apply(text.trim());

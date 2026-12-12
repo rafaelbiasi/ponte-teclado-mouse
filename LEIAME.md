@@ -51,7 +51,7 @@ esquerda, que é o padrão, empurre o ponteiro pela borda esquerda para ir e pel
   o portal; no local, sempre no monitor principal. A altura é proporcional à de saída, ao longo de toda a borda: ir e
   voltar sem subir nem descer retorna ao mesmo ponto. Depois de atravessar, afaste o ponteiro da borda antes de voltar
   por ela. O lado e as telas do computador remoto ficam em **Configurações**, na aba "Tela e portais".
-- **Várias telas no computador remoto:** desarme os portais e use **Calibrar telas**.
+- **Várias telas no computador remoto:** use **Calibrar telas**.
 - **Brilho na borda:** ao chegar perto do portal, um brilho discreto acende na borda dos dois computadores, mais
   forte onde o ponteiro vai passar, para mostrar com antecedência onde ele vai surgir. O mesmo vale na volta. O brilho
   fica acima das janelas, mas não recebe cliques. No computador remoto, ele exige o programa do computador remoto.
@@ -162,9 +162,8 @@ Abre ao iniciar a aplicação no computador local e é atualizada continuamente.
 - **Conexão:** porta, velocidade e endereço do adaptador. **Conectar** usa esses valores; **Localizar** procura o
   adaptador nas portas disponíveis. **Liberar controle** devolve o teclado e o mouse ao computador local e desarma os
   portais, a qualquer momento.
-- **Segurança:** lembra o atalho de emergência. **Mapeamento confirmado** indica que o ponteiro remoto alcança os
-  cantos da tela; sem ele, os portais não podem ser armados. **Ativar portais automáticos** arma ou desarma a
-  passagem pela borda.
+- **Segurança:** lembra o atalho de emergência. Os portais são armados ao conectar; **Desarmar portais** desliga a
+  passagem pela borda, e **Armar portais** a religa, por exemplo depois do atalho de emergência.
 - **Situação:** o estado em destaque (Desconectado, Local, Remoto ou Falha) e se os portais estão armados. Abaixo, o
   monitor local de onde o ponteiro saiu, a tela e a posição do ponteiro no computador remoto (exata, estimada ou
   real), os comandos confirmados e pendentes do adaptador, as luzes do teclado remoto, o programa do computador
@@ -173,8 +172,6 @@ Abre ao iniciar a aplicação no computador local e é atualizada continuamente.
   ler e gravar a velocidade do adaptador e abrir as configurações. **Enviar cópia** e **Cancelar cópia** aparecem
   quando um texto grande copiado espera o pedido de envio. Os botões que dependem do adaptador ficam
   indisponíveis sem conexão.
-- **Diagnóstico:** testes que conferem o adaptador e o mapeamento da tela sem passar o controle, como levar o
-  ponteiro a cada canto, digitar "a" ou clicar. O resultado deve ser observado no computador remoto.
 - **Monitores:** nome, posição e tamanho de cada monitor do computador local.
 - **Registro:** os eventos com horário, como conexões, trocas de controle e falhas. Nunca contém o que é digitado.
 
@@ -193,8 +190,9 @@ libera o controle, envia Ctrl+Alt+Del e encerra a aplicação.
 
 ### Configurações
 
-Aberta pelo botão **Configurações**. Cada item mostra o padrão e os limites, e o botão **Padrão** o restaura.
-**Restaurar todos os padrões** vale para todas as abas, e nada muda até **Salvar**.
+Aberta pelo botão **Configurações**. Passar o mouse sobre o **?** ao lado de cada item explica o item e mostra seus
+limites, e o botão **Padrão** restaura o padrão dele. **Restaurar todos os padrões** vale para todas as abas, e nada
+muda até **Salvar**; **Cancelar** descarta as alterações.
 
 **Conexão:** porta, velocidade e endereço usados ao iniciar, a busca automática do adaptador, as portas que ela deve
 evitar e a reconexão após uma falha.
@@ -204,7 +202,7 @@ evitar e a reconexão após uma falha.
 **Tela e portais:** à esquerda, os monitores locais em sua disposição real. Arraste o retângulo "Remoto" para o lado
 onde fica o outro computador; as bordas em laranja são os portais. À direita, reproduza as telas do computador
 remoto, com resolução e tela principal. Abaixo, as regras dos portais: quais bordas e monitores participam, quando
-armar e desarmar, as distâncias que evitam passagens acidentais e o brilho na borda. Com o programa do computador remoto em uso, as
+desarmá-los e restaurá-los, as distâncias que evitam passagens acidentais e o brilho na borda. Com o programa do computador remoto em uso, as
 telas são informadas por ele.
 
 ![Aba Tela e portais das configurações](docs/imagens/pt-BR/configuracoes-tela-e-portais.png)
@@ -224,7 +222,7 @@ copiar e colar, desligado por padrão.
 
 ![Aba Programa remoto das configurações](docs/imagens/pt-BR/configuracoes-programa-remoto.png)
 
-**Avançadas:** tempos de espera, limites da fila de envio e parâmetros dos testes de diagnóstico. Em geral, não
+**Avançadas:** tempos de espera, limites da fila de envio e a forma de enviar os botões do mouse. Em geral, não
 precisam ser alterados.
 
 ![Aba Avançadas das configurações](docs/imagens/pt-BR/configuracoes-avancadas.png)
@@ -233,8 +231,8 @@ precisam ser alterados.
 
 Com mais de uma tela no computador remoto e sem o programa dele, o botão **Calibrar telas** abre um assistente. Para
 cada tela, a aplicação leva o ponteiro de uma borda à oposta, e o usuário ajusta o deslocamento até que ele encoste
-nela. Ao final, o ponteiro percorre as telas para conferência. Só fica disponível com o adaptador conectado e os
-portais desarmados.
+nela. Ao final, o ponteiro percorre as telas para conferência. Só fica disponível com o adaptador conectado e o
+controle no computador local; com o assistente aberto, os portais não funcionam.
 
 ### Janela do computador remoto
 

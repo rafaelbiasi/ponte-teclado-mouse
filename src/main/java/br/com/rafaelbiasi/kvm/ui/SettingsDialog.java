@@ -20,9 +20,16 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.RenderingHints;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -50,8 +57,10 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
+import javax.swing.ToolTipManager;
+import javax.swing.UIManager;
 
-/** Janela de configurações: itens da seção 5, com padrão, limites e restauração (RF-85 e RF-86). */
+/** Janela de configurações: itens da seção 5, com ajuda e restauração do padrão (RF-85 e RF-86). */
 final class SettingsDialog {
     /** Componente de edição de um item. {@code read} pode recusar o valor com uma explicação. */
     private record Editor(JComponent component, Supplier<Object> read, Consumer<Object> write) {}
@@ -126,7 +135,11 @@ final class SettingsDialog {
                 rows.get(s).forEach(c -> c.setVisible(false));
             }
         }
-        dialog.setSize(960, 700);
+        // Na largura do conteúdo, com espaço para a barra de rolagem das abas mais altas.
+        dialog.pack();
+        dialog.setSize(
+                dialog.getWidth() + UIManager.getInt("ScrollBar.width"),
+                Math.min(dialog.getHeight(), 700));
         dialog.setLocationRelativeTo(owner);
     }
 
@@ -145,59 +158,114 @@ final class SettingsDialog {
         c.insets = new Insets(3, 8, 3, 8);
         c.anchor = GridBagConstraints.WEST;
         JButton reset = new JButton(Texts.get("settingsDialog.default"));
+        LayoutEditor.compact(reset);
         reset.setToolTipText(Texts.get("settingsDialog.defaultTip", s.label()));
         reset.addActionListener(e -> editors.get(s).write().accept(s.defaultValue));
         JComponent component = editors.get(s).component();
         if (s.kind == Setting.Kind.SCREENS) {
-            c.gridwidth = 4;
+            // O editor ocupa a linha inteira; a ajuda e o padrão vão com os controles das telas.
+            c.gridwidth = GridBagConstraints.REMAINDER;
             c.weightx = 1;
             c.fill = GridBagConstraints.HORIZONTAL;
-            JPanel box = new JPanel(new BorderLayout());
-            box.add(component, BorderLayout.CENTER);
-            JPanel line = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 2));
-            line.add(hint(hintText(s) + ".  "));
-            line.add(reset);
-            box.add(line, BorderLayout.SOUTH);
-            panel.add(box, c);
-            rows.put(s, List.of(box));
+            layout.controls(helpIcon(s), reset);
+            panel.add(component, c);
+            rows.put(s, List.of(component));
             return;
         }
         JLabel label = new JLabel(s.label());
         panel.add(label, c);
         panel.add(component, c);
+        JLabel help = helpIcon(s);
+        panel.add(help, c);
+        // O espaço que sobra fica depois do botão, à direita.
         c.weightx = 1;
-        JLabel limits = hint(hintText(s));
-        panel.add(limits, c);
-        c.weightx = 0;
         panel.add(reset, c);
-        rows.put(s, List.of(label, component, limits, reset));
+        rows.put(s, List.of(label, component, help, reset));
     }
 
     /**
-     * Padrão e limites mostrados ao lado da configuração. Também conferido com as imagens da
-     * documentação ({@code DocumentationImagesCurrentTest}).
+     * Ajuda sobre a configuração e, se ela tiver, os limites (RF-85). Ligar e desligar e as opções
+     * de uma lista já estão à vista no próprio campo.
      */
-    static String hintText(Setting<?> s) {
-        if (s.kind == Setting.Kind.SCREENS) {
-            return Texts.get("settingsDialog.hintScreens", s.limits());
-        }
-        String def =
-                s.kind == Setting.Kind.MONITORS
-                        ? Texts.get("settingsDialog.all")
-                        : s.display(s.defaultValue);
-        if (def.isEmpty()) {
-            def = Texts.get("settingsDialog.noneDefault");
-        }
+    static String helpText(Setting<?> s) {
         return s.kind == Setting.Kind.TOGGLE || s.kind == Setting.Kind.CHOICE
-                ? Texts.get("settingsDialog.hint", def)
-                : Texts.get("settingsDialog.hintLimits", def, s.limits());
+                ? s.help()
+                : s.help() + "\n\n" + Texts.get("settingsDialog.limits", s.limits());
     }
 
-    private static JLabel hint(String text) {
-        JLabel l = new JLabel(text);
-        l.setForeground(Color.DARK_GRAY);
-        return l;
+    /** Ícone de interrogação; a ajuda aparece ao passar o mouse sobre ele. */
+    private static JLabel helpIcon(Setting<?> s) {
+        String text = helpText(s);
+        JLabel icon = new JLabel(HELP_ICON);
+        icon.setToolTipText(tooltip(text));
+        icon.getAccessibleContext().setAccessibleName(Texts.get("settingsDialog.help"));
+        icon.getAccessibleContext().setAccessibleDescription(text);
+        icon.addMouseListener(
+                new MouseAdapter() {
+                    private int dismiss;
+
+                    // Tempo para ler a ajuda inteira; o padrão do Swing é de 4 segundos.
+                    @Override
+                    public void mouseEntered(MouseEvent e) {
+                        dismiss = ToolTipManager.sharedInstance().getDismissDelay();
+                        ToolTipManager.sharedInstance().setDismissDelay(60_000);
+                    }
+
+                    @Override
+                    public void mouseExited(MouseEvent e) {
+                        ToolTipManager.sharedInstance().setDismissDelay(dismiss);
+                    }
+                });
+        return icon;
     }
+
+    /** Em HTML, com quebra de linha nos textos longos. */
+    private static String tooltip(String text) {
+        String html =
+                text.replace("&", "&amp;")
+                        .replace("<", "&lt;")
+                        .replace(">", "&gt;")
+                        .replace("\n", "<br>");
+        return text.length() > 60
+                ? "<html><div style='width:320px'>" + html + "</div></html>"
+                : "<html>" + html + "</html>";
+    }
+
+    /** Círculo com uma interrogação, no tamanho da fonte da janela. */
+    private static final Icon HELP_ICON =
+            new Icon() {
+                private static final int SIZE = 16;
+
+                @Override
+                public void paintIcon(Component c, Graphics g, int x, int y) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(
+                            RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setRenderingHint(
+                            RenderingHints.KEY_TEXT_ANTIALIASING,
+                            RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                    g2.setColor(new Color(0x3A7BD5));
+                    g2.fillOval(x, y, SIZE - 1, SIZE - 1);
+                    g2.setColor(Color.WHITE);
+                    g2.setFont(c.getFont().deriveFont(Font.BOLD, 12f));
+                    FontMetrics m = g2.getFontMetrics();
+                    g2.drawString(
+                            "?",
+                            x + (SIZE - 1 - m.stringWidth("?")) / 2f,
+                            y + (SIZE - 1 + m.getAscent() - m.getDescent()) / 2f);
+                    g2.dispose();
+                }
+
+                @Override
+                public int getIconWidth() {
+                    return SIZE;
+                }
+
+                @Override
+                public int getIconHeight() {
+                    return SIZE;
+                }
+            };
 
     // ---------------------------------------------------------------- editores
 
@@ -257,7 +325,7 @@ final class SettingsDialog {
         button.setIcon(
                 new Icon() {
                     @Override
-                    public void paintIcon(Component c, java.awt.Graphics g, int x, int y) {
+                    public void paintIcon(Component c, Graphics g, int x, int y) {
                         g.setColor(new Color(value[0]));
                         g.fillRect(x, y, getIconWidth(), getIconHeight());
                         g.setColor(Color.GRAY);

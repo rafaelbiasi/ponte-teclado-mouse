@@ -39,7 +39,7 @@ Com o programa do computador remoto (seção 4.18), valem também, depois desses
 | Um computador remoto, com uma ou mais telas, em qualquer lado | Mais de um computador remoto |
 | Um ou mais monitores locais | Toque e caneta usados diretamente no computador local |
 | | Controle do computador remoto por entradas geradas por programas, inclusive acesso remoto ao computador local e teclado virtual (RF-50) |
-| Configuração e diagnóstico do adaptador | |
+| Configuração do adaptador | |
 | Programa opcional no computador remoto com Windows: telas, configurações e posição real do ponteiro | Programa do computador remoto em outros sistemas, como o Linux |
 | Copiar e colar texto entre os computadores, opcional, com o programa do computador remoto | |
 
@@ -72,7 +72,6 @@ O símbolo **⚙** indica um valor configurável. O valor citado no texto é sem
 | **Posição estimada** | Posição virtual nas demais telas, calculada pela soma dos deslocamentos enviados |
 | **Retorno pendente** | O usuário pediu para voltar, mas ainda segura alguma tecla ou botão |
 | **Estado neutro** | Nenhuma tecla e nenhum botão pressionados no computador remoto |
-| **Mapeamento confirmado** | Indicação de que o ponteiro remoto atinge corretamente os cantos da tela |
 | **Fonte de deslocamento** | Dispositivo que informa quanto se moveu, como um mouse comum |
 | **Fonte de posição** | Dispositivo que informa onde o ponteiro está, em vez de quanto se moveu |
 | **Programa do computador remoto** | Esta mesma aplicação, executada no computador remoto no papel de computador remoto (seção 4.18) |
@@ -122,9 +121,9 @@ stateDiagram-v2
   2. o adaptador informe que o computador remoto o reconheceu pelo USB;
   3. o adaptador confirme o estado neutro do teclado e do mouse, com o ponteiro no ponto da tela principal mais próximo do meio da borda de retorno.
 - **RF-04.** Cada tentativa de conexão dura no máximo 5 segundos ⚙ e pode ser cancelada pelo usuário.
-- **RF-05.** Ao conectar com sucesso, o mapeamento é considerado confirmado ⚙ e os portais são armados ⚙ automaticamente.
+- **RF-05.** Ao conectar com sucesso, os portais são armados automaticamente.
 - **RF-06.** Com a conexão ativa, a saúde do adaptador e do USB do computador remoto é verificada a cada 250 ms ⚙.
-- **RF-07.** Ao desconectar, o controle volta ao computador local, os portais são desarmados, a confirmação do mapeamento é removida, o computador remoto recebe o estado neutro e a porta é liberada. Uma falha nesse momento não provoca reconexão.
+- **RF-07.** Ao desconectar, o controle volta ao computador local, os portais são desarmados, o computador remoto recebe o estado neutro e a porta é liberada. Uma falha nesse momento não provoca reconexão.
 - **RF-08.** Os parâmetros de conexão só podem ser alterados sem conexão ativa ou em andamento. A exceção é a reconexão automática (RF-13): durante ela, também podem ser alterados, e conectar ou localizar substitui as tentativas. Um valor inválido é recusado com uma mensagem.
 
 ### 4.2 Localização automática do adaptador
@@ -170,8 +169,8 @@ stateDiagram-v2
 
 ### 4.6 Armar e desarmar os portais
 
-- **RF-27.** Os portais só podem ser armados no estado Local, com conexão saudável e mapeamento confirmado. Caso contrário, a aplicação informa o que falta.
-- **RF-28.** Remover a confirmação do mapeamento devolve o controle e desarma os portais. Confirmá-lo de novo não os rearma.
+- **RF-27.** O usuário arma e desarma os portais pelo botão **Armar portais** (ou **Desarmar portais**) da janela principal e pelo menu do ícone da bandeja (RF-89). Eles só podem ser armados no estado Local, com conexão saudável. Caso contrário, a aplicação informa o que falta.
+- **RF-28.** Removido: o mapeamento não é mais confirmado pelo usuário. Com a conexão saudável, ele é considerado correto.
 - **RF-29.** Os portais são desarmados por ação do usuário, emergência, botão "Liberar controle", mudança de monitores ⚙, desconexão ou falha. Depois disso, só voltam a ser armados pelo usuário, por uma nova conexão (RF-05), pela reconexão (RF-15) ou pelo retorno da sessão (RF-67).
 
 ### 4.7 Ida para o computador remoto
@@ -274,7 +273,7 @@ Só o teclado e o mouse do computador local controlam o computador remoto. Assim
 ### 4.12 Atalhos, emergência e liberação
 
 - **RF-62.** **Alternar controle** (Ctrl + Alt + Shift + F11 ⚙) passa o controle de um computador ao outro sem usar a borda:
-  - exige conexão saudável, mapeamento confirmado e a sessão do Windows disponível (RF-67), mas não portais armados;
+  - exige conexão saudável e a sessão do Windows disponível (RF-67), mas não portais armados;
   - a troca ocorre quando o usuário solta todas as teclas e botões;
   - o ponteiro surge na última posição que ocupava no computador de destino, mesmo fora do monitor ou da tela principal;
   - o monitor onde o ponteiro estava passa a ser o de origem.
@@ -352,7 +351,7 @@ Só o teclado e o mouse do computador local controlam o computador remoto. Assim
 - **RF-99.** Na tela principal, a posição é exata. Nas demais, é estimada, por limite do adaptador (Anexo A.8). Ao voltar à tela principal sem botão pressionado, a posição é corrigida automaticamente. Nenhuma ação nas demais telas, inclusive clicar, usar a roda ou soltar tudo, pode puxar o ponteiro para a principal.
 - **RF-100.** Para levar o ponteiro diretamente a outra tela, como ao alternar o controle, a aplicação parte de um ponto conhecido da tela principal e segue até o destino.
 - **RF-101.** Fora da tela principal, o retorno exige empurrar mais 50 pixels ⚙ além da borda de retorno, para compensar o erro da estimativa.
-- **RF-102.** Um assistente calibra cada tela. A aplicação leva o ponteiro a uma borda e o desloca em direção à oposta, refazendo o movimento a cada ajuste. O usuário procura o menor deslocamento com que ele encosta na borda oposta, e a relação obtida é memorizada ⚙. Ao final, o assistente percorre as telas para conferência.
+- **RF-102.** Um assistente calibra cada tela. A aplicação leva o ponteiro a uma borda e o desloca em direção à oposta, refazendo o movimento a cada ajuste. O usuário procura o menor deslocamento com que ele encosta na borda oposta, e a relação obtida é memorizada ⚙. Ao final, o assistente percorre as telas para conferência: o ponteiro vai ao centro de cada tela, uma por segundo, terminando na principal. O assistente exige conexão saudável e controle local. Enquanto ele está aberto, os portais não funcionam, mesmo armados, para que o ponteiro local não leve o controle durante os ajustes.
 - **RF-103.** Ao configurar mais de uma tela, a aplicação orienta o usuário a desligar, no Windows do computador remoto, as opções "Aumentar a precisão do ponteiro" e "Facilitar o movimento do cursor entre telas". Se preferir mantê-las ligadas, o usuário pode limitar o deslocamento de cada mensagem ⚙, o que reduz o erro e também a velocidade máxima do ponteiro.
 - **RF-104.** **Reposicionar ponteiro** (Ctrl + Alt + Shift + F9 ⚙) leva o ponteiro remoto ao centro da tela principal, assim que os botões do mouse estiverem soltos. Serve para recuperar a posição se alguém usar o mouse ou o touchpad do próprio computador remoto ou se uma tela for removida.
 - **RF-105.** Se o sistema do computador remoto aplicar o posicionamento exato ao conjunto das telas, o usuário pode informar isso ⚙. Nesse caso, a estimativa, a calibração e o empurrão adicional não são usados.
@@ -435,7 +434,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 
 - **RF-83.** As configurações são mantidas entre execuções. Se não puderem ser lidas, a aplicação usa os padrões e avisa.
 - **RF-84.** As alterações valem imediatamente, sem reiniciar a aplicação. As de conexão valem na próxima conexão. As de posição e resolução só são aplicadas com o controle local.
-- **RF-85.** Cada configuração mostra seu padrão e seus limites. Valores inválidos são recusados com explicação.
+- **RF-85.** Ao lado de cada configuração, um ícone de interrogação mostra, ao passar o mouse sobre ele, uma ajuda sobre o item e, se houver, seus limites. O padrão não é mostrado: o botão **Padrão** do item o restaura, e **Cancelar** descarta as alterações. Valores inválidos são recusados com explicação.
 - **RF-86.** É possível restaurar o padrão de um item ou de todos.
 
 ### 5.1 Conexão
@@ -461,8 +460,6 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 | Lado do computador remoto | Esquerda | Esquerda, direita, acima, abaixo |
 | Bordas que funcionam como portal | Todas | Todas, somente externas |
 | Monitores participantes | Todos | Todos ou seleção |
-| Confirmar mapeamento ao conectar | Ligado | Ligado, desligado |
-| Armar portais ao conectar | Ligado | Ligado, desligado |
 | Desarmar portais quando os monitores mudarem | Ligado | Ligado, desligado |
 | Restaurar portais quando a sessão voltar | Ligado | Ligado, desligado |
 | Extremidades excluídas do portal | 8 px | 0 a 200 px |
@@ -524,8 +521,6 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Pixels por unidade de deslocamento, em cada tela do computador remoto | 1,0 | 0,1 a 10,0 (definido pela calibração) |
 | Deslocamento máximo por mensagem | 127 unidades | 1 a 127 |
 | Envio dos botões do mouse | Automático | Automático, absoluto, relativo (Anexo A.8) |
-| Deslocamento do teste híbrido | 64 unidades | 1 a 127 |
-| Direção do teste híbrido | Baixo | Cima, baixo, esquerda, direita |
 
 ### 5.6 Programa do computador remoto
 
@@ -550,10 +545,9 @@ A janela principal é atualizada cerca de 10 vezes por segundo ⚙.
 | Área | Conteúdo |
 |---|---|
 | **Conexão** | Porta, velocidade, endereço, **Conectar**, **Desconectar**, **Localizar**, **Liberar controle** |
-| **Segurança** | Lembrete do atalho de emergência em vigor, opção "Mapeamento confirmado", opção "Ativar portais automáticos" |
+| **Segurança** | Lembrete do atalho de emergência em vigor e botão **Armar portais**, que passa a **Desarmar portais** com os portais armados (RF-27) |
 | **Situação** | Estado, monitor de origem, tela atual do computador remoto, posição virtual (exata, estimada ou real), comandos confirmados, comandos pendentes, luzes do teclado do computador remoto, situação do programa do computador remoto (RF-115), área de transferência (RF-134) e última mensagem |
 | **Ações** | **Enviar Ctrl+Alt+Del**, **Reposicionar ponteiro**, **Calibrar telas**, **Velocidade do adaptador**, **Configurações**, **Enviar cópia** e **Cancelar cópia** (RF-136) |
-| **Diagnóstico** | Lista de testes e botão **Enviar teste** |
 | **Monitores** | Identificação, posição e tamanho de cada monitor local |
 | **Registro** | Eventos com horário, do mais antigo ao mais recente, rolando automaticamente |
 
@@ -564,45 +558,31 @@ A janela **Configurações** reúne os itens da seção 5, o editor visual do RF
 | Controle | Disponível quando |
 |---|---|
 | Conectar, Localizar e parâmetros | Não há conexão ativa nem em andamento, exceto a reconexão automática (RF-08) |
-| Mapeamento confirmado e Ativar portais automáticos | Conexão saudável |
+| Armar portais e Desarmar portais | Conexão saudável |
 | Desconectar | Há conexão ativa, em andamento, em reconexão ou em falha ainda não encerrada |
 | Liberar controle | Sempre |
 | Enviar Ctrl+Alt+Del e Reposicionar ponteiro | Conexão saudável |
 | Velocidade do adaptador | Conexão saudável e controle local |
-| Enviar teste e Calibrar telas | Conexão saudável, portais desarmados e controle local |
+| Calibrar telas | Conexão saudável e controle local |
 | Enviar cópia | Há um texto copiado esperando o pedido de envio (RF-136) |
 | Cancelar cópia | Há um texto em envio ou esperando o pedido |
 
-- **RF-87.** As opções da área de segurança refletem sempre a situação real, inclusive quando ela muda sem ação do usuário.
+- **RF-87.** O botão da área de segurança e o estado mostrado refletem sempre a situação real dos portais, inclusive quando ela muda sem ação do usuário.
 - **RF-88.** Um ícone na bandeja do sistema distingue, por cor e forma, os quatro estados e a situação dos portais.
 - **RF-89.** O menu do ícone permite abrir a janela, conectar ou desconectar, armar ou desarmar os portais, liberar o controle, enviar Ctrl+Alt+Del e encerrar. Armar, desarmar e enviar Ctrl+Alt+Del exigem conexão saudável.
 - **RF-90.** O registro tem tamanho limitado ⚙ e descarta as entradas mais antigas.
-- **RF-91.** O registro inclui conexões, buscas, trocas de controle, emergências, falhas, testes, mudanças de monitores e eventos de sessão. Ele **não** inclui o conteúdo digitado.
+- **RF-91.** O registro inclui conexões, buscas, trocas de controle, emergências, falhas, calibrações, mudanças de monitores e eventos de sessão. Ele **não** inclui o conteúdo digitado.
 - **RF-153.** Em cada troca de controle pelo portal ou pelo atalho, o registro informa o monitor, o ponto de saída e o de chegada, em pixels de cada computador. Na volta, informa também o motivo (pela borda ou pelo atalho) e se o ponto de saída do computador remoto é a posição real (RF-127) ou a estimada. Serve para conferir se ida e volta correspondem (RF-34 e RF-59).
 - **RF-147.** Opcionalmente ⚙, o registro também é gravado em `registro.txt`, na pasta de configurações, com data e hora em cada linha e uma linha em branco entre as execuções. Ao passar do tamanho ⚙, o arquivo passa a `registro.1.txt`, os anteriores avançam (`registro.2.txt`, ...) e os além do número mantido ⚙ são apagados. A gravação acontece em segundo plano e nunca faz a captura esperar (RQ-02): se o disco não acompanhar, as linhas em excesso são descartadas, e o arquivo informa quantas. Se a gravação falhar, um aviso aparece uma vez, e ela fica suspensa até as configurações serem salvas de novo ou a aplicação ser reaberta. Como o registro na memória, o arquivo nunca contém o conteúdo digitado nem o copiado (RF-91, RF-138). No papel de computador remoto, as configurações do arquivo valem ao abrir a aplicação.
 - **RF-146.** A versão da aplicação aparece no título da janela principal e da janela do computador remoto. O registro começa por ela, acompanhada do commit de origem, quando conhecido, e da indicação de alterações ainda não commitadas no momento do build; a mensagem de versão incompatível do canal também a informa. `--versao` mostra a mesma informação no console e encerra, sem abrir a aplicação.
 
 ## 7. Diagnóstico
 
-Os testes verificam o adaptador e o mapeamento da tela sem transferir o controle. Eles usam as telas configuradas para o computador remoto; os testes 1 a 6 referem-se à principal.
+A janela principal não tem mais testes do adaptador: a calibração (RF-102) e o registro cobrem a conferência do ponteiro no computador remoto.
 
-| # | Teste | Resultado esperado no computador remoto |
-|---|---|---|
-| 1 a 4 | Cantos superior esquerdo, superior direito, inferior esquerdo e inferior direito | Ponteiro exatamente no canto |
-| 5 | Centro horizontal, última linha (1079 na resolução padrão) | Ponteiro na última linha da tela |
-| 6 | Centro horizontal, uma linha além do limite (1080 na resolução padrão) | Ponteiro permanece na última linha |
-| 7 | Tecla A | Um "a" digitado |
-| 8 a 10 | Botões esquerdo, direito e central | Um clique na posição atual |
-| 11 | Roda | Um passo para cima |
-| 12 | Liberar tudo | Nenhuma tecla ou botão pressionado |
-| 13 | Híbrido 1: posição absoluta | Ponteiro no centro da borda inferior ⚙ |
-| 14 | Híbrido 2: deslocamento relativo | Ponteiro 64 unidades ⚙ abaixo ⚙, se houver tela nessa direção |
-| 15 | Híbrido 3: posição absoluta novamente | Ponteiro de volta ao centro da borda inferior ⚙ da tela principal |
-| 16 | Percorrer telas | Ponteiro no centro de cada tela configurada, uma por segundo, terminando na principal |
-
-- **RF-92.** Os testes 13 a 15, executados em sequência, confirmam que o ponteiro alcança outra tela do computador remoto na direção configurada e volta à principal.
-- **RF-93.** O teste 14 envia somente o deslocamento, sem botões, roda ou posicionamento absoluto antes ou depois. Ele não altera a posição virtual, pois o resultado real é desconhecido.
-- **RF-94.** A aplicação deixa claro que a confirmação do adaptador indica comando aceito, e que o efeito deve ser observado no computador remoto.
+- **RF-92.** Removido, com os testes do diagnóstico.
+- **RF-93.** Removido, com os testes do diagnóstico.
+- **RF-94.** Removido, com os testes do diagnóstico.
 - **RF-133.** Ao voltar ao computador local, o registro informa a fluidez do período no computador remoto: quantos intervalos entre movimentos enviados ao adaptador foram medidos, o valor abaixo do qual ficam 99% deles e o maior. Só contam os intervalos com o mouse em uso contínuo, e não as pausas. Com menos de 100 intervalos, nada é informado. Serve para conferir o RQ-03 e o CA-46.
 
 ## 8. Requisitos de qualidade
@@ -640,7 +620,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-17 | Dois monitores de alturas diferentes | O usuário vai ao computador remoto por qualquer um deles e volta | Retorna ao monitor principal, em altura proporcional |
 | CA-18 | Computador remoto configurado à direita, acima ou abaixo | O usuário atravessa e volta | O comportamento segue a tabela do RF-22 |
 | CA-19 | Dois monitores lado a lado, opção "somente externas" | O ponteiro passa de um monitor local ao outro | Não há travessia para o computador remoto |
-| CA-20 | Computador remoto configurado com 2560 × 1440 | Os testes 1 a 4 são enviados | O ponteiro atinge os quatro cantos |
+| CA-20 | Removido, com os testes do diagnóstico | | |
 | CA-21 | Portais armados | O usuário entra por Área de Trabalho Remota | Os portais continuam armados, sem intervenção |
 | CA-22 | Controle no computador remoto | Um programa do computador local, como o teclado virtual ou um de acesso remoto, gera teclas, cliques e movimentos | Nada chega ao computador remoto, nenhum atalho ou portal é acionado e nada age no computador local |
 | CA-23 | Portais desarmados, conexão saudável | O atalho de alternar é usado duas vezes | O controle vai ao computador remoto e volta, com o ponteiro local onde estava |
@@ -656,7 +636,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-33 | Situação do CA-31, com as opções do RF-103 desligadas | O usuário vai à segunda tela e volta, dez vezes | A correção visível ao voltar não passa de 20 pixels |
 | CA-34 | Computador remoto à esquerda, com a tela secundária à direita da principal | O ponteiro cruza o portal e depois volta | Surge na borda direita da secundária, voltada para o computador local, e retorna por ela |
 | CA-35 | Ponteiro na segunda tela, deslocado pelo mouse ou touchpad do próprio computador remoto | O atalho de reposicionar é usado | O ponteiro vai ao centro da tela principal e volta a ser acompanhado corretamente |
-| CA-36 | Computador remoto com três telas de resoluções diferentes | O teste 16 é enviado | O ponteiro passa pelas três telas |
+| CA-36 | Computador remoto com três telas de resoluções diferentes | A calibração é concluída | O ponteiro passa pelas três telas |
 | CA-37 | Controle no computador remoto, mouse em movimento contínuo | O ponteiro entra em uma altura e sai em outra | Reaparece na altura de saída, não na de entrada |
 | CA-38 | Dois monitores locais e computador remoto com duas telas empilhadas | O usuário sai pelo monitor secundário e volta pela tela secundária | Chega à tela do computador remoto na posição proporcional ao longo da borda de retorno e, na volta, ao monitor principal, na mesma referência |
 | CA-39 | Controle no computador remoto | Num, Caps ou Scroll Lock é pressionado | A trava muda nos dois computadores, e a conexão é mantida |
@@ -707,7 +687,7 @@ Estes pontos dependem de equipamentos ou programas externos. Recomenda-se um pro
 
 | # | Risco | Como validar |
 |---|---|---|
-| 1 | Precisão do ponteiro fora da tela principal do computador remoto | Testes 13 a 15 e, depois, CA-33 |
+| 1 | Precisão do ponteiro fora da tela principal do computador remoto | CA-31 e, depois, CA-33 |
 | 2 | Arrastar entre telas do computador remoto | CA-32, com as formas de envio de botões do Anexo A.8 |
 | 3 | Entradas geradas por programas | CA-22 e CA-57, com o teclado virtual e um programa de acesso remoto |
 | 4 | Teclas multimídia no adaptador | CA-26 e tabela do Anexo A.6 |

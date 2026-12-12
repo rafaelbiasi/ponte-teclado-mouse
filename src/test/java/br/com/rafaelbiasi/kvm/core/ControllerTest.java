@@ -378,7 +378,6 @@ class ControllerTest {
         assertFalse(b.controller.armed(), "o usuário havia desarmado");
 
         b.controller.detach(false);
-        assertFalse(b.controller.mappingConfirmed());
         b.controller.attach(b);
         assertTrue(b.controller.armed(), "nova conexão");
     }
@@ -420,13 +419,10 @@ class ControllerTest {
     }
 
     @Test
-    void removingMappingDisarmsWithoutRearming() { // RF-28
+    void connectingArmsThePortals() { // RF-05
         Bench b = new Bench();
-        cross(b);
-        b.controller.confirmMapping(false);
-        assertFalse(b.controller.capturing());
-        b.controller.confirmMapping(true);
-        assertFalse(b.controller.armed());
+        assertTrue(b.controller.armed());
+        assertEquals(ControlState.LOCAL, b.controller.state());
     }
 
     @Test
@@ -545,20 +541,46 @@ class ControllerTest {
     }
 
     @Test
-    void tourVisitsEveryScreenAndEndsOnPrimary() { // CA-36
+    void finishedCalibrationVisitsEveryScreenAndEndsOnPrimary() { // CA-36, RF-102
         Bench b =
                 new Bench(
                         Settings.SCREENS,
                         ScreenLayout.parse(
                                 "0,0,1920,1080,1,principal;1920,0,2560,1440,1;-1280,100,1280,720,1"));
-        b.controller.arm(false);
-        b.controller.runTest(DiagnosticTest.TOUR);
+        b.controller.startCalibration();
+        b.controller.endCalibration(true);
         b.advance(0);
         assertEquals(new Point(3200, 720), b.controller.pointer().position());
         b.advance(1000);
         assertEquals(new Point(-640, 460), b.controller.pointer().position());
         b.advance(1000);
         assertEquals(new Point(960, 540), b.controller.pointer().position());
+    }
+
+    @Test
+    void portalsStayArmedButDoNotWorkDuringCalibration() { // RF-102
+        Bench b = new Bench();
+        assertTrue(b.controller.calibrationAllowed());
+        b.controller.startCalibration();
+        assertTrue(b.controller.armed());
+        b.cursor = new Point(960, 540);
+        assertFalse(b.move(-961, 0));
+        assertEquals(ControlState.LOCAL, b.controller.state());
+        b.controller.endCalibration(false);
+        assertEquals(
+                b.controller.pointer().layout().restPoint(Side.LEFT),
+                b.controller.pointer().position());
+        cross(b);
+    }
+
+    @Test
+    void calibrationNeedsLocalControl() { // RF-102
+        Bench b = new Bench();
+        cross(b);
+        assertFalse(b.controller.calibrationAllowed());
+        int before = b.sent.size();
+        b.controller.calibrationStep(Calibration.of(b.controller.pointer().layout(), 0), 100);
+        assertEquals(before, b.sent.size());
     }
 
     // ------------------------------------------------------------ acesso remoto
