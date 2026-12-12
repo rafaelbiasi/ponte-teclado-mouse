@@ -20,4 +20,12 @@ public interface RemoteChannel {
      * reenvio.
      */
     void glow(Side facing, Glow.Look look, Point spot, int level);
+
+    /**
+     * Durante o controle, o próprio computador remoto acende o brilho da borda de retorno, a partir
+     * do ponteiro dele, até {@code reach} pixels dela; 0 deixa de acender (RF-152). Assim, o ponto
+     * não ocupa o canal a cada movimento (CA-46). Falso se o programa do computador remoto não sabe
+     * fazer isso: o brilho segue por {@link #glow}.
+     */
+    boolean returnGlow(Side facing, Glow.Look look, int reach);
 }

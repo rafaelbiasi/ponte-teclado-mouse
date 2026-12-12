@@ -62,6 +62,9 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     /** Borda e cor do brilho já enviadas nesta conexão (RF-150). */
     private volatile Message.GlowStyle glowStyle;
 
+    /** Alcance do brilho de retorno já informado nesta conexão; 0 sem ele (RF-152). */
+    private volatile int returnReach;
+
     private boolean slowWarned;
     private boolean invalidWarned;
     private int nextPlace;
@@ -89,6 +92,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                         Endpoint.FEATURE_SCREENS
                                 | Endpoint.FEATURE_POSITION
                                 | Endpoint.FEATURE_GLOW
+                                | Endpoint.FEATURE_RETURN_GLOW
                                 | (clipboard != null ? Endpoint.FEATURE_CLIPBOARD : 0),
                         absenceNanos,
                         pairing,
@@ -150,8 +154,9 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                 screens = null;
                 remoteStatus = null;
                 glowStyle = null;
+                returnReach = 0;
                 log.info(Texts.get("channel.found"));
-                endpoint.bulkInterval(control ? Endpoint.CONTROL_BULK_NANOS : 0);
+                endpoint.control(control);
                 sendControl();
                 if ((endpoint.features() & Endpoint.FEATURE_POSITION) != 0
                         && baud < POSITION_BAUD
@@ -345,8 +350,9 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     public void controlActive(boolean active) {
         if (control != active) {
             control = active;
-            // Os dados do computador local também atrasam o mouse (RF-120).
-            endpoint.bulkInterval(active ? Endpoint.CONTROL_BULK_NANOS : 0);
+            // Os dados do computador local também atrasam o mouse (RF-120), e o reenvio fica mais
+            // rápido (Anexo A.9).
+            endpoint.control(active);
             sendControl();
         }
     }
@@ -356,10 +362,30 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
         if ((endpoint.features() & Endpoint.FEATURE_GLOW) == 0) {
             return;
         }
-        Message.GlowStyle style = new Message.GlowStyle(facing, look);
-        if (level > 0 && !style.equals(glowStyle) && endpoint.send(style)) {
-            glowStyle = style;
+        if (level > 0) {
+            sendStyle(facing, look);
         }
         endpoint.latest(new Message.GlowSpot(spot.x(), spot.y(), level));
+    }
+
+    @Override
+    public boolean returnGlow(Side facing, Glow.Look look, int reach) {
+        if ((endpoint.features() & Endpoint.FEATURE_RETURN_GLOW) == 0) {
+            return false;
+        }
+        if (reach > 0) {
+            sendStyle(facing, look); // antes do alcance, na mesma sequência
+        }
+        if (reach != returnReach && endpoint.send(new Message.ReturnGlow(reach))) {
+            returnReach = reach;
+        }
+        return true;
+    }
+
+    private void sendStyle(Side facing, Glow.Look look) {
+        Message.GlowStyle style = new Message.GlowStyle(facing, look);
+        if (!style.equals(glowStyle) && endpoint.send(style)) {
+            glowStyle = style;
+        }
     }
 }

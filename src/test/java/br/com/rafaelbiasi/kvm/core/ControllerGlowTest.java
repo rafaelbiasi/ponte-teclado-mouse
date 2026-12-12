@@ -14,10 +14,31 @@ class ControllerGlowTest {
     private final ControllerChannelTest.FakeChannel ch = new ControllerChannelTest.FakeChannel();
 
     private void connectProgram() {
+        connectProgram(false);
+    }
+
+    /** {@code positions}: a posição real pode ser usada (RF-127). */
+    private void connectProgram(boolean positions) {
         b.controller.channelChanged(
                 ch,
                 new RemoteInfo(
-                        SINGLE, List.of(), "Windows 11", 10, false, false, false, false, false));
+                        SINGLE,
+                        List.of(),
+                        "Windows 11",
+                        10,
+                        false,
+                        false,
+                        false,
+                        false,
+                        positions));
+    }
+
+    /** Controle no computador remoto, já afastado da borda de retorno (RF-31). */
+    private void controlRemoteAwayFromTheReturnEdge() {
+        b.cursor = new Point(960, 540);
+        b.move(-961, 0);
+        assertEquals(ControlState.REMOTE, b.controller.state());
+        b.move(-100, 0);
     }
 
     /** Portal do monitor: a borda esquerda, sem as extremidades (RF-30). */
@@ -131,6 +152,53 @@ class ControllerGlowTest {
         assertEquals(ControlState.LOCAL, b.controller.state());
         assertNull(b.glow());
         assertEquals(0, ch.glowLevels.getLast());
+    }
+
+    @Test
+    void remoteComputerThatGlowsItselfGetsOnlyTheReachDuringControl() { // RF-152, CA-46
+        ch.glowsItself = true;
+        connectProgram(true);
+        controlRemoteAwayFromTheReturnEdge();
+        int spots = ch.glowLevels.size();
+        assertEquals(List.of(64), ch.returnReaches);
+        assertEquals(Side.RIGHT, ch.glowFacing);
+        b.move(70, 0); // a 30 px da borda de retorno
+        b.move(5, 0);
+        b.move(-5, 0);
+        assertEquals(
+                new Glow(Side.LEFT, List.of(new Glow.Strip(0, 0, 1080)), 540, 0.53125),
+                b.glow(),
+                "o computador local continua brilhando");
+        assertTrue(
+                ch.glowLevels.subList(spots, ch.glowLevels.size()).stream().allMatch(l -> l == 0),
+                "nenhum ponto vai ao computador remoto");
+        b.advance(100);
+        assertTrue(
+                ch.glowLevels.subList(spots, ch.glowLevels.size()).stream().allMatch(l -> l == 0));
+        b.move(40, 0);
+        assertEquals(ControlState.LOCAL, b.controller.state());
+        assertEquals(List.of(64, 0), ch.returnReaches);
+    }
+
+    @Test
+    void newGlowDistanceReachesTheRemoteComputerThatGlowsItself() { // RF-152
+        ch.glowsItself = true;
+        connectProgram(true);
+        controlRemoteAwayFromTheReturnEdge();
+        b.set(Settings.GLOW_DISTANCE, 100);
+        b.advance(100);
+        assertEquals(List.of(64, 100), ch.returnReaches);
+    }
+
+    @Test
+    void withoutTheRealPositionTheRemoteGlowGoesByTheSpots() { // RF-152, RF-124
+        ch.glowsItself = true;
+        connectProgram(false);
+        controlRemoteAwayFromTheReturnEdge();
+        b.move(70, 0);
+        assertTrue(ch.returnReaches.isEmpty());
+        assertEquals(new Point(1889, 540), ch.glowSpots.getLast());
+        assertEquals(135, ch.glowLevels.getLast());
     }
 
     @Test

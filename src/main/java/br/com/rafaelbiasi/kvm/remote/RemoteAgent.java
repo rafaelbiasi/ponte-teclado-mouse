@@ -119,6 +119,11 @@ public final class RemoteAgent {
     private boolean glowShown;
     private long glowTime;
 
+    /** Alcance do brilho de retorno calculado aqui, durante o controle; 0 sem ele (RF-152). */
+    private int returnReach;
+
+    private Glow ownGlow;
+
     public RemoteAgent(
             Port port, Desktop desktop, EventLog log, long absenceNanos, Pairing pairing) {
         this(port, desktop, log, absenceNanos, pairing, null);
@@ -146,6 +151,7 @@ public final class RemoteAgent {
                         Endpoint.FEATURE_SCREENS
                                 | Endpoint.FEATURE_POSITION
                                 | Endpoint.FEATURE_GLOW
+                                | Endpoint.FEATURE_RETURN_GLOW
                                 | (clipboard != null ? Endpoint.FEATURE_CLIPBOARD : 0),
                         absenceNanos,
                         pairing,
@@ -322,6 +328,7 @@ public final class RemoteAgent {
     private void peerChanged(Endpoint.State s) {
         State before = state;
         if (s != Endpoint.State.CONNECTED) {
+            returnGlow(0);
             glowOff();
         }
         switch (s) {
@@ -365,13 +372,18 @@ public final class RemoteAgent {
         switch (m) {
             case Message.Control c -> {
                 control = c;
-                // Os dados enviados também atrasam o mouse (RF-120).
-                endpoint.bulkInterval(c.active() ? Endpoint.CONTROL_BULK_NANOS : 0);
+                // Os dados enviados também atrasam o mouse (RF-120), e o reenvio fica mais
+                // rápido (Anexo A.9).
+                endpoint.control(c.active());
                 positionDue = true;
+                if (!c.active()) {
+                    returnGlow(0); // o brilho de retorno só vale durante o controle
+                }
             }
             case Message.Place p -> place(p);
             case Message.GlowStyle g -> glowStyle(g);
             case Message.GlowSpot g -> glow(g);
+            case Message.ReturnGlow g -> returnGlow(g.reach());
             case Message.ClipboardRules r -> {
                 if (clipboard != null) {
                     clipboard.received(endpoint, r);
@@ -417,7 +429,8 @@ public final class RemoteAgent {
     /** Aparência nova: o brilho aceso muda na hora, sem esperar o próximo ponto (RF-152). */
     private synchronized void glowStyle(Message.GlowStyle g) {
         glowStyle = g;
-        if (glowShown && glowSpot != null) {
+        ownGlow = null; // o próximo cálculo mostra a aparência nova
+        if (glowShown && glowSpot != null && returnReach == 0) {
             glow(glowSpot);
         }
     }
@@ -428,6 +441,9 @@ public final class RemoteAgent {
      * computador.
      */
     private synchronized void glow(Message.GlowSpot g) {
+        if (returnReach > 0) {
+            return; // o brilho de retorno é calculado aqui
+        }
         glowSpot = g;
         Message.GlowStyle style = glowStyle;
         ScreenLayout layout = layout(screens);
@@ -447,6 +463,52 @@ public final class RemoteAgent {
                 style.look());
     }
 
+    /**
+     * Pedido do computador local: durante o controle, acender o brilho da borda de retorno a partir
+     * do ponteiro deste computador, até {@code reach} pixels dela; 0 deixa de acender (RF-152).
+     */
+    private synchronized void returnGlow(int reach) {
+        boolean was = returnReach > 0;
+        returnReach = reach;
+        if (was && reach == 0) {
+            glowOff();
+        }
+    }
+
+    /**
+     * Brilho da borda de retorno com o ponteiro em {@code p}, calculado aqui: a borda e as telas
+     * são as deste computador, as mesmas informadas ao computador local (RF-124).
+     */
+    private synchronized void ownGlow(Point p) {
+        Message.GlowStyle style = glowStyle;
+        if (returnReach == 0 || !control.active() || style == null) {
+            return;
+        }
+        ScreenLayout layout = p == null ? null : layout(screens);
+        Side remoteSide = style.facing().opposite();
+        double strength =
+                layout == null
+                        ? 0
+                        : Glow.stepped(layout.distanceToReturnEdge(remoteSide, p), returnReach);
+        if (strength == 0) {
+            glowOff();
+            return;
+        }
+        Side facing = style.facing();
+        Glow g =
+                new Glow(
+                        facing,
+                        layout.returnStrips(remoteSide),
+                        facing.horizontal() ? p.y() : p.x(),
+                        strength);
+        glowTime = System.nanoTime();
+        if (!glowShown || !g.equals(ownGlow)) {
+            glowShown = true;
+            ownGlow = g;
+            desktop.glow(g, style.look());
+        }
+    }
+
     private synchronized void expireGlow(long now) {
         if (glowShown && now - glowTime > GLOW_TIMEOUT) {
             glowOff();
@@ -454,6 +516,7 @@ public final class RemoteAgent {
     }
 
     private synchronized void glowOff() {
+        ownGlow = null;
         if (glowShown) {
             glowShown = false;
             desktop.glow(null, null);
@@ -505,6 +568,7 @@ public final class RemoteAgent {
         }
         nextSample = now + (c.active() ? 4 : 50) * MILLI;
         Point p = desktop.cursor();
+        ownGlow(p);
         boolean available = p != null;
         boolean changed = !Objects.equals(p, lastPosition) || available != lastAvailable;
         long since = now - lastPositionSent;

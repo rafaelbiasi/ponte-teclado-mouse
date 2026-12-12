@@ -34,6 +34,8 @@ class MessageTest {
                                 br.com.rafaelbiasi.kvm.core.Side.UP,
                                 new br.com.rafaelbiasi.kvm.core.Glow.Look(0xABCDEF, 100, 200)),
                         new Message.GlowSpot(-5, 1079, 200),
+                        new Message.ReturnGlow(1000),
+                        new Message.ReturnGlow(0),
                         new Message.ClipboardText("Ação\r\n\tçãõ 😀 \u0000fim"));
         for (Message m : all) {
             assertEquals(m, Message.decode(Message.encode(m)));
@@ -80,6 +82,10 @@ class MessageTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> Message.decode(new byte[] {Message.SCREENS, 17}));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Message.decode(new byte[] {Message.RETURN_GLOW, 0x03, (byte) 0xE9}),
+                "alcance acima de 1000 px");
     }
 
     @Test

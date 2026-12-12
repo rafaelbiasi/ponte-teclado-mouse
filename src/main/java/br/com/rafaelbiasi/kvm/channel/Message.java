@@ -26,6 +26,7 @@ public sealed interface Message {
     int CLIPBOARD_TEXT = 7;
     int GLOW_STYLE = 8;
     int GLOW_SPOT = 9;
+    int RETURN_GLOW = 10;
 
     /** Maior mensagem aceita, para que dados estranhos não ocupem a memória. */
     int MAX_SIZE = 4096;
@@ -152,6 +153,18 @@ public sealed interface Message {
         }
     }
 
+    /**
+     * Do computador local, durante o controle: o computador remoto acende ele mesmo o brilho da
+     * borda de retorno, a partir do próprio ponteiro, até {@code reach} pixels dela; 0 deixa de
+     * acender (RF-152). Enviada quando muda.
+     */
+    record ReturnGlow(int reach) implements Message {
+        @Override
+        public int type() {
+            return RETURN_GLOW;
+        }
+    }
+
     static byte[] encode(Message m) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(m.type());
@@ -208,6 +221,7 @@ public sealed interface Message {
                 int32(out, g.y());
                 out.write(g.level());
             }
+            case ReturnGlow g -> int16(out, g.reach());
         }
         return out.toByteArray();
     }
@@ -300,6 +314,8 @@ public sealed interface Message {
                                         coordinate(b.getInt()),
                                         coordinate(b.getInt()),
                                         b.get() & 0xFF);
+                        case RETURN_GLOW ->
+                                new ReturnGlow(range(b.getShort() & 0xFFFF, 0, Glow.MAX_REACH));
                         default -> throw new IllegalArgumentException("tipo desconhecido");
                     };
             if (b.hasRemaining()) {
