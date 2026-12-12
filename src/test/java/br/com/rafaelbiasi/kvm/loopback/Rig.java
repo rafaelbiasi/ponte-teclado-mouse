@@ -80,8 +80,8 @@ final class Rig implements AutoCloseable {
         set(settings, Settings.RECONNECT_SECONDS, 1);
         set(settings, Settings.CHANNEL_ENABLED, withChannel);
         set(settings, Settings.SCREENS, screens);
-        set(settings, Settings.CLIPBOARD, Settings.ClipboardMode.BOTH);
-        set(remoteSettings, Settings.CLIPBOARD, Settings.ClipboardMode.BOTH);
+        set(settings, Settings.CLIPBOARD_TO_REMOTE, true);
+        set(settings, Settings.CLIPBOARD_FROM_REMOTE, true);
         for (int i = 0; i < changes.length; i += 2) {
             set(settings, changes[i], changes[i + 1]);
             set(remoteSettings, changes[i], changes[i + 1]);
@@ -111,11 +111,12 @@ final class Rig implements AutoCloseable {
                         },
                         new ActiveLinkFile(loop.directory));
         controller.onFailure(reason -> connection.recover(reason, true));
-        localSync = new ClipboardSync(settings, log, localClipboard);
+        localSync = new ClipboardSync(settings, log, localClipboard, false);
         connection.useChannels(this::newChannel);
         if (withChannel) {
             localSync.start();
-            remoteSync = new ClipboardSync(remoteSettings, remoteLog, remoteClipboard).start();
+            remoteSync =
+                    new ClipboardSync(remoteSettings, remoteLog, remoteClipboard, true).start();
             agent =
                     new RemoteAgent(
                                     new WindowsHidPort(),

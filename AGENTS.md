@@ -54,6 +54,9 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
   testes por `Bench`.
 - Uma configuração nova é uma constante em `Settings`, incluída em `Settings.ALL`. A janela de configurações a mostra
   sozinha. A exceção é `ADAPTER_SEEN`, gravada pela própria aplicação (RF-109).
+- Uma configuração que valha para os dois computadores fica só no computador local, que a informa ao computador
+  remoto pelo canal, como copiar e colar e o brilho na borda (RF-154). A janela do computador remoto não ganha
+  escolhas desse tipo.
 - `tmp/` é uma pasta local, fora do Git e do build. Não a altere.
 - O hook `.githooks/pre-commit` (ativado por `git config core.hooksPath .githooks`) confere, em uma cópia do que está
   incluído no commit (`target/pre-commit`), a formatação dos arquivos Java, a compilação e os testes. Se encontrar

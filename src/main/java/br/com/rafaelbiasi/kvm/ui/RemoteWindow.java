@@ -58,8 +58,6 @@ public final class RemoteWindow {
     private final JLabel control = new JLabel();
     private final JTextArea screens = new JTextArea(4, 50);
     private final JTextArea log = new JTextArea(10, 60);
-    private final JComboBox<Settings.ClipboardMode> clipboardMode =
-            new JComboBox<>(Settings.ClipboardMode.values());
     private final JLabel clipboard = new JLabel();
     private final JButton sendCopy = new JButton(Texts.get("mainWindow.sendCopy"));
     private final JButton cancelCopy = new JButton(Texts.get("mainWindow.cancelCopy"));
@@ -130,22 +128,9 @@ public final class RemoteWindow {
         actions.add(new JLabel(Texts.get("remoteWindow.language")));
         actions.add(language());
 
-        // Sem a janela de configurações neste papel, a permissão é escolhida aqui (RF-134).
-        clipboardMode.setRenderer(labels());
-        clipboardMode.setSelectedItem(app.settings.get(Settings.CLIPBOARD));
-        clipboardMode.addActionListener(e -> {
-            Settings.ClipboardMode mode = (Settings.ClipboardMode) clipboardMode.getSelectedItem();
-            try {
-                app.settings.set(Settings.CLIPBOARD, mode);
-            } catch (IOException ex) {
-                app.log.warn(Texts.get("remoteWindow.notSaved", ex.getMessage()));
-            }
-        });
         sendCopy.addActionListener(e -> app.clipboard.sendWaiting());
         cancelCopy.addActionListener(e -> app.clipboard.cancel());
         JPanel copy = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
-        copy.add(new JLabel(Texts.get("remoteWindow.clipboardMode")));
-        copy.add(clipboardMode);
         copy.add(clipboard);
         copy.add(sendCopy);
         copy.add(cancelCopy);

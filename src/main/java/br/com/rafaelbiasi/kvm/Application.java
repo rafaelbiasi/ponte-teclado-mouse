@@ -67,7 +67,7 @@ public final class Application {
         marker = new ActiveLinkFile(directory);
         input = new WindowsInput(new SystemEvents());
         controller = new Controller(input, settings, log);
-        clipboard = new ClipboardSync(settings, log, new WindowsClipboard());
+        clipboard = new ClipboardSync(settings, log, new WindowsClipboard(), false);
         pairing = Pairing.load(new WindowsVault(directory.resolve(VAULT)), log::warn);
         input.bind(controller);
         EdgeGlowWindow glow = new EdgeGlowWindow(log::warn);

@@ -69,22 +69,6 @@ public final class Settings {
         ONE_TO_ONE;
     }
 
-    /** Copiar e colar com o outro computador, permitido em cada um deles (RF-134). */
-    public enum ClipboardMode implements Labeled {
-        OFF,
-        BOTH,
-        SEND,
-        RECEIVE;
-
-        public boolean sends() {
-            return this == BOTH || this == SEND;
-        }
-
-        public boolean receives() {
-            return this == BOTH || this == RECEIVE;
-        }
-    }
-
     private static final String CONNECTION = "connection";
     private static final String PORTALS = "portals";
     private static final String INPUT = "input";
@@ -273,8 +257,17 @@ public final class Settings {
             Setting.integer("canal.posicao.espera", CHANNEL, "ms", 300, 100, 3000);
     public static final Setting<Integer> CHANNEL_BLOCK =
             Setting.integer("canal.bloco", CHANNEL, "bytes", 16, 16, 63);
-    public static final Setting<ClipboardMode> CLIPBOARD =
-            Setting.choice("area.transferencia", CHANNEL, ClipboardMode.OFF);
+
+    /**
+     * Copiar e colar em cada sentido, definido só no computador local, que o informa ao computador
+     * remoto (RF-134 e RF-154).
+     */
+    public static final Setting<Boolean> CLIPBOARD_TO_REMOTE =
+            Setting.toggle("area.transferencia.para.remoto", CHANNEL, false);
+
+    public static final Setting<Boolean> CLIPBOARD_FROM_REMOTE =
+            Setting.toggle("area.transferencia.do.remoto", CHANNEL, false);
+
     public static final Setting<Integer> CLIPBOARD_CONFIRM =
             Setting.integer("area.transferencia.confirmar", CHANNEL, "KB", 64, 1, 4096);
 
@@ -352,7 +345,8 @@ public final class Settings {
                     CHANNEL_ABSENCE,
                     CHANNEL_POSITION_WAIT,
                     CHANNEL_BLOCK,
-                    CLIPBOARD,
+                    CLIPBOARD_TO_REMOTE,
+                    CLIPBOARD_FROM_REMOTE,
                     CLIPBOARD_CONFIRM,
                     CONNECT_TIMEOUT,
                     REPLY_TIMEOUT,
@@ -418,6 +412,7 @@ public final class Settings {
             warnings.add(() -> Texts.get("settings.unreadable", reason));
             return;
         }
+        migrate(p);
         for (Setting<?> s : STORED) {
             String text = p.getProperty(s.key);
             if (text != null) {
@@ -441,6 +436,24 @@ public final class Settings {
             values.clear();
             warnings.add(() -> Texts.get("settings.conflict", conflict(loaded, List.of())));
         }
+    }
+
+    /**
+     * Antes, uma só escolha de copiar e colar valia nos dois computadores; ela passa aos dois
+     * sentidos (RF-134).
+     */
+    private static void migrate(Properties p) {
+        String old = p.getProperty("area.transferencia");
+        if (old == null
+                || p.getProperty(CLIPBOARD_TO_REMOTE.key) != null
+                || p.getProperty(CLIPBOARD_FROM_REMOTE.key) != null) {
+            return;
+        }
+        p.setProperty(
+                CLIPBOARD_TO_REMOTE.key, String.valueOf(old.equals("BOTH") || old.equals("SEND")));
+        p.setProperty(
+                CLIPBOARD_FROM_REMOTE.key,
+                String.valueOf(old.equals("BOTH") || old.equals("RECEIVE")));
     }
 
     /** Avisos da leitura do arquivo, no idioma em uso. */

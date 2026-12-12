@@ -15,7 +15,8 @@ The idea is to gain productivity by combining a program with a physical device:
 
 Nothing needs to be installed on the remote computer. Optionally, the same application can run there, in the remote
 computer role: both sides talk through the adapter itself, and the screens and the real pointer position are reported
-automatically. Text can also be copied and pasted between the two computers, if allowed on both. Other features are
+automatically. Text can also be copied and pasted between the two computers, in the directions allowed on the local
+computer. Other features are
 [under study](docs/evolucao-comunicacao-bidirecional.md) (in Portuguese). The current behavior is defined in the
 [functional specification](docs/especificacao-funcional.md) (in Portuguese).
 
@@ -93,11 +94,11 @@ another identity is presenting itself. To pair again, delete the `canal.chave` f
 reopen the application. If that file cannot be read, the application keeps it as `canal.chave.invalida` and asks for
 pairing again.
 
-**Copy and paste** is off by default. To use it, choose the direction on both computers: on the local computer, in
-**Settings → Remote program**; on the remote computer, in the application's window. Only text is sent, and only what
-is copied after that. The text is compressed; if it is still over 64 KB, sending waits for the **Send copy** button,
-which shows the estimated time (about 6 KB/s with the mouse still). Above 4 MB, nothing is sent. Passwords copied
-from password managers are not sent.
+**Copy and paste** is off by default. To use it, turn on each direction on the local computer, in **Settings → Remote
+program**: from the local computer to the remote one, and from the remote computer to the local one. The remote computer
+follows that choice and has none of its own. Only text is sent, and only what is copied after that. The text is
+compressed; if it is still over 64 KB, sending waits for the **Send copy** button, which shows the estimated time (about
+6 KB/s with the mouse still). Above 4 MB, nothing is sent. Passwords copied from password managers are not sent.
 
 Before the first use, validate the adapter's channel, with the Bridge closed on the local computer, by running on both
 computers at the same time, in a console:
@@ -225,8 +226,9 @@ file, the role of this computer and the language.
 
 ![Application tab of the settings](docs/imagens/en-US/configuracoes-aplicacao.png)
 
-**Remote program:** use of the remote computer's program, pointer speed with the real position and the direction of
-copy and paste, off by default.
+**Remote program:** use of the remote computer's program, pointer speed with the real position and the two directions
+of copy and paste, off by default. The settings that apply to both computers are only here, and the local computer
+sends them to the remote one.
 
 ![Remote program tab of the settings](docs/imagens/en-US/configuracoes-programa-remoto.png)
 
@@ -252,7 +254,8 @@ Appears when the application runs with `--papel=remoto`. Closing the window does
   incompatible with the local computer's" or "Disabled due to data with an invalid tag", with the reason when there
   is a problem.
 - **Screens reported to the local computer:** position, size and scale of each screen of this computer.
-- **Clipboard:** chooses the direction of copy and paste on this computer.
+- **Clipboard:** the directions of copy and paste in effect, chosen on the local computer, with **Send copy** and
+  **Cancel copy**.
 - **Actions:** **Use as local computer** reopens the application in the normal role; **Language** chooses the
   language, which applies on reopening; **Exit** closes it.
 - **Log:** the events on this side.
@@ -261,8 +264,8 @@ Appears when the application runs with `--papel=remoto`. Closing the window does
 
 - **What is typed is not stored**, and the application does not use the network. The event log stays in memory and,
   if enabled in **Settings → Application**, also in `registro.txt`, in the settings folder, with the same content.
-- **Copy and paste** only works if allowed on both computers. The text goes through the adapter's cable, and the log
-  shows only its size, never its content.
+- **Copy and paste** only works in the directions allowed on the local computer. The text goes through the adapter's
+  cable, and the log shows only its size, never its content.
 - **The channel between the computers is encrypted and authenticated** (ChaCha20-Poly1305), with new keys on every
   connection, and only works between paired computers. Each one's identity is kept in `canal.chave`, protected by
   Windows for the user.

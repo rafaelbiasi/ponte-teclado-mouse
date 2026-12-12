@@ -137,7 +137,6 @@ class TextsTest {
                         Settings.Reach.class,
                         Settings.Role.class,
                         Settings.PointerSpeed.class,
-                        Settings.ClipboardMode.class,
                         Side.class,
                         MotionMode.class,
                         ButtonMode.class,

@@ -14,8 +14,8 @@ A ideia é ganhar produtividade unindo um programa a um dispositivo físico:
 
 No computador remoto, a instalação não é necessária. Opcionalmente, a mesma aplicação pode ser executada nele, no
 papel de computador remoto: os dois lados conversam pelo próprio adaptador, e as telas e a posição real do ponteiro
-passam a ser informadas automaticamente. Também é possível copiar e colar texto entre os dois computadores, se
-permitido nos dois. Outros recursos estão [em estudo](docs/evolucao-comunicacao-bidirecional.md).
+passam a ser informadas automaticamente. Também é possível copiar e colar texto entre os dois computadores, nos
+sentidos permitidos no computador local. Outros recursos estão [em estudo](docs/evolucao-comunicacao-bidirecional.md).
 O comportamento atual está na [especificação funcional](docs/especificacao-funcional.md).
 
 ## Adaptador
@@ -86,11 +86,11 @@ reinstalado nada, recuse: outra identidade está se apresentando. Para refazer o
 `canal.chave` da pasta de configurações e reabra a aplicação. Se esse arquivo não puder ser lido, a aplicação o
 mantém como `canal.chave.invalida` e pede o pareamento de novo.
 
-**Copiar e colar** vem desligado. Para usá-lo, escolha o sentido nos dois computadores: no computador local, em
-**Configurações → Programa remoto**; no computador remoto, na janela da aplicação. Só texto é enviado, e só o que for
-copiado depois disso. O texto é comprimido; se ainda passar de 64 KB, o envio espera o botão **Enviar cópia**, que
-mostra o tempo estimado (cerca de 6 KB/s com o mouse parado). Acima de 4 MB, o envio não acontece.
-Senhas copiadas de gerenciadores de senhas não são enviadas.
+**Copiar e colar** vem desligado. Para usá-lo, ligue cada sentido no computador local, em **Configurações → Programa
+remoto**: do computador local para o remoto e do computador remoto para o local. O computador remoto segue essa escolha
+e não tem uma própria. Só texto é enviado, e só o que for copiado depois disso. O texto é comprimido; se ainda passar de
+64 KB, o envio espera o botão **Enviar cópia**, que mostra o tempo estimado (cerca de 6 KB/s com o mouse parado). Acima
+de 4 MB, o envio não acontece. Senhas copiadas de gerenciadores de senhas não são enviadas.
 
 Antes do primeiro uso, valide o canal do adaptador, com a Ponte fechada no computador local, executando nos dois
 computadores, ao mesmo tempo, em um console:
@@ -217,8 +217,9 @@ gravação do registro em arquivo, o papel deste computador e o idioma.
 
 ![Aba Aplicação das configurações](docs/imagens/pt-BR/configuracoes-aplicacao.png)
 
-**Programa remoto:** uso do programa do computador remoto, velocidade do ponteiro com a posição real e o sentido de
-copiar e colar, desligado por padrão.
+**Programa remoto:** uso do programa do computador remoto, velocidade do ponteiro com a posição real e os dois
+sentidos de copiar e colar, desligados por padrão. As configurações que valem para os dois computadores ficam só aqui,
+e o computador local as informa ao remoto.
 
 ![Aba Programa remoto das configurações](docs/imagens/pt-BR/configuracoes-programa-remoto.png)
 
@@ -244,7 +245,8 @@ Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela 
   "Versão incompatível com a do computador local" ou "Desativado por dados com marca inválida", com o motivo
   quando há um problema.
 - **Telas informadas ao computador local:** posição, tamanho e escala de cada tela deste computador.
-- **Área de transferência:** escolhe o sentido de copiar e colar neste computador.
+- **Área de transferência:** os sentidos de copiar e colar em vigor, escolhidos no computador local, com **Enviar
+  cópia** e **Cancelar cópia**.
 - **Ações:** **Usar como computador local** reabre a aplicação no papel normal; **Idioma** escolhe o idioma, que vale
   ao reabrir; **Encerrar** a fecha.
 - **Registro:** os eventos deste lado.
@@ -254,8 +256,8 @@ Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela 
 - **O que é digitado não é armazenado**, e a aplicação não usa a rede. O registro de eventos fica na memória e, se
   ativado em **Configurações → Aplicação**, também em `registro.txt`, na pasta de configurações, com o mesmo
   conteúdo.
-- **Copiar e colar** só funciona se permitido nos dois computadores. O texto vai pelo cabo do adaptador, e o registro
-  mostra só o tamanho, nunca o conteúdo.
+- **Copiar e colar** só funciona nos sentidos permitidos no computador local. O texto vai pelo cabo do adaptador, e
+  o registro mostra só o tamanho, nunca o conteúdo.
 - **O canal entre os computadores é cifrado e autenticado** (ChaCha20-Poly1305), com chaves novas a cada conexão, e
   só funciona entre computadores pareados. A identidade de cada um fica em `canal.chave`, protegida pelo Windows para
   o usuário.

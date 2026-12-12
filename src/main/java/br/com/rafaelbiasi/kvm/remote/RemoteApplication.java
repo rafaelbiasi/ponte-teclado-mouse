@@ -58,7 +58,7 @@ public final class RemoteApplication {
         logFile = new LogFile(directory, log);
         logFile.apply(settings);
         log.info(Texts.get("app.version", Version.full()));
-        clipboard = new ClipboardSync(settings, log, systemClipboard);
+        clipboard = new ClipboardSync(settings, log, systemClipboard, true);
         agent =
                 new RemoteAgent(
                         port,
