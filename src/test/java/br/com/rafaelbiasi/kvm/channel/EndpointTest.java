@@ -188,7 +188,7 @@ class EndpointTest {
     @Test
     void bulkKeepsItsIntervalDuringControl() { // RF-120
         run(1500);
-        local.endpoint.bulkInterval(Endpoint.CONTROL_BULK_NANOS);
+        local.endpoint.control(true);
         local.max = 16;
         local.endpoint.sendBulk(new Message.ClipboardText(TestText.noise(1_000, 3)));
         int[] blocks = {0};
@@ -204,6 +204,34 @@ class EndpointTest {
         }
         assertTrue(blocks[0] <= 51, blocks[0] + " blocos em 1 s");
         assertTrue(blocks[0] >= 45, blocks[0] + " blocos em 1 s");
+    }
+
+    @Test
+    void lostDataIsResentSoonerDuringControl() { // RF-116, RF-130, Anexo A.9
+        run(1500);
+        boolean[] dropNext = {true};
+        java.util.function.UnaryOperator<byte[]> loseFirstData =
+                s -> {
+                    if (dropNext[0] && Segment.decode(s).kind() == Segment.DATA) {
+                        dropNext[0] = false;
+                        return null;
+                    }
+                    return s;
+                };
+        Message.Place during = new Message.Place(1, 10, 20);
+        local.endpoint.control(true);
+        local.endpoint.send(during);
+        run(60, local, remote, loseFirstData);
+        assertTrue(remote.messages.contains(during), "durante o controle, em até 60 ms");
+
+        Message.Place after = new Message.Place(2, 30, 40);
+        local.endpoint.control(false);
+        dropNext[0] = true;
+        local.endpoint.send(after);
+        run(150, local, remote, loseFirstData);
+        assertFalse(remote.messages.contains(after), "fora do controle, o prazo é maior");
+        run(100, local, remote, loseFirstData);
+        assertTrue(remote.messages.contains(after));
     }
 
     @Test

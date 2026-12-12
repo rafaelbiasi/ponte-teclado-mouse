@@ -304,6 +304,22 @@ O comando também grava em `textos.txt`, na pasta de cada idioma, os textos que 
 mostrar outros, ou um ícone muda, os testes avisam no commit e no CI que as imagens estão desatualizadas, sem impedir
 o commit.
 
+### Testes em laço
+
+Com as duas pontas do cabo do adaptador no mesmo computador, um conjunto de testes usa o adaptador real nos dois
+papéis: a porta serial, como computador local, e o USB, como computador remoto, com o programa do computador remoto
+no canal real. Eles não rodam no commit nem no CI, só quando pedidos, com a Ponte fechada:
+
+```
+./mvnw test -Dtest=LoopbackAcceptance -Dkvm.laco=true
+```
+
+Durante os testes, cerca de dois minutos a 115200, uma janela escura cobre as telas e o teclado e o mouse deste
+computador ficam bloqueados: nada do que o adaptador digita ou clica chega aos programas abertos. **Esc** cancela. A
+porta e a velocidade vêm das configurações da Ponte, que são só lidas, ou de `-Dkvm.laco.porta=COM3` e
+`-Dkvm.laco.velocidade=115200`. Nada é gravado no adaptador, e a área de transferência não é tocada. O roteiro está no
+Anexo C.8 da [especificação](docs/especificacao-funcional.md).
+
 ## Licença
 
 [MIT](LICENSE).

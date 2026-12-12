@@ -168,12 +168,37 @@ class ReliableStreamTest {
     }
 
     @Test
-    void fragmentLargerThanTheCurrentLimitWaits() { // RF-119
+    void retransmitDeadlineCanBeShortened() { // RF-116, Anexo A.9
+        sender.retransmitAfter(ReliableStream.CONTROL_RETRANSMIT_NANOS);
+        sender.add(message(10, 7));
+        byte[] sent = drain(MAX).getFirst(); // perdido
+        now += ReliableStream.CONTROL_RETRANSMIT_NANOS - 1;
+        assertTrue(drain(MAX).isEmpty());
+        now += 2;
+        assertArrayEquals(sent, sender.next(now, MAX));
+    }
+
+    @Test
+    void fragmentCreatedBeforeTheLimitIsResentAsItIsAndTheRestUsesSmallBlocks() { // RF-119
         sender.add(message(100, 12));
         List<byte[]> sent = drain(MAX);
         now += ReliableStream.RETRANSMIT_NANOS + 1;
-        assertNull(sender.next(now, 16), "criado antes do limite atual");
-        assertArrayEquals(sent.get(0), sender.next(now, MAX), "volta depois do controle");
+        sender.add(message(30, 13)); // como o posicionamento pedido na chegada
+        assertArrayEquals(sent.get(0), sender.next(now, 16), "reenviado sem esperar o controle");
+        assertArrayEquals(sent.get(1), sender.next(now, 16));
+        List<byte[]> after = drain(16);
+        assertFalse(after.isEmpty(), "o que vem depois não fica parado");
+        assertTrue(after.stream().allMatch(f -> f.length <= 16), "em blocos pequenos");
+        for (byte[] f : sent) {
+            deliver(f);
+        }
+        for (byte[] f : after) {
+            deliver(f);
+        }
+        acknowledge();
+        runToEnd(16);
+        assertEquals(2, completed.size());
+        assertArrayEquals(message(30, 13), completed.getLast());
     }
 
     @Test
