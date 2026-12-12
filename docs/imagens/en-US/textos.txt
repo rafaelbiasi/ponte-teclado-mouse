@@ -4,98 +4,91 @@
 Título: Keyboard and Mouse Bridge 1.0.0
 
 [Configurações: Connection]
-Port | Default: COM3. Limits: available ports
-Baud rate | Default: 115200. Limits: value from the list or another positive number
-Adapter address | Default: 0. Limits: 0 to 254
-Connect on startup | Default: On
-Locate the adapter automatically | Default: On
-Ports excluded from the search | Default: None. Limits: ports separated by commas
-Reconnect automatically | Default: On
-Interval between reconnections | Default: 5. Limits: 1 to 300 s
+Port
+Baud rate
+Adapter address
+Connect on startup
+Locate the adapter automatically
+Ports excluded from the search
+Reconnect automatically
+Interval between reconnections
 
 [Configurações: Screen and portals]
-Default: one 1920 × 1080 screen. Limits: 1 to 16 screens, from 320 × 200 to 15360 × 8640
-Reach of exact positioning | Default: Primary screen
-Extra push to return, outside the primary screen | Default: 50. Limits: 0 to 1000 px
-Side of the remote computer | Default: Left
-Edges that work as a portal | Default: All
-Participating monitors | Default: All. Limits: all or a selection
-Confirm mapping on connect | Default: On
-Arm portals on connect | Default: On
-Disarm portals when the monitors change | Default: On
-Restore portals when the session returns | Default: On
-Ends excluded from the portal | Default: 8. Limits: 0 to 200 px
-Distance for the portal to become ready | Default: 32. Limits: 2 to 500 px
-Pointer distance from the edge on return | Default: 12. Limits: 1 to 499 px
-Glow on the edge when approaching it | Default: On
-Glow color | Default: #3AA0FF. Limits: color as #RRGGBB
-Glow concentration around the pointer | Default: 75. Limits: 0 to 100 % (0: diffuse; 100: only around the pointer)
-Glow thickness, from the edge | Default: 12. Limits: 2 to 200 px
-Distance from the edge to light the glow | Default: 64. Limits: 8 to 1000 px
+Reach of exact positioning
+Extra push to return, outside the primary screen
+Side of the remote computer
+Edges that work as a portal
+Participating monitors
+Disarm portals when the monitors change
+Restore portals when the session returns
+Ends excluded from the portal
+Distance for the portal to become ready
+Pointer distance from the edge on return
+Glow on the edge when approaching it
+Glow color
+Glow concentration around the pointer
+Glow thickness, from the edge
+Distance from the edge to light the glow
 
 [Configurações: Mouse, keyboard and shortcuts]
-Remote pointer sensitivity | Default: 1.0. Limits: 0.1 to 10.0
-Wheel steps per physical step | Default: 1. Limits: 1 to 10
-Wheel direction | Default: Normal
-Side buttons | Default: Equivalent action
-Horizontal wheel | Default: Equivalent action
-Motion from position sources | Default: Automatic
-Target of the media keys | Default: Remote computer
-Synchronize Num, Caps and Scroll Lock | Default: On
-Emergency shortcut | Default: Ctrl + Alt + Shift + F12. Limits: valid combination
-Shortcut to switch control | Default: Ctrl + Alt + Shift + F11. Limits: valid combination or none
-Shortcut to send Ctrl+Alt+Del | Default: Ctrl + Alt + Shift + F10. Limits: valid combination or none
-Shortcut to recenter the pointer | Default: Ctrl + Alt + Shift + F9. Limits: valid combination or none
+Remote pointer sensitivity
+Wheel steps per physical step
+Wheel direction
+Side buttons
+Horizontal wheel
+Motion from position sources
+Target of the media keys
+Synchronize Num, Caps and Scroll Lock
+Emergency shortcut
+Shortcut to switch control
+Shortcut to send Ctrl+Alt+Del
+Shortcut to recenter the pointer
 
 [Configurações: Application]
-Start with Windows | Default: Off
-Start minimized to the tray | Default: Off
-On minimize | Default: Go to the tray
-On closing the window | Default: Exit
-Windows notifications | Default: Failures only
-Window updates per second | Default: 10. Limits: 1 to 60
-Log size | Default: 24000. Limits: 1000 to 1000000 characters
-Write the log to a file | Default: Off
-Size of each log file | Default: 1024. Limits: 16 to 102400 KB
-Previous log files kept | Default: 3. Limits: 0 to 10
-Language (applies on reopening) | Default: Automatic (system language)
-Role of this computer (applies on reopening) | Default: Local computer
+Start with Windows
+Start minimized to the tray
+On minimize
+On closing the window
+Windows notifications
+Window updates per second
+Log size
+Write the log to a file
+Size of each log file
+Previous log files kept
+Language (applies on reopening)
+Role of this computer (applies on reopening)
 
 [Configurações: Remote program]
-Use the remote computer's program, if present | Default: On
-Pointer speed with the real position | Default: From the remote computer
-Time to notice the program is absent | Default: 3. Limits: 1 to 30 s
-Time without the real position before using the estimate | Default: 300. Limits: 100 to 3000 ms
-Maximum block size during control | Default: 16. Limits: 16 to 63 bytes
-Copy and paste with the other computer | Default: Off
-Send without asking for confirmation up to (compressed) | Default: 64. Limits: 1 to 4096 KB
+Use the remote computer's program, if present
+Pointer speed with the real position
+Time to notice the program is absent
+Time without the real position before using the estimate
+Maximum block size during control
+Copy and paste with the other computer
+Send without asking for confirmation up to (compressed)
 
 [Configurações: Advanced]
-Maximum duration of a connection attempt | Default: 5. Limits: 1 to 30 s
-Wait for the adapter's response | Default: 500. Limits: 100 to 2000 ms
-Health check interval | Default: 250. Limits: 100 to 5000 ms
-Maximum queued commands | Default: 128. Limits: 16 to 1024
-Capture stall timeout | Default: 1.5. Limits: 0.5 to 5.0 s
-Wait for the capture to start | Default: 10. Limits: 1 to 60 s
-Wait for the adapter on exit | Default: 3. Limits: 0 to 10 s
-Maximum displacement per message | Default: 127. Limits: 1 to 127 units
-Sending of mouse buttons | Default: Automatic
-Displacement of the hybrid test | Default: 64. Limits: 1 to 127 units
-Direction of the hybrid test | Default: Below
+Maximum duration of a connection attempt
+Wait for the adapter's response
+Health check interval
+Maximum queued commands
+Capture stall timeout
+Wait for the capture to start
+Wait for the adapter on exit
+Maximum displacement per message
+Sending of mouse buttons
 
 [MainWindow]
 Connect
 Disconnect
 Locate
-Mapping confirmed
-Enable automatic portals
+Arm portals
 Send Ctrl+Alt+Del
 Recenter pointer
 Calibrate screens
 Adapter baud rate
 Send copy
 Cancel copy
-Send test
 COM100
 Release control
 Settings
@@ -103,11 +96,10 @@ Connection
 Port
 Baud rate
 Address
+Disarm portals
 Safety
 Status
 Actions
-The adapter's confirmation means the command was accepted; watch the effect on the remote computer.
-Diagnostics
 Monitors
 Log
 Source monitor
@@ -179,13 +171,19 @@ Restore all defaults
 Erase data and exit
 Save
 Cancel
+ScrollBar.width
 Default
 Restore the default of: %s
-Default: one 1920 × 1080 screen. Limits: %s
-All
-None
-Default: %s
-Default: %s. Limits: %s
+Limits: %s
+Help
+&amp;
+&lt;
+&gt;
+<br>
+<html><div style='width:320px'>
+</div></html>
+<html>
+</html>
 On
 Choose the color
 Ctrl
@@ -195,6 +193,7 @@ None
 Ctrl+
 Alt+
 Shift+
+All
 Participating monitors: choose at least one or check All.
 The changes apply now, but could not be saved: %s
 For the pointer to be precise on every screen, turn off in Windows on the remote computer:
