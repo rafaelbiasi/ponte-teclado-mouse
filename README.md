@@ -101,9 +101,22 @@ pairing again.
 **Copy and paste** is off by default. To use it, turn on each direction on the local computer, in **Settings → Remote
 program**: from the local computer to the remote one, and from the remote computer to the local one. The remote computer
 follows that choice and has none of its own. Only text is sent, and only what is copied after that. The text is
-compressed; if it is still over 64 KB (a limit set on the local computer, for both computers), sending waits for the
-**Send copy** button, which shows the estimated time (about 6 KB/s with the mouse still). Above 4 MB, nothing is sent.
-Passwords copied from password managers are not sent.
+compressed; if it is still over 256 KB (a limit set on the local computer, for both computers and also for files),
+sending waits for the **Send copy** button, which warns that sending will be slow and shows the size and the estimated
+time (about 7 KB/s with the mouse still, 5 to 9 times slower with the mouse in use) before asking for confirmation.
+Above 4 MB, nothing is sent. Passwords copied from password managers are not sent. A new copy replaces the one being
+sent.
+
+**Sending files** is off by default and must be allowed on both computers, since each one may have its own sharing
+rules: on the local computer, in **Settings → Remote program**, and on the remote computer, in its own window. Each one
+chooses whether it sends, whether it receives and the single folder for received files (by default, Downloads). Use
+**Send file...** in the **Transfers** area to choose a file, of up to 64 MB. Above 256 KB compressed, the application
+warns that sending will be slow, with the size and the estimated time, and asks for confirmation. One file goes at a
+time, compressed and encrypted like copied text, and it pauses while copied text is being sent, continuing on its own
+afterwards. While it arrives, the file has a temporary name (`~ponte-....parcial`) in the folder; it only gets its
+name after being checked, never replaces an existing file (it becomes `name (1).ext`) and is never opened. If the cable
+or the channel drops, sending continues from where it stopped when the channel returns. **Cancel file**, on either
+computer, stops it and erases what had arrived.
 
 Before the first use, validate the adapter's channel, with the Bridge closed on the local computer, by running on both
 computers at the same time, in a console:
@@ -181,9 +194,10 @@ Opens when the application starts on the local computer and is updated continuou
   adapter on the available ports.
 - **Status:** the local monitor the pointer left from, the monitor and the pointer position on the remote computer
   (exact, estimated or real), the adapter's confirmed and pending commands, the remote keyboard lights, the remote
-  computer's program and the clipboard. **Send copy** and **Cancel copy** appear next to it when a large copied text
-  is waiting for the request to send it.
+  computer's program.
 - **Monitors:** next to the status, name, position and size of each monitor of the local computer.
+- **Transfers:** copy and paste and files, each with its status, progress bar and cancel button: **Send copy** appears
+  when a large copied text is waiting for confirmation, and **Send file...** chooses a file to send.
 - **Actions:** send Ctrl+Alt+Del, move the pointer to the center of the remote primary monitor, calibrate the remote
   monitors, read and write the adapter's baud rate and open the settings. Buttons that depend on the adapter are
   unavailable without a connection.
@@ -234,9 +248,10 @@ file, the language, the theme and the role of this computer.
 
 ![Application tab of the settings](docs/imagens/en-US/configuracoes-aplicacao.png)
 
-**Remote program:** use of the remote computer's program, pointer speed with the real position and the two directions
-of copy and paste, off by default. The settings that apply to both computers are only here, and the local computer
-sends them to the remote one.
+**Remote program:** use of the remote computer's program, pointer speed with the real position, the two directions
+of copy and paste, off by default, the limit above which copied text and files ask for confirmation, and sending and
+receiving files on this computer, with the folder for received files. The settings that apply to both computers are
+only here, and the local computer sends them to the remote one; the file choices are each computer's own.
 
 ![Remote program tab of the settings](docs/imagens/en-US/configuracoes-programa-remoto.png)
 
@@ -272,8 +287,9 @@ Appears when the application runs with `--papel=remoto`. Closing the window does
   incompatible with the local computer's" or "Disabled due to data with an invalid tag", with the reason when there
   is a problem.
 - **Monitors reported to the local computer:** position, size and scale of each monitor of this computer.
-- **Clipboard:** the directions of copy and paste in effect, chosen on the local computer, with **Send copy** and
-  **Cancel copy**.
+- **Transfers:** copy and paste, in the directions chosen on the local computer, and files, with progress bars,
+  **Send copy**, **Cancel copy**, **Send file...** and **Cancel file**. Below them, whether this computer sends and
+  receives files and the folder for received files, which are its own choices.
 - **Actions:** **Use as local computer** reopens the application in the normal role; **Language** chooses the
   language, which applies on reopening; **Theme** chooses the theme of this computer, at once; **Exit** closes it.
 - **Log:** the events on this side.
@@ -284,6 +300,9 @@ Appears when the application runs with `--papel=remoto`. Closing the window does
   if enabled in **Settings → Application**, also in `registro.txt`, in the settings folder, with the same content.
 - **Copy and paste** only works in the directions allowed on the local computer. The text goes through the adapter's
   cable, and the log shows only its size, never its content.
+- **Files** are only sent when you choose them, and only arrive if the other computer allows receiving them. They
+  arrive only in the chosen folder: received names cannot point outside it, no file is replaced and nothing is opened
+  or run. The log shows the name and the size, never the content.
 - **The channel between the computers is encrypted and authenticated** (ChaCha20-Poly1305), with new keys on every
   connection, and only works between paired computers. Each one's identity is kept in `canal.chave`, protected by
   Windows for the user.
@@ -310,6 +329,7 @@ In `src/main/java/br/com/rafaelbiasi/kvm`:
 - `channel`: data channel with the remote computer's program (format, acknowledgment and retransmission)
 - `remote`: the remote computer role, with no dependency on Windows
 - `clipboard`: copy and paste through the channel, the same in both roles
+- `files`: sending files through the channel, the same in both roles and with no dependency on Windows
 - `windows`: routing of the keyboard and mouse, pointer, single instance and recovery helper process
 - `i18n`: languages and texts; the translations are in `src/main/resources/br/com/rafaelbiasi/kvm/i18n`
 - `config` and `ui`: settings and interface, with the themes drawn by [FlatLaf](https://www.formdev.com/flatlaf/)
