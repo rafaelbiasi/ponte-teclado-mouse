@@ -14,7 +14,6 @@ import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Controller;
-import br.com.rafaelbiasi.kvm.core.DiagnosticTest;
 import br.com.rafaelbiasi.kvm.core.Monitor;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.core.RemotePointer;
@@ -41,7 +40,6 @@ import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
@@ -73,8 +71,7 @@ public final class MainWindow {
     private final JButton locate = new JButton(Texts.get("mainWindow.locate"));
 
     private final JLabel emergency = new JLabel();
-    private final JCheckBox mapping = new JCheckBox(Texts.get("mainWindow.mapping"));
-    private final JCheckBox armed = new JCheckBox(Texts.get("mainWindow.armed"));
+    private final JButton arm = new JButton(Texts.get("mainWindow.arm"));
 
     private final JLabel state = new JLabel();
     private final JLabel origin = new JLabel();
@@ -92,8 +89,6 @@ public final class MainWindow {
     private final JButton adapterBaud = new JButton(Texts.get("mainWindow.adapterBaud"));
     private final JButton sendCopy = new JButton(Texts.get("mainWindow.sendCopy"));
     private final JButton cancelCopy = new JButton(Texts.get("mainWindow.cancelCopy"));
-    private final JComboBox<DiagnosticTest> tests = new JComboBox<>(DiagnosticTest.values());
-    private final JButton sendTest = new JButton(Texts.get("mainWindow.sendTest"));
     private final JTextArea monitors = new JTextArea(3, 40);
     private final JTextArea log = new JTextArea(10, 70);
 
@@ -159,7 +154,15 @@ public final class MainWindow {
                                 disconnect,
                                 locate,
                                 release)));
-        top.add(section(Texts.get("mainWindow.safety"), row(emergency, mapping, armed)));
+        // A mesma largura nos dois textos, para a linha não mudar ao armar e desarmar.
+        Dimension armSize = arm.getPreferredSize();
+        arm.setText(Texts.get("mainWindow.disarm"));
+        Dimension disarmSize = arm.getPreferredSize();
+        arm.setPreferredSize(
+                new Dimension(
+                        Math.max(armSize.width, disarmSize.width),
+                        Math.max(armSize.height, disarmSize.height)));
+        top.add(section(Texts.get("mainWindow.safety"), row(emergency, arm)));
         top.add(section(Texts.get("mainWindow.situation"), situation()));
         top.add(
                 section(
@@ -172,12 +175,6 @@ public final class MainWindow {
                                 configure,
                                 sendCopy,
                                 cancelCopy)));
-        JPanel diagnostics = new JPanel(new BorderLayout());
-        diagnostics.add(row(tests, sendTest), BorderLayout.NORTH);
-        JLabel note = new JLabel(Texts.get("mainWindow.testNote"));
-        note.setBorder(BorderFactory.createEmptyBorder(0, 6, 4, 6));
-        diagnostics.add(note, BorderLayout.SOUTH);
-        top.add(section(Texts.get("mainWindow.diagnostics"), diagnostics));
         top.add(section(Texts.get("mainWindow.monitors"), new JScrollPane(monitors)));
 
         JPanel content = new JPanel(new BorderLayout());
@@ -267,12 +264,8 @@ public final class MainWindow {
         connect.addActionListener(e -> withParameters(app.connection::connect));
         locate.addActionListener(e -> withParameters(app.connection::locate));
         disconnect.addActionListener(e -> app.connection.disconnect());
-        mapping.addActionListener(e -> {
-            boolean on = mapping.isSelected();
-            app.control(() -> controller.confirmMapping(on));
-        });
-        armed.addActionListener(e -> {
-            boolean on = armed.isSelected();
+        arm.addActionListener(e -> {
+            boolean on = !controller.armed();
             app.control(() -> controller.arm(on));
         });
         ctrlAltDel.addActionListener(e -> app.control(controller::sendCtrlAltDel));
@@ -281,10 +274,6 @@ public final class MainWindow {
         adapterBaud.addActionListener(e -> changeAdapterBaud());
         sendCopy.addActionListener(e -> app.clipboard.sendWaiting());
         cancelCopy.addActionListener(e -> app.clipboard.cancel());
-        sendTest.addActionListener(e -> {
-            DiagnosticTest t = (DiagnosticTest) tests.getSelectedItem();
-            app.control(() -> controller.runTest(t));
-        });
         frame.addWindowListener(
                 new WindowAdapter() {
                     @Override
@@ -456,10 +445,8 @@ public final class MainWindow {
                 Texts.get(
                         "mainWindow.emergency",
                         app.settings.get(Settings.HOTKEY_EMERGENCY).label()));
-        mapping.setSelected(controller.mappingConfirmed());
-        mapping.setEnabled(healthy);
-        armed.setSelected(controller.armed());
-        armed.setEnabled(healthy);
+        arm.setText(Texts.get(controller.armed() ? "mainWindow.disarm" : "mainWindow.arm"));
+        arm.setEnabled(healthy);
 
         String portals =
                 healthy
@@ -523,8 +510,7 @@ public final class MainWindow {
         ctrlAltDel.setEnabled(healthy);
         recenter.setEnabled(healthy);
         adapterBaud.setEnabled(phase == Phase.CONNECTED && healthy && s == ControlState.LOCAL);
-        sendTest.setEnabled(controller.testsAllowed());
-        calibrate.setEnabled(controller.testsAllowed());
+        calibrate.setEnabled(controller.calibrationAllowed());
         // Com as telas informadas pelo computador remoto, a calibração não é necessária (RF-125).
         RemoteInfo remote = controller.remoteInfo();
         calibrate.setVisible(remote == null || remote.layout() == null);

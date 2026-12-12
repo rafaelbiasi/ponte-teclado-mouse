@@ -17,10 +17,9 @@ import java.util.Set;
 
 /**
  * Textos que as imagens de {@code docs/imagens/<idioma>} mostram, sem abrir nenhuma janela: o
- * título, as configurações de cada aba, com padrão e limites, e os textos que o código das janelas
- * usa, no idioma das imagens. O gerador ({@link DocumentationImages}) os grava em {@link #FILE}
- * junto com as imagens, e {@code DocumentationImagesCurrentTest} avisa quando eles mudam sem as
- * imagens.
+ * título, as configurações de cada aba e os textos que o código das janelas usa, no idioma das
+ * imagens. O gerador ({@link DocumentationImages}) os grava em {@link #FILE} junto com as imagens,
+ * e {@code DocumentationImagesCurrentTest} avisa quando eles mudam sem as imagens.
  *
  * <p>Só o que vem do código entra aqui: o registro, os monitores e as portas, que dependem do
  * computador e do momento, ficam de fora.
@@ -72,9 +71,9 @@ final class DocumentationTexts {
                 out.add("");
                 out.add("[Configurações: " + group + "]");
             }
-            out.add(
-                    (s.kind == Setting.Kind.SCREENS ? "" : s.label() + " | ")
-                            + SettingsDialog.hintText(s));
+            if (s.kind != Setting.Kind.SCREENS) {
+                out.add(s.label());
+            }
         }
         for (String name : SOURCES) {
             out.add("");
