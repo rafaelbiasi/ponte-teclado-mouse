@@ -14,6 +14,12 @@ import java.util.List;
 final class ReliableStream {
     static final long RETRANSMIT_NANOS = 200_000_000L;
 
+    /**
+     * Prazo de reenvio durante o controle do computador remoto: com os dois sentidos em uso, o
+     * adaptador perde blocos (Anexo A.9), e o posicionamento na chegada tem 300 ms (RF-130).
+     */
+    static final long CONTROL_RETRANSMIT_NANOS = 40_000_000L;
+
     /** Fragmentos enviados e ainda não confirmados, no máximo. */
     static final int WINDOW = 4;
 
@@ -36,6 +42,7 @@ final class ReliableStream {
     private int nextSeq;
     private int resendIndex;
     private long baseSentAt;
+    private long retransmitNanos = RETRANSMIT_NANOS;
 
     /** A mensagem em andamento foi cancelada: falta avisar a outra ponta. */
     private boolean abortDue;
@@ -54,6 +61,11 @@ final class ReliableStream {
     /** Mensagem a enviar, já cifrada ou da troca de chaves. */
     void add(byte[] message) {
         outgoing.add(message);
+    }
+
+    /** Prazo sem confirmação para recomeçar do primeiro fragmento não confirmado. */
+    void retransmitAfter(long nanos) {
+        retransmitNanos = nanos;
     }
 
     /** Volta ao início, numa sessão nova. */
@@ -105,14 +117,13 @@ final class ReliableStream {
     }
 
     byte[] next(long now, int max) {
-        if (!unacked.isEmpty() && resendIndex > 0 && now - baseSentAt > RETRANSMIT_NANOS) {
+        if (!unacked.isEmpty() && resendIndex > 0 && now - baseSentAt > retransmitNanos) {
             resendIndex = 0; // volta ao primeiro não confirmado
         }
         if (resendIndex < unacked.size()) {
+            // Um fragmento criado antes do limite atual volta como está: esperar o fim do controle
+            // pararia tudo o que vem depois dele, como o posicionamento na chegada (RF-119).
             Fragment f = unacked.get(resendIndex);
-            if (f.segment().length > max) {
-                return null; // criado antes do limite atual; espera o fim do controle (RF-119)
-            }
             if (resendIndex++ == 0) {
                 baseSentAt = now;
             }

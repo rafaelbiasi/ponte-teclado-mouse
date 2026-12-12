@@ -213,7 +213,7 @@ public final class Settings {
                     Glow.Look.MIN_THICKNESS,
                     Glow.Look.MAX_THICKNESS);
     public static final Setting<Integer> GLOW_DISTANCE =
-            Setting.integer("portal.brilho.distancia", PORTALS, "px", 64, 8, 1000);
+            Setting.integer("portal.brilho.distancia", PORTALS, "px", 64, 8, Glow.MAX_REACH);
 
     public static final Setting<Double> SENSITIVITY =
             Setting.decimal("mouse.sensibilidade", INPUT, "", 1, 0.1, 10);

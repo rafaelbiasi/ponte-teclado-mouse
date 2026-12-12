@@ -313,6 +313,22 @@ The command also writes to `textos.txt`, in each language's folder, the texts th
 interface starts showing others, or an icon changes, the tests warn on commit and in CI that the images are out of
 date, without preventing the commit.
 
+### Loopback tests
+
+With both ends of the adapter's cable on the same computer, a set of tests uses the real adapter in both roles: the
+serial port, as the local computer, and the USB, as the remote computer, with the remote computer's program on the
+real channel. They do not run on commit or in CI, only when asked for, with the Bridge closed:
+
+```
+./mvnw test -Dtest=LoopbackAcceptance -Dkvm.laco=true
+```
+
+During the tests, about two minutes at 115200, a dark window covers the screens and this computer's keyboard and mouse
+are blocked: nothing the adapter types or clicks reaches the open programs. **Esc** cancels. The port and the speed
+come from the Bridge's settings, which are only read, or from `-Dkvm.laco.porta=COM3` and
+`-Dkvm.laco.velocidade=115200`. Nothing is written to the adapter, and the clipboard is not touched. The procedure is
+in Annex C.8 of the [specification](docs/especificacao-funcional.md).
+
 ## License
 
 [MIT](LICENSE).

@@ -99,6 +99,9 @@ public final class Endpoint {
     public static final int FEATURE_CLIPBOARD = 4;
     public static final int FEATURE_GLOW = 8;
 
+    /** O computador remoto acende o próprio brilho da borda de retorno (RF-152). */
+    public static final int FEATURE_RETURN_GLOW = 16;
+
     /** Indicação do bloco avulso: posição disponível. */
     static final int POSITION_AVAILABLE = 1;
 
@@ -360,11 +363,16 @@ public final class Endpoint {
     }
 
     /**
-     * Intervalo mínimo entre blocos de menor prioridade. Durante o controle, os dados também
-     * atrasam o mouse (RF-120).
+     * Há controle do computador remoto em uso. Os blocos de menor prioridade ganham um intervalo
+     * mínimo, pois os dados também atrasam o mouse (RF-120), e o reenvio fica mais rápido, pois com
+     * os dois sentidos em uso o adaptador perde blocos (RF-116 e Anexo A.9).
      */
-    public synchronized void bulkInterval(long nanos) {
-        bulkInterval = nanos;
+    public synchronized void control(boolean active) {
+        bulkInterval = active ? CONTROL_BULK_NANOS : 0;
+        long retransmit =
+                active ? ReliableStream.CONTROL_RETRANSMIT_NANOS : ReliableStream.RETRANSMIT_NANOS;
+        main.retransmitAfter(retransmit);
+        bulk.retransmitAfter(retransmit);
     }
 
     /** Posição avulsa: substitui a anterior ainda não enviada. Falso sem conexão. */

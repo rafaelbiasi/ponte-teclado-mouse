@@ -21,13 +21,17 @@ antes de alterar uma regra.
 ./mvnw spotless:apply
 ./mvnw package
 ./mvnw test -Dtest=DocumentationImages -Dkvm.capturas=true
+./mvnw test -Dtest=LoopbackAcceptance -Dkvm.laco=true
 ```
 
 `spotless:apply` formata o código (google-java-format, estilo AOSP); `./mvnw verify` falha se algo estiver fora do
-formato. `package` gera `target/kvm.jar`. O último refaz as imagens de `docs/imagens` usadas no README e no LEIAME (as janelas em
+formato. `package` gera `target/kvm.jar`. O penúltimo refaz as imagens de `docs/imagens` usadas no README e no LEIAME (as janelas em
 `en-US` e `pt-BR`; veja a seção Código do LEIAME); rode-o quando a interface mudar, depois do commit; o hook e o CI avisam se as imagens ficarem
 desatualizadas (`DocumentationImagesCurrentTest`). O `mvnw` é o Maven Wrapper: usa o Maven 3.9.16,
 baixado na primeira vez para `~/.m2/wrapper`, e precisa só do Java.
+
+O último são os testes de aceitação em laço (`src/test/java/.../loopback`, Anexo C.8 da especificação): o adaptador
+real com as duas pontas do cabo neste computador. Não rodam no commit nem no CI; só quando o usuário pedir.
 
 ## Estrutura
 
@@ -102,6 +106,10 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
   Se estiver, compile em uma cópia do projeto.
 - Não grave configurações no adaptador (`09`) sem pedido explícito.
 - `--teste-canal` usa a porta: só com a Ponte fechada no computador local.
+- Os testes em laço usam a porta e o adaptador e bloqueiam o teclado e o mouse deste computador enquanto rodam: só
+  com pedido do usuário, a Ponte fechada e as duas pontas do cabo neste computador. Esc cancela. Todo quadro passa
+  pelo `FrameGuard`, que recusa gravação no adaptador, reinício, teclas multimídia, a tecla Windows, Ctrl+Alt+Del e
+  Esc; não o afrouxe.
 - O que não foi testado com o computador remoto deve ser informado como não testado.
 
 ## Convenções

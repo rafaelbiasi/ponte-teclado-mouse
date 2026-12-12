@@ -103,7 +103,10 @@ class RemoteAgentTest {
     private final Endpoint local =
             new Endpoint(
                     Endpoint.ROLE_LOCAL,
-                    Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_POSITION | Endpoint.FEATURE_GLOW,
+                    Endpoint.FEATURE_SCREENS
+                            | Endpoint.FEATURE_POSITION
+                            | Endpoint.FEATURE_GLOW
+                            | Endpoint.FEATURE_RETURN_GLOW,
                     3_000_000_000L,
                     TestKeys.of(Endpoint.ROLE_LOCAL),
                     new Endpoint.Listener() {
@@ -253,5 +256,50 @@ class RemoteAgentTest {
         long shown = System.nanoTime();
         until(() -> glow == null);
         assertTrue(System.nanoTime() - shown >= 400_000_000L);
+    }
+
+    /** Controle em uso, com o brilho de retorno calculado aqui, até 64 px da borda (RF-152). */
+    private void glowItself() {
+        until(() -> !agent.screens().isEmpty());
+        local.send(new Message.Control(true, true, 16));
+        local.send(new Message.GlowStyle(Side.RIGHT, new Glow.Look(0x112233, 40, 30)));
+        local.send(new Message.ReturnGlow(64));
+    }
+
+    @Test
+    void duringControlTheReturnEdgeGlowsFromThisComputersOwnPointer() { // RF-152, CA-46
+        cursor = new Point(4479 - 16, 700);
+        glowItself();
+        until(() -> glow != null);
+        assertEquals(new Glow(Side.RIGHT, List.of(new Glow.Strip(4479, 0, 1440)), 700, 0.75), glow);
+        assertEquals(new Glow.Look(0x112233, 40, 30), glowLook);
+        cursor = new Point(4479, 300);
+        until(() -> glow != null && glow.spot() == 300 && glow.strength() == 1.0);
+        cursor = new Point(4479 - 100, 300);
+        until(() -> glow == null);
+        cursor = new Point(4479 - 8, 900);
+        until(() -> glow != null && glow.spot() == 900);
+        local.send(new Message.ReturnGlow(0));
+        until(() -> glow == null);
+    }
+
+    @Test
+    void ownReturnGlowStaysLitWithoutRepetitionAndIgnoresSpots() throws Exception { // RF-152
+        cursor = new Point(4479, 700);
+        glowItself();
+        until(() -> glow != null);
+        local.latest(new Message.GlowSpot(4479, 100, 255));
+        Thread.sleep(700); // mais que os 0,5 s em que um ponto se apaga sozinho
+        assertNotNull(glow);
+        assertEquals(700, glow.spot(), "o ponto informado não vale");
+    }
+
+    @Test
+    void ownReturnGlowGoesOutWhenControlEnds() { // RF-150, RF-152
+        cursor = new Point(4479, 700);
+        glowItself();
+        until(() -> glow != null);
+        local.send(new Message.Control(false, false, 16));
+        until(() -> glow == null);
     }
 }
