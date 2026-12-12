@@ -16,6 +16,7 @@ import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.i18n.Language;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -30,6 +31,8 @@ import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -56,8 +59,10 @@ import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JSeparator;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 
@@ -78,6 +83,9 @@ final class SettingsDialog {
     /** Telas informadas pelo programa do computador remoto em uso (RF-125). */
     private final boolean automatic;
 
+    /** Um tema foi mostrado sem ser salvo ainda. */
+    private boolean previewed;
+
     SettingsDialog(JFrame owner, Application app) {
         this.app = app;
         dialog = new JDialog(owner, Texts.get("settingsDialog.title"), true);
@@ -85,7 +93,11 @@ final class SettingsDialog {
                 new LayoutEditor(
                         app.controller::monitors, this::previewPortals, picks, this::sideDragged);
 
-        JTabbedPane tabs = new JTabbedPane();
+        // As abas à esquerda, como uma lista de categorias.
+        JTabbedPane tabs = new JTabbedPane(JTabbedPane.LEFT);
+        tabs.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_ALIGNMENT, "leading");
+        tabs.putClientProperty(FlatClientProperties.TABBED_PANE_MINIMUM_TAB_WIDTH, 170);
+        tabs.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_HEIGHT, 36);
         Map<String, JPanel> groups = new LinkedHashMap<>();
         for (Setting<?> s : Settings.ALL) {
             JPanel panel = groups.computeIfAbsent(s.group(), k -> new JPanel(new GridBagLayout()));
@@ -95,6 +107,7 @@ final class SettingsDialog {
         groups.forEach((name, panel) -> {
             JPanel top = new JPanel(new BorderLayout());
             top.add(panel, BorderLayout.NORTH);
+            top.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
             JScrollPane scroll = new JScrollPane(top);
             scroll.setBorder(BorderFactory.createEmptyBorder());
             scroll.getVerticalScrollBar().setUnitIncrement(16);
@@ -104,7 +117,7 @@ final class SettingsDialog {
         JButton restore = new JButton(Texts.get("settingsDialog.restoreAll"));
         restore.addActionListener(
                 e -> Settings.ALL.forEach(s -> editors.get(s).write().accept(s.defaultValue)));
-        JButton erase = new JButton(Texts.get("settingsDialog.erase"));
+        JButton erase = Appearance.danger(new JButton(Texts.get("settingsDialog.erase")));
         erase.addActionListener(e -> {
             if (EraseConfirmation.ask(dialog, app.directory())) {
                 dialog.dispose();
@@ -122,12 +135,24 @@ final class SettingsDialog {
         left.add(restore);
         left.add(erase);
         JPanel buttons = new JPanel(new BorderLayout());
+        buttons.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        buttons.add(new JSeparator(), BorderLayout.NORTH);
         buttons.add(left, BorderLayout.WEST);
         buttons.add(right, BorderLayout.EAST);
 
         dialog.add(tabs, BorderLayout.CENTER);
         dialog.add(buttons, BorderLayout.SOUTH);
         dialog.getRootPane().setDefaultButton(save);
+        // Sem salvar, o tema mostrado na prévia volta ao gravado (RF-157).
+        dialog.addWindowListener(
+                new WindowAdapter() {
+                    @Override
+                    public void windowClosed(WindowEvent e) {
+                        if (previewed) {
+                            Appearance.apply(app.settings.get(Settings.THEME));
+                        }
+                    }
+                });
         Map<Setting<?>, Object> current = app.settings.snapshot();
         Settings.ALL.forEach(s -> editors.get(s).write().accept(current.get(s)));
         // Com as telas informadas pelo computador remoto, o que servia para estimá-las fica oculto
@@ -160,10 +185,13 @@ final class SettingsDialog {
     private void addRow(JPanel panel, Setting<?> s) {
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = panel.getComponentCount();
-        c.insets = new Insets(3, 8, 3, 8);
+        c.insets = new Insets(4, 8, 4, 8);
         c.anchor = GridBagConstraints.WEST;
         JButton reset = new JButton(Texts.get("settingsDialog.default"));
         LayoutEditor.compact(reset);
+        reset.putClientProperty(
+                FlatClientProperties.BUTTON_TYPE, FlatClientProperties.BUTTON_TYPE_BORDERLESS);
+        reset.putClientProperty(FlatClientProperties.STYLE, "foreground: $" + Appearance.ACCENT);
         reset.setToolTipText(Texts.get("settingsDialog.defaultTip", s.label()));
         reset.addActionListener(e -> editors.get(s).write().accept(s.defaultValue));
         JComponent component = editors.get(s).component();
@@ -249,9 +277,10 @@ final class SettingsDialog {
                     g2.setRenderingHint(
                             RenderingHints.KEY_TEXT_ANTIALIASING,
                             RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                    g2.setColor(new Color(0x3A7BD5));
+                    Theme.Palette p = Appearance.palette();
+                    g2.setColor(p.accent());
                     g2.fillOval(x, y, SIZE - 1, SIZE - 1);
-                    g2.setColor(Color.WHITE);
+                    g2.setColor(p.onAccent());
                     g2.setFont(c.getFont().deriveFont(Font.BOLD, 12f));
                     FontMetrics m = g2.getFontMetrics();
                     g2.drawString(
@@ -385,6 +414,13 @@ final class SettingsDialog {
         box.addActionListener(e -> {
             if (s == Settings.SIDE && box.getSelectedItem() != null) {
                 layout.side((Side) box.getSelectedItem());
+            }
+            // O tema escolhido aparece na hora; só a escolha do usuário, com a janela aberta.
+            if (s == Settings.THEME
+                    && box.getSelectedItem() instanceof Theme t
+                    && dialog.isVisible()) {
+                previewed = true;
+                SwingUtilities.invokeLater(() -> Appearance.apply(t));
             }
             layout.repaint();
         });
@@ -693,6 +729,8 @@ final class SettingsDialog {
         } catch (IOException e) {
             warn(Texts.get("settingsDialog.notSaved", e.getMessage()));
         }
+        // O tema automático confere de novo o modo do Windows (RF-157).
+        Appearance.apply((Theme) values.get(Settings.THEME));
         ScreenLayout now = (ScreenLayout) values.get(Settings.SCREENS);
         boolean several =
                 !automatic

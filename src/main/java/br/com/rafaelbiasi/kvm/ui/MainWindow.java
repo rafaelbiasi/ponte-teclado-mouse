@@ -18,12 +18,12 @@ import br.com.rafaelbiasi.kvm.core.Monitor;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.core.RemotePointer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import com.formdev.flatlaf.FlatClientProperties;
+import com.formdev.flatlaf.util.UIScale;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.Frame;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
@@ -37,8 +37,10 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultComboBoxModel;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -51,12 +53,16 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.UIManager;
 import javax.swing.WindowConstants;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
 /** Janela principal (seção 6). */
 public final class MainWindow {
+    /** Espaço entre os cartões. */
+    private static final int GAP = 10;
+
     private final Application app;
     private final Controller controller;
     private final JFrame frame = new JFrame(Main.title() + " " + Version.number());
@@ -82,6 +88,8 @@ public final class MainWindow {
     private final JLabel channel = new JLabel();
     private final JLabel clipboard = new JLabel();
     private final JLabel message = new JLabel();
+    private final JLabel stateIcon = new JLabel();
+    private String shownIcon = "";
 
     private final JButton ctrlAltDel = new JButton(Texts.get("mainWindow.ctrlAltDel"));
     private final JButton recenter = new JButton(Texts.get("mainWindow.recenter"));
@@ -128,32 +136,18 @@ public final class MainWindow {
         log.setEditable(false);
         log.setLineWrap(true);
         log.setWrapStyleWord(true);
-        Font mono = new Font(Font.MONOSPACED, Font.PLAIN, log.getFont().getSize());
-        log.setFont(mono);
-        monitors.setFont(mono);
-        state.setFont(state.getFont().deriveFont(Font.BOLD, state.getFont().getSize() * 1.4f));
+        log.putClientProperty(FlatClientProperties.STYLE_CLASS, "monospaced");
+        monitors.putClientProperty(FlatClientProperties.STYLE_CLASS, "monospaced");
+        state.putClientProperty(FlatClientProperties.STYLE_CLASS, "h2");
+        emergency.putClientProperty(FlatClientProperties.STYLE, "foreground: $" + Appearance.MUTED);
+        Appearance.primary(arm);
+        Appearance.primary(connect);
 
         JButton release = new JButton(Texts.get("mainWindow.release"));
         release.addActionListener(e -> releaseControl());
         JButton configure = new JButton(Texts.get("mainWindow.settings"));
         configure.addActionListener(e -> new SettingsDialog(frame, app).open());
 
-        JPanel top = new JPanel();
-        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
-        top.add(
-                section(
-                        Texts.get("mainWindow.connection"),
-                        row(
-                                new JLabel(Texts.get("mainWindow.port")),
-                                port,
-                                new JLabel(Texts.get("mainWindow.baud")),
-                                baud,
-                                new JLabel(Texts.get("mainWindow.address")),
-                                address,
-                                connect,
-                                disconnect,
-                                locate,
-                                release)));
         // A mesma largura nos dois textos, para a linha não mudar ao armar e desarmar.
         Dimension armSize = arm.getPreferredSize();
         arm.setText(Texts.get("mainWindow.disarm"));
@@ -162,88 +156,133 @@ public final class MainWindow {
                 new Dimension(
                         Math.max(armSize.width, disarmSize.width),
                         Math.max(armSize.height, disarmSize.height)));
-        top.add(section(Texts.get("mainWindow.safety"), row(emergency, arm)));
-        top.add(section(Texts.get("mainWindow.situation"), situation()));
+
+        JPanel top = Appearance.clear(null);
+        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
+        top.add(header(release));
+        top.add(Box.createVerticalStrut(GAP));
         top.add(
-                section(
-                        Texts.get("mainWindow.actions"),
+                Appearance.card(
+                        Texts.get("mainWindow.connection"),
                         row(
-                                ctrlAltDel,
-                                recenter,
-                                calibrate,
-                                adapterBaud,
-                                configure,
-                                sendCopy,
-                                cancelCopy)));
-        top.add(section(Texts.get("mainWindow.monitors"), new JScrollPane(monitors)));
+                                Appearance.muted(Texts.get("mainWindow.port")),
+                                port,
+                                Appearance.muted(Texts.get("mainWindow.baud")),
+                                baud,
+                                Appearance.muted(Texts.get("mainWindow.address")),
+                                address,
+                                Box.createHorizontalStrut(GAP),
+                                connect,
+                                disconnect,
+                                locate)));
+        top.add(Box.createVerticalStrut(GAP));
+        top.add(details());
+        top.add(Box.createVerticalStrut(GAP));
+        JPanel actions = Appearance.clear(new BorderLayout());
+        actions.add(row(ctrlAltDel, recenter, calibrate, adapterBaud), BorderLayout.WEST);
+        actions.add(row(configure), BorderLayout.EAST);
+        top.add(Appearance.card(Texts.get("mainWindow.actions"), actions));
+        top.add(Box.createVerticalStrut(GAP));
 
         JPanel content = new JPanel(new BorderLayout());
-        content.setBorder(BorderFactory.createEmptyBorder(6, 8, 8, 8));
+        content.setBorder(BorderFactory.createEmptyBorder(GAP, GAP, GAP, GAP));
         content.add(top, BorderLayout.NORTH);
         content.add(
-                section(Texts.get("mainWindow.log"), new JScrollPane(log)), BorderLayout.CENTER);
+                Appearance.card(Texts.get("mainWindow.log"), new JScrollPane(log)),
+                BorderLayout.CENTER);
         frame.setContentPane(content);
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
     }
 
     private static JPanel row(Component... items) {
-        JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+        JPanel p = Appearance.clear(new FlowLayout(FlowLayout.LEFT, 6, 0));
         for (Component c : items) {
             p.add(c);
         }
         return p;
     }
 
-    private static JPanel section(String title, JComponent content) {
-        JPanel p = new JPanel(new BorderLayout());
-        p.setBorder(BorderFactory.createTitledBorder(title));
-        p.add(content);
+    /**
+     * Estado em destaque, com a última mensagem e o atalho de emergência, e os botões que mexem no
+     * controle: armar os portais e liberar o controle (RF-27 e RF-87).
+     */
+    private JComponent header(JButton release) {
+        JPanel text = Appearance.clear(null);
+        text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
+        // A mensagem não deve alargar a janela.
+        int line = message.getFontMetrics(message.getFont()).getHeight() + 4;
+        message.setPreferredSize(new Dimension(10, line));
+        message.setMaximumSize(new Dimension(Integer.MAX_VALUE, line));
+        for (JComponent c : List.<JComponent>of(state, message, emergency)) {
+            c.setAlignmentX(Component.LEFT_ALIGNMENT);
+            text.add(c);
+        }
+        JPanel buttons = Appearance.clear(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(0, 6, 0, 0);
+        buttons.add(arm, c);
+        buttons.add(release, c);
+        Appearance.Card header = new Appearance.Card(new BorderLayout(14, 0));
+        header.add(stateIcon, BorderLayout.WEST);
+        header.add(text, BorderLayout.CENTER);
+        header.add(buttons, BorderLayout.EAST);
+        return header;
+    }
+
+    /** Situação detalhada, ao lado dos monitores locais. */
+    private JComponent details() {
+        JPanel p = Appearance.clear(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.fill = GridBagConstraints.BOTH;
+        c.weightx = 0.6;
+        c.weighty = 1;
+        p.add(Appearance.card(Texts.get("mainWindow.situation"), situation()), c);
+        c.weightx = 0.4;
+        c.insets = new Insets(0, GAP, 0, 0);
+        p.add(Appearance.card(Texts.get("mainWindow.monitors"), new JScrollPane(monitors)), c);
         return p;
     }
 
     private JPanel situation() {
-        JPanel p = new JPanel(new GridBagLayout());
+        JPanel p = Appearance.clear(new GridBagLayout());
         GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(1, 8, 1, 8);
+        c.insets = new Insets(2, 0, 2, 12);
         c.anchor = GridBagConstraints.WEST;
-        c.gridwidth = 4;
-        p.add(state, c);
-        c.gridwidth = 1;
         Object[][] cells = {
             {Texts.get("mainWindow.origin"), origin, Texts.get("mainWindow.commands"), commands},
             {Texts.get("mainWindow.screen"), screen, Texts.get("mainWindow.leds"), leds},
             {Texts.get("mainWindow.position"), position, Texts.get("mainWindow.program"), channel}
         };
         for (int i = 0; i < cells.length; i++) {
-            c.gridy = i + 1;
+            c.gridy = i;
             for (int j = 0; j < 4; j++) {
                 c.gridx = j;
                 c.weightx = j % 2;
                 c.fill = j % 2 == 1 ? GridBagConstraints.HORIZONTAL : GridBagConstraints.NONE;
-                p.add(cells[i][j] instanceof String s ? new JLabel(s) : (JLabel) cells[i][j], c);
+                p.add(
+                        cells[i][j] instanceof String s
+                                ? Appearance.muted(s)
+                                : (JLabel) cells[i][j],
+                        c);
             }
         }
+        // Texto grande copiado espera o pedido de envio, ao lado da situação da cópia (RF-136).
         c.gridx = 0;
-        c.gridy++;
+        c.gridy = cells.length;
         c.weightx = 0;
-        p.add(new JLabel(Texts.get("mainWindow.clipboard")), c);
-        c.gridx = 1;
-        c.gridwidth = 3;
-        c.weightx = 1;
-        p.add(clipboard, c);
-        c.gridwidth = 1;
-        c.gridx = 0;
-        c.gridy++;
-        c.weightx = 0;
-        p.add(new JLabel(Texts.get("mainWindow.message")), c);
+        c.fill = GridBagConstraints.NONE;
+        p.add(Appearance.muted(Texts.get("mainWindow.clipboard")), c);
         c.gridx = 1;
         c.gridwidth = 3;
         c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
-        // A mensagem não deve alargar a janela.
-        message.setPreferredSize(
-                new Dimension(10, message.getFontMetrics(message.getFont()).getHeight() + 4));
-        p.add(message, c);
+        JPanel copy = Appearance.clear(new BorderLayout(6, 0));
+        copy.add(clipboard, BorderLayout.CENTER);
+        JPanel copyButtons = Appearance.clear(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        copyButtons.add(sendCopy);
+        copyButtons.add(cancelCopy);
+        copy.add(copyButtons, BorderLayout.EAST);
+        p.add(copy, c);
         return p;
     }
 
@@ -456,7 +495,15 @@ public final class MainWindow {
                                         : "mainWindow.portalsDisarmed")
                         : "";
         state.setText(s.label() + portals);
-        state.setForeground(StateIcon.color(s));
+        Theme.Palette colors = Appearance.palette();
+        state.setForeground(colors.state(s));
+        String icon = s + "/" + controller.armed() + "/" + Appearance.applied();
+        if (!icon.equals(shownIcon)) {
+            shownIcon = icon;
+            int size = UIScale.scale(40);
+            stateIcon.setIcon(
+                    new ImageIcon(StateIcon.draw(s, controller.armed(), size, colors.state(s))));
+        }
         Monitor from = controller.origin();
         origin.setText(from == null ? Texts.get("mainWindow.none") : from.name());
         RemotePointer pointer = controller.pointer();
@@ -505,7 +552,8 @@ public final class MainWindow {
             message.setText(text);
             message.setToolTipText(text);
         }
-        message.setForeground(s == ControlState.FAILED ? StateIcon.RED : Color.BLACK);
+        message.setForeground(
+                s == ControlState.FAILED ? colors.error() : UIManager.getColor("Label.foreground"));
 
         ctrlAltDel.setEnabled(healthy);
         recenter.setEnabled(healthy);

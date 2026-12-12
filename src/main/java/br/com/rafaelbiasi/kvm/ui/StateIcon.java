@@ -28,13 +28,21 @@ final class StateIcon {
         };
     }
 
-    /** Círculo vazado, monitor (cheio se armado), seta e X, respectivamente. */
+    /**
+     * Círculo vazado, monitor (cheio se armado), seta e X, respectivamente, nas cores da bandeja,
+     * que não mudam com o tema.
+     */
     static BufferedImage draw(ControlState state, boolean armed, int size) {
+        return draw(state, armed, size, color(state));
+    }
+
+    /** O mesmo desenho, em outra cor, como a do estado no tema em uso (RF-157). */
+    static BufferedImage draw(ControlState state, boolean armed, int size, Color color) {
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.scale(size / 32.0, size / 32.0);
-        g.setColor(color(state));
+        g.setColor(color);
         g.setStroke(new BasicStroke(5, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         switch (state) {
             case DISCONNECTED -> g.draw(new Ellipse2D.Double(5, 5, 22, 22));
