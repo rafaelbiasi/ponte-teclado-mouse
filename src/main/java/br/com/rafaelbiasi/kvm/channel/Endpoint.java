@@ -102,6 +102,12 @@ public final class Endpoint {
     /** O computador remoto acende o próprio brilho da borda de retorno (RF-152). */
     public static final int FEATURE_RETURN_GLOW = 16;
 
+    /**
+     * O computador remoto usa o limite do computador local para enviar o texto copiado sem
+     * confirmação (RF-136 e RF-154).
+     */
+    public static final int FEATURE_CLIPBOARD_LIMIT = 32;
+
     /** Indicação do bloco avulso: posição disponível. */
     static final int POSITION_AVAILABLE = 1;
 

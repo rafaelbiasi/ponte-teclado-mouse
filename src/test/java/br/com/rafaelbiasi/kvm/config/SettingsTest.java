@@ -74,6 +74,28 @@ class SettingsTest {
     }
 
     @Test
+    void formerSingleClipboardChoiceBecomesTheTwoDirections() throws IOException { // RF-134
+        Path file = dir.resolve("config.properties");
+        for (String[] c :
+                new String[][] {
+                    {"BOTH", "true", "true"},
+                    {"SEND", "true", "false"},
+                    {"RECEIVE", "false", "true"},
+                    {"OFF", "false", "false"}
+                }) {
+            Files.writeString(file, "area.transferencia=" + c[0] + "\n");
+            Settings s = new Settings(file);
+            assertTrue(s.warnings().isEmpty());
+            assertEquals(Boolean.valueOf(c[1]), s.get(Settings.CLIPBOARD_TO_REMOTE), c[0]);
+            assertEquals(Boolean.valueOf(c[2]), s.get(Settings.CLIPBOARD_FROM_REMOTE), c[0]);
+        }
+        Files.writeString(file, "area.transferencia=BOTH\narea.transferencia.do.remoto=false\n");
+        Settings chosen = new Settings(file);
+        assertFalse(chosen.get(Settings.CLIPBOARD_TO_REMOTE), "a escolha nova prevalece");
+        assertFalse(chosen.get(Settings.CLIPBOARD_FROM_REMOTE));
+    }
+
+    @Test
     void invalidFileFallsBackToDefaults() throws IOException { // RF-83
         Path file = dir.resolve("config.properties");
         Files.writeString(file, "endereco=999\nremoto.lado=RIGHT\n");
