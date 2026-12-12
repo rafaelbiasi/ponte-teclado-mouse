@@ -68,7 +68,10 @@ Tempo sem a posição real até usar a estimada
 Tamanho máximo dos blocos durante o controle
 Copiar e colar do computador local para o remoto
 Copiar e colar do computador remoto para o local
-Enviar sem pedir confirmação até (comprimido)
+Avisar e pedir confirmação acima de (comprimido; cópia e arquivos)
+Permitir enviar arquivos deste computador
+Permitir receber arquivos neste computador
+Pasta dos arquivos recebidos
 
 [Configurações: Avançadas]
 Duração máxima da tentativa de conexão
@@ -90,8 +93,6 @@ Enviar Ctrl+Alt+Del
 Reposicionar ponteiro
 Calibrar monitores
 Velocidade do adaptador
-Enviar cópia
-Cancelar cópia
 COM100
 monospaced
 h2
@@ -103,6 +104,7 @@ Conexão
 Porta
 Velocidade
 Endereço
+Transferências
 Ações
 Registro
 Situação
@@ -113,7 +115,6 @@ Monitor remoto
 Teclado remoto
 Posição virtual
 Programa remoto
-Área de transferência
 Controle liberado; portais desarmados.
 Mais de um adaptador foi encontrado. Qual deles usar?
 Não foi possível consultar a velocidade do adaptador.
@@ -144,8 +145,6 @@ desligado
 
 [RemoteWindow]
 %s %s (computador remoto)
-Enviar cópia
-Cancelar cópia
 h2
 monospaced
 Este computador não envia teclado e mouse; ele os recebe pelo adaptador.
@@ -157,7 +156,7 @@ Apagar dados e encerrar
 Idioma
 Tema
 Monitores informados ao computador local
-Área de transferência
+Transferências
 Ações
 Registro
 A configuração não pôde ser gravada: %s
@@ -233,6 +232,27 @@ principal
 Saída
 Chegada
 Remoto %d, principal
+
+[TransfersPanel]
+Enviar cópia
+Cancelar cópia
+Enviar arquivo...
+Cancelar arquivo
+Área de transferência
+Arquivos
+Pasta:
+A configuração não pôde ser gravada: %s
+Arquivo a enviar ao outro computador
+Não foi possível enviar %s: %s
+Arquivo %s, de %s
+%s
+%s
+Enviar agora?
+Conferindo %s antes do envio...
+
+[FolderField]
+Escolher...
+Pasta dos arquivos recebidos
 
 [Temas]
 Claro: EEF1F5 FFFFFF 1F2937 5B6472 2563EB 15803D 1D4ED8 B45309 B91C1C 6B7280

@@ -68,7 +68,10 @@ Time without the real position before using the estimate
 Maximum block size during control
 Copy and paste from the local computer to the remote one
 Copy and paste from the remote computer to the local one
-Send without asking for confirmation up to (compressed)
+Warn and ask for confirmation above (compressed; copy and files)
+Allow sending files from this computer
+Allow receiving files on this computer
+Folder for received files
 
 [Configurações: Advanced]
 Maximum duration of a connection attempt
@@ -90,8 +93,6 @@ Send Ctrl+Alt+Del
 Recenter pointer
 Calibrate monitors
 Adapter baud rate
-Send copy
-Cancel copy
 COM100
 monospaced
 h2
@@ -103,6 +104,7 @@ Connection
 Port
 Baud rate
 Address
+Transfers
 Actions
 Log
 Status
@@ -113,7 +115,6 @@ Remote monitor
 Remote keyboard
 Virtual position
 Remote program
-Clipboard
 Control released; portals disarmed.
 More than one adapter was found. Which one should be used?
 Could not query the adapter's baud rate.
@@ -144,8 +145,6 @@ off
 
 [RemoteWindow]
 %s %s (remote computer)
-Send copy
-Cancel copy
 h2
 monospaced
 This computer does not send keyboard and mouse; it receives them through the adapter.
@@ -157,7 +156,7 @@ Erase data and exit
 Language
 Theme
 Monitors reported to the local computer
-Clipboard
+Transfers
 Actions
 Log
 The setting could not be saved: %s
@@ -233,6 +232,27 @@ primary
 Exit
 Arrival
 Remote %d, primary
+
+[TransfersPanel]
+Send copy
+Cancel copy
+Send file...
+Cancel file
+Clipboard
+Files
+Folder:
+The setting could not be saved: %s
+File to send to the other computer
+Could not send %s: %s
+File %s, %s
+%s
+%s
+Send now?
+Checking %s before sending...
+
+[FolderField]
+Choose...
+Folder for received files
 
 [Temas]
 Light: EEF1F5 FFFFFF 1F2937 5B6472 2563EB 15803D 1D4ED8 B45309 B91C1C 6B7280
