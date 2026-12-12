@@ -9,8 +9,8 @@ import java.util.function.Consumer;
 /**
  * Regras de travessia, retorno, sessão e falha. O teclado no computador remoto ({@link
  * RemoteKeyboard}), as travas ({@link LockSync}), o programa do computador remoto ({@link
- * RemoteProgram}), as fontes de posição ({@link PositionSource}) e os testes ({@link Diagnostics})
- * ficam em partes próprias, usadas só por aqui.
+ * RemoteProgram}), as fontes de posição ({@link PositionSource}) e os movimentos da calibração
+ * ({@link CalibrationMoves}) ficam em partes próprias, usadas só por aqui.
  *
  * <p>Todos os métodos são chamados pela thread de captura, exceto os de consulta e {@link #fail},
  * que podem ser chamados de qualquer thread e nunca esperam por outra. Métodos {@code on...} que
@@ -43,7 +43,7 @@ public final class Controller {
     private static final long SESSION_MONITOR_GRACE = 5_000 * MILLI;
 
     /** Situação dos portais a restaurar depois de uma falha ou suspensão (RF-15). */
-    private record Saved(boolean mapping, boolean armed) {}
+    private record Saved(boolean armed) {}
 
     private final LocalDesktop desktop;
     private final Settings settings;
@@ -55,13 +55,15 @@ public final class Controller {
     private volatile boolean capturing;
     private volatile boolean failed;
     private volatile boolean armed;
-    private volatile boolean mapping;
     private volatile boolean suspended;
     private volatile Saved saved;
     private volatile RemoteSink sink;
     private volatile List<Monitor> monitors = List.of();
     private volatile Monitor origin;
     private volatile String hint = "";
+
+    /** O assistente de calibração está aberto: os portais não funcionam (RF-102). */
+    private boolean calibrating;
 
     // Geometria em vigor; só muda com o controle local (RF-84).
     private volatile RemotePointer pointer;
@@ -85,7 +87,7 @@ public final class Controller {
     private final RemoteKeyboard keyboard;
     private final LockSync locks;
     private final RemoteProgram program;
-    private final Diagnostics diagnostics;
+    private final CalibrationMoves calibration;
     private final PositionSource source;
 
     // Botões e rodas durante o controle do computador remoto.
@@ -129,7 +131,7 @@ public final class Controller {
         keyboard = new RemoteKeyboard(settings, log, this::send);
         locks = new LockSync(desktop, settings);
         program = new RemoteProgram(settings, log);
-        diagnostics = new Diagnostics(settings);
+        calibration = new CalibrationMoves();
         source = new PositionSource(desktop, settings, log);
         buildGeometry();
     }
@@ -146,10 +148,6 @@ public final class Controller {
 
     public boolean armed() {
         return armed && !suspended;
-    }
-
-    public boolean mappingConfirmed() {
-        return mapping;
     }
 
     public List<Monitor> monitors() {
@@ -179,9 +177,9 @@ public final class Controller {
         return program.info();
     }
 
-    /** Os testes exigem conexão saudável, portais desarmados e controle local. */
-    public boolean testsAllowed() {
-        return state == ControlState.LOCAL && healthy() && !armed;
+    /** A calibração exige conexão saudável e controle local. */
+    public boolean calibrationAllowed() {
+        return state == ControlState.LOCAL && healthy();
     }
 
     // ---------------------------------------------------------------- conexão
@@ -216,10 +214,9 @@ public final class Controller {
         saved = null;
         failed = false;
         state = ControlState.LOCAL;
-        mapping = previous != null ? previous.mapping() : settings.get(Settings.CONFIRM_MAPPING);
         armed = false;
-        if (previous != null ? previous.armed() : settings.get(Settings.ARM_ON_CONNECT)) {
-            arm(true);
+        if (previous == null || previous.armed()) {
+            arm(true); // RF-05 e RF-15
         }
         if (!newSink.healthy()) {
             failSelf(Texts.get("controller.lostAtOnce"));
@@ -231,14 +228,13 @@ public final class Controller {
      * (RF-68).
      */
     public void detach(boolean remember) {
-        Saved before = saved != null ? saved : sink != null ? new Saved(mapping, armed) : null;
+        Saved before = saved != null ? saved : sink != null ? new Saved(armed) : null;
         releaseControl();
         glowOff();
         sink = null;
         program.forget();
         saved = remember ? before : null;
         armed = false;
-        mapping = false;
         failed = false;
         state = ControlState.DISCONNECTED;
         hint = "";
@@ -255,7 +251,7 @@ public final class Controller {
         desktop.showCursor();
         synchronized (failureLock) {
             if (state == ControlState.LOCAL || state == ControlState.REMOTE) {
-                saved = new Saved(mapping, armed);
+                saved = new Saved(armed);
             }
             state = ControlState.FAILED;
             armed = false;
@@ -291,7 +287,7 @@ public final class Controller {
             program.forget();
             togglePending = false;
             recenterPending = false;
-            diagnostics.stopTour();
+            calibration.stopTour();
         }
     }
 
@@ -314,29 +310,14 @@ public final class Controller {
                         ? Texts.get("controller.needsLocal")
                         : state != ControlState.LOCAL || !healthy()
                                 ? Texts.get("controller.needsHealthy")
-                                : !mapping ? Texts.get("controller.needsMapping") : null;
+                                : null;
         if (missing != null) {
             log.warn(Texts.get("controller.notArmed", missing));
             return;
         }
         armed = true;
         portalReady = false;
-        diagnostics.stopTour();
         log.info(Texts.get("controller.armed", side.label().toLowerCase(Texts.locale())));
-    }
-
-    public void confirmMapping(boolean on) {
-        if (on && !healthy()) {
-            log.warn(Texts.get("controller.mappingNeedsHealthy"));
-            return;
-        }
-        if (mapping != on) {
-            mapping = on;
-            log.info(Texts.get(on ? "controller.mappingConfirmed" : "controller.mappingRemoved"));
-        }
-        if (!on) {
-            arm(false);
-        }
     }
 
     /** Emergência e botão Liberar controle (RF-64 e RF-66). */
@@ -376,7 +357,7 @@ public final class Controller {
         recenterPending = false;
         returnPending = false;
         pushed = 0;
-        diagnostics.stopTour();
+        calibration.stopTour();
         hint = "";
         Point center = pointer.layout().primary().box().center();
         if (pointer.tracking()) {
@@ -391,9 +372,7 @@ public final class Controller {
         String missing =
                 !healthy()
                         ? Texts.get("controller.needsHealthy")
-                        : !mapping
-                                ? Texts.get("controller.needsMapping")
-                                : suspended ? Texts.get("controller.needsSession") : null;
+                        : suspended ? Texts.get("controller.needsSession") : null;
         if (missing != null) {
             log.warn(Texts.get("controller.notToggled", missing));
             return;
@@ -614,11 +593,11 @@ public final class Controller {
         program.expirePlace(now);
         releaseHeldIfPlaced();
         updateTracking();
-        if (diagnostics.tourDue(now)) {
-            if (testsAllowed()) {
-                send(pointer.placeAt(diagnostics.nextStop(now)));
+        if (calibration.tourDue(now)) {
+            if (calibrationAllowed()) {
+                send(pointer.placeAt(calibration.nextStop(now)));
             } else {
-                diagnostics.stopTour();
+                calibration.stopTour();
             }
         }
         settle();
@@ -645,7 +624,7 @@ public final class Controller {
         }
         Point cursor = desktop.cursor();
         Monitor m = monitorAt(cursor);
-        if (state != ControlState.LOCAL || !healthy() || !mapping || suspended || m == null) {
+        if (state != ControlState.LOCAL || !healthy() || suspended || m == null) {
             log.warn(Texts.get("controller.notToggled", Texts.get("controller.situationChanged")));
             return;
         }
@@ -659,7 +638,7 @@ public final class Controller {
         if (capturing || lateMoves.late(new Point(x, y), desktop::cursor, desktop.nanoTime())) {
             return true;
         }
-        if (!armed || suspended || state != ControlState.LOCAL) {
+        if (!armed || suspended || calibrating || state != ControlState.LOCAL) {
             glowOff();
             return false;
         }
@@ -759,7 +738,7 @@ public final class Controller {
         leftReturnEdge = false;
         glowOff();
         hint = "";
-        diagnostics.stopTour();
+        calibration.stopTour();
         synchronized (failureLock) {
             if (failed) {
                 return false;
@@ -840,7 +819,7 @@ public final class Controller {
     private void releaseControl() {
         togglePending = false;
         recenterPending = false;
-        diagnostics.stopTour();
+        calibration.stopTour();
         if (capturing) {
             handBack(returnPoint(0));
             log.info(Texts.get("controller.handedBack"));
@@ -1223,40 +1202,42 @@ public final class Controller {
         return true;
     }
 
-    // ---------------------------------------------------------------- diagnóstico
+    // ---------------------------------------------------------------- calibração (RF-102)
 
-    public void runTest(DiagnosticTest test) {
-        if (!testsAllowed()) {
-            log.warn(Texts.get("controller.testsNotAllowed"));
+    /**
+     * O assistente de calibração abriu. Os portais continuam armados, mas não funcionam enquanto
+     * ele estiver aberto, para que o ponteiro local não leve o controle durante os ajustes.
+     */
+    public void startCalibration() {
+        calibrating = true;
+        glowOff();
+    }
+
+    /**
+     * O assistente fechou. Concluído, percorre as telas para conferência; senão, devolve o ponteiro
+     * remoto a um ponto conhecido.
+     */
+    public void endCalibration(boolean finished) {
+        calibrating = false;
+        if (!calibrationAllowed()) {
             return;
         }
-        diagnostics.stopTour();
-        List<Report> out;
-        if (test == DiagnosticTest.RELEASE_ALL) {
-            keyboard.markMediaUsed();
-            out = neutral();
+        if (finished) {
+            calibration.startTour(pointer.layout(), desktop.nanoTime());
+            log.info(Texts.get("controller.tourStarted"));
         } else {
-            out = diagnostics.reports(test, pointer, desktop.nanoTime());
-        }
-        if (send(out)) {
-            log.info(Texts.get("controller.testSent", test));
+            send(pointer.placeAt(pointer.layout().restPoint(side)));
         }
     }
 
     /** Leva o ponteiro à borda inicial da tela e o desloca em direção à oposta (RF-102). */
     public void calibrationStep(Calibration c, int units) {
-        if (!testsAllowed()) {
+        if (!calibrationAllowed()) {
             log.warn(Texts.get("controller.calibrationNotAllowed"));
             return;
         }
-        send(Diagnostics.calibration(c, side, units));
-    }
-
-    /** Devolve o ponteiro remoto a um ponto conhecido, depois da calibração. */
-    public void restPointer() {
-        if (testsAllowed()) {
-            send(pointer.placeAt(pointer.layout().restPoint(side)));
-        }
+        calibration.stopTour();
+        send(CalibrationMoves.step(c, side, units));
     }
 
     // ---------------------------------------------------------------- brilho na borda (RF-150)
@@ -1357,7 +1338,12 @@ public final class Controller {
      */
     private void keepGlow() {
         boolean possible =
-                capturing || armed && !suspended && state == ControlState.LOCAL && !failed;
+                capturing
+                        || armed
+                                && !suspended
+                                && !calibrating
+                                && state == ControlState.LOCAL
+                                && !failed;
         if (!possible || !settings.get(Settings.GLOW)) {
             glowOff();
         }
