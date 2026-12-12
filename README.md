@@ -14,7 +14,7 @@ The idea is to gain productivity by combining a program with a physical device:
   keyboard and mouse.
 
 Nothing needs to be installed on the remote computer. Optionally, the same application can run there, in the remote
-computer role: both sides talk through the adapter itself, and the screens and the real pointer position are reported
+computer role: both sides talk through the adapter itself, and the monitors and the real pointer position are reported
 automatically. Text can also be copied and pasted between the two computers, in the directions allowed on the local
 computer. Other features are
 [under study](docs/evolucao-comunicacao-bidirecional.md) (in Portuguese). The current behavior is defined in the
@@ -53,17 +53,21 @@ to come back.
 - **Other serial devices:** if the adapter does not respond, the application looks for it on the other ports. Opening
   a port can reset some devices, such as an Arduino. Unplug them the first time and then add them to **Ports excluded
   from the search**, in the settings.
-- **Multiple monitors:** you can leave through any monitor. On the remote computer, you arrive on the screen facing
+- **Multiple monitors:** you can leave through any monitor. On the remote computer, you arrive on the monitor facing
   the portal; on the local one, always on the primary monitor. The height is proportional to the one you left from,
   along the whole edge: going and coming back without moving up or down returns to the same point. After crossing,
-  move the pointer away from the edge before going back through it. The side and the screens of the remote computer
-  are in **Settings**, on the "Screen and portals" tab.
-- **Multiple screens on the remote computer:** use **Calibrate screens**.
+  move the pointer away from the edge before going back through it. The side and the monitors of the remote computer
+  are in **Settings**, on the "Monitors and portals" tab.
+- **Exit and arrival monitors:** **Local exit monitors** chooses through which local monitors you go to the remote
+  computer, and **Remote arrival monitors**, with more than one monitor on the remote computer, on which of them the
+  pointer arrives. The height is then proportional along the arrival monitors, and you can still come back through any
+  monitor. Both choices can also be made by clicking the monitor in the position box.
+- **Multiple monitors on the remote computer:** use **Calibrate monitors**.
 - **Edge glow:** when the pointer gets close to the portal, a subtle glow lights up on the edge of both computers,
   stronger where the pointer will cross, to show in advance where it will appear. The same happens on the way back.
   The glow stays above the windows but does not take clicks. On the remote computer, it requires the remote
   computer's program. Color, concentration around the pointer (from diffuse to concentrated), thickness, distance and
-  turning it off are in **Settings**, on the "Screen and portals" tab.
+  turning it off are in **Settings**, on the "Monitors and portals" tab.
 - **Num, Caps and Scroll Lock:** they stay synchronized. The remote computer takes on the local computer's state when
   you go there and, while it is in use, the keyboard lights follow the remote computer. This can be turned off in
   **Settings**.
@@ -73,7 +77,7 @@ to come back.
 | Ctrl + Alt + Shift + F12 | Emergency: hands control back immediately and disarms the portals |
 | Ctrl + Alt + Shift + F11 | Switches control, at the last pointer position on each computer |
 | Ctrl + Alt + Shift + F10 | Sends Ctrl+Alt+Del to the remote computer |
-| Ctrl + Alt + Shift + F9 | Moves the pointer to the center of the remote computer's primary screen |
+| Ctrl + Alt + Shift + F9 | Moves the pointer to the center of the remote computer's primary monitor |
 
 ### On the remote computer (optional)
 
@@ -84,7 +88,7 @@ javaw -jar kvm.jar --papel=remoto
 ```
 
 In this role, the application does not capture the keyboard and mouse nor use serial ports: it stays in the tray and
-reports to the local computer the screens, the pointer speed and, at 115200, the real pointer position. With that,
+reports to the local computer the monitors, the pointer speed and, at 115200, the real pointer position. With that,
 calibration and the extra push are no longer needed. To go back to the normal role, use the button in the window or
 `--papel=local`. Without the program, everything works as before.
 
@@ -174,11 +178,11 @@ Opens when the application starts on the local computer and is updated continuou
 - **Safety:** reminds you of the emergency shortcut. The portals are armed on connecting; **Disarm portals** turns
   off crossing through the edge, and **Arm portals** turns it back on, for example after the emergency shortcut.
 - **Status:** the highlighted state (Disconnected, Local, Remote or Failure) and whether the portals are armed. Below,
-  the local monitor the pointer left from, the screen and the pointer position on the remote computer (exact,
+  the local monitor the pointer left from, the monitor and the pointer position on the remote computer (exact,
   estimated or real), the adapter's confirmed and pending commands, the remote keyboard lights, the remote
   computer's program, the clipboard and the last message.
-- **Actions:** send Ctrl+Alt+Del, move the pointer to the center of the remote primary screen, calibrate the remote
-  screens, read and write the adapter's baud rate and open the settings. **Send copy** and **Cancel copy** appear
+- **Actions:** send Ctrl+Alt+Del, move the pointer to the center of the remote primary monitor, calibrate the remote
+  monitors, read and write the adapter's baud rate and open the settings. **Send copy** and **Cancel copy** appear
   when a large copied text is waiting for the request to send it. Buttons that depend on the adapter are unavailable
   without a connection.
 - **Monitors:** name, position and size of each monitor of the local computer.
@@ -209,13 +213,15 @@ should avoid and reconnection after a failure.
 
 ![Connection tab of the settings](docs/imagens/en-US/configuracoes-conexao.png)
 
-**Screen and portals:** on the left, the local monitors in their real arrangement. Drag the "Remote" rectangle to the
-side where the other computer is; the orange edges are the portals. On the right, reproduce the remote computer's
-screens, with resolution and primary screen. Below, the portal rules: which edges and monitors take part, when to
-disarm and restore them, the distances that prevent accidental crossings and the edge glow. With the remote computer's program in use, the
-screens are reported by it.
+**Monitors and portals:** on the left, the local monitors in their real arrangement and all the remote computer's
+monitors, numbered as "Remote 1", "Remote 2". Drag the remote computer to the side where it is; it is placed facing the
+portals, in orange, with the arrival edges in green and a band joining the two. Monitors outside the exit or arrival
+choice are dimmed, and clicking a monitor includes or removes it. On the right, reproduce the remote computer's
+monitors, with resolution and primary monitor. Below, the portal rules: which edges, the local exit monitors, the
+remote arrival monitors, when to disarm and restore them, the distances that prevent accidental crossings and the edge
+glow. With the remote computer's program in use, the monitors are reported by it.
 
-![Screen and portals tab of the settings](docs/imagens/en-US/configuracoes-tela-e-portais.png)
+![Monitors and portals tab of the settings](docs/imagens/en-US/configuracoes-tela-e-portais.png)
 
 **Mouse, keyboard and shortcuts:** pointer sensitivity, wheel, side buttons, media keys, synchronization of Num, Caps
 and Scroll Lock, and the four shortcuts.
@@ -238,11 +244,11 @@ changed.
 
 ![Advanced tab of the settings](docs/imagens/en-US/configuracoes-avancadas.png)
 
-### Calibrate screens
+### Calibrate monitors
 
-With more than one screen on the remote computer and without its program, the **Calibrate screens** button opens a
-wizard. For each screen, the application moves the pointer from one edge to the opposite one, and the user adjusts the
-displacement until it touches that edge. At the end, the pointer tours the screens for checking. It is only available
+With more than one monitor on the remote computer and without its program, the **Calibrate monitors** button opens a
+wizard. For each monitor, the application moves the pointer from one edge to the opposite one, and the user adjusts the
+displacement until it touches that edge. At the end, the pointer tours the monitors for checking. It is only available
 with the adapter connected and control on the local computer; while the wizard is open, the portals do not work.
 
 ### Remote computer window
@@ -254,7 +260,7 @@ Appears when the application runs with `--papel=remoto`. Closing the window does
 - **Status:** "Adapter not found", "Waiting for the local computer", "Connected to the local computer", "Version
   incompatible with the local computer's" or "Disabled due to data with an invalid tag", with the reason when there
   is a problem.
-- **Screens reported to the local computer:** position, size and scale of each screen of this computer.
+- **Monitors reported to the local computer:** position, size and scale of each monitor of this computer.
 - **Clipboard:** the directions of copy and paste in effect, chosen on the local computer, with **Send copy** and
   **Cancel copy**.
 - **Actions:** **Use as local computer** reopens the application in the normal role; **Language** chooses the
@@ -288,7 +294,7 @@ Use it on your own computers or with the authorization of whoever is responsible
 
 In `src/main/java/br/com/rafaelbiasi/kvm`:
 
-- `core`: rules for crossing, returning, keyboard, session and screens, with no dependency on Windows or the adapter
+- `core`: rules for crossing, returning, keyboard, session and monitors, with no dependency on Windows or the adapter
 - `adapter`: CH9329 protocol, send queue, search and reconnection
 - `channel`: data channel with the remote computer's program (format, acknowledgment and retransmission)
 - `remote`: the remote computer role, with no dependency on Windows
@@ -327,7 +333,7 @@ real channel. They do not run on commit or in CI, only when asked for, with the 
 ./mvnw test -Dtest=LoopbackAcceptance -Dkvm.laco=true
 ```
 
-During the tests, about two minutes at 115200, a dark window covers the screens and this computer's keyboard and mouse
+During the tests, about two minutes at 115200, a dark window covers the monitors and this computer's keyboard and mouse
 are blocked: nothing the adapter types or clicks reaches the open programs. **Esc** cancels. The port and the speed
 come from the Bridge's settings, which are only read, or from `-Dkvm.laco.porta=COM3` and
 `-Dkvm.laco.velocidade=115200`. Nothing is written to the adapter, and the clipboard is not touched. The procedure is

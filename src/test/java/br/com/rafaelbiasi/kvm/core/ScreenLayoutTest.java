@@ -139,6 +139,56 @@ class ScreenLayoutTest {
     }
 
     @Test
+    void entryScreensComeFromTheNumbersAndFallBackToAll() { // RF-155
+        assertEquals(0b111, THREE.entry(List.of()));
+        assertEquals(0b010, THREE.entry(List.of(2)));
+        assertEquals(0b101, THREE.entry(List.of(1, 3, 9)));
+        assertEquals(0b111, THREE.entry(List.of(9)), "sem nenhuma tela, todas");
+        assertEquals(0b111, THREE.entryMask(0b1000));
+    }
+
+    @Test
+    void withAllEntryScreensArrivalAndReturnAreAsBefore() { // RF-155, RF-34, RF-59
+        for (Side side : Side.values()) {
+            int all = THREE.all();
+            assertEquals(THREE.returnStrips(side), THREE.entryStrips(side, all));
+            for (int i = 0; i <= 100; i++) {
+                double fraction = i / 100.0;
+                Point arrival = THREE.entryEdge(side, fraction, all);
+                assertEquals(THREE.returnEdge(side, fraction), arrival);
+                assertEquals(
+                        THREE.fraction(side, arrival), THREE.entryFraction(side, arrival, all));
+            }
+        }
+    }
+
+    @Test
+    void arrivalIsOnTheEntryScreensInTheSameProportion() { // RF-155
+        assertEquals(List.of(new Glow.Strip(1919, 1080, 2160)), TWO.entryStrips(Side.LEFT, 0b10));
+        assertEquals(new Point(1919, 1620), TWO.entryEdge(Side.LEFT, 0.5, 0b10));
+        assertEquals(0.5, TWO.entryFraction(Side.LEFT, new Point(1919, 1620), 0b10), 0.001);
+        assertEquals(
+                0,
+                TWO.entryFraction(Side.LEFT, new Point(1919, 100), 0b10),
+                "fora da extensão, a extremidade mais próxima");
+    }
+
+    @Test
+    void entryScreenBehindAnotherArrivesAtItsOwnEdge() { // RF-155
+        ScreenLayout sideBySide =
+                ScreenLayout.parse("0,0,1920,1080,1,principal;1920,0,2560,1440,1");
+        assertEquals(
+                List.of(new Glow.Strip(1919, 0, 1080)), sideBySide.entryStrips(Side.LEFT, 0b01));
+        assertEquals(new Point(1919, 540), sideBySide.entryEdge(Side.LEFT, 0.5, 0b01));
+    }
+
+    @Test
+    void arrivalInAGapBetweenEntryScreensGoesToTheNearestOne() { // RF-155
+        assertEquals(new Point(2279, 1500), THREE.entryEdge(Side.LEFT, 1300 / 2099.0, 0b101));
+        assertEquals(new Point(1919, 1079), THREE.entryEdge(Side.LEFT, 1150 / 2099.0, 0b101));
+    }
+
+    @Test
     void returnStripsAreTheEdgesFacingTheLocalComputerWithNoScreenAhead() { // RF-98, RF-150
         ScreenLayout sideBySide =
                 ScreenLayout.parse("0,0,1920,1080,1,principal;1920,0,2560,1440,1");

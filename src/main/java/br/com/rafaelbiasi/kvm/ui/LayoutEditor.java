@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.ui;
 
 import br.com.rafaelbiasi.kvm.core.Box;
+import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Monitor;
 import br.com.rafaelbiasi.kvm.core.PortalEdges;
 import br.com.rafaelbiasi.kvm.core.Screen;
@@ -26,6 +27,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
@@ -33,19 +35,60 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.border.TitledBorder;
 
 /**
- * Editor visual da posição do computador remoto (RF-22 a RF-25) e da disposição de suas telas
- * (RF-96). À esquerda, o computador remoto é arrastado em volta dos monitores; à direita, suas
- * telas são organizadas.
+ * Editor visual da posição do computador remoto (RF-22 a RF-25) e da disposição de seus monitores
+ * (RF-96). À esquerda, o computador remoto é arrastado em volta dos monitores locais, e um clique
+ * em um monitor o inclui ou retira dos de saída ou de chegada (RF-24 e RF-155); à direita, os
+ * monitores do computador remoto são organizados.
  */
 final class LayoutEditor extends JPanel {
+    /**
+     * Monitores de saída e de chegada em edição, e a troca de um deles pelo clique no quadro da
+     * posição.
+     */
+    interface Choices {
+        /** O monitor local leva ao computador remoto (RF-24). */
+        boolean exit(String monitorId);
+
+        /** O monitor remoto, contado de 1, é de chegada (RF-155). */
+        boolean entry(int number);
+
+        void toggleExit(String monitorId);
+
+        void toggleEntry(int number);
+    }
+
     private static final Color LOCAL = new Color(0xD1D5DB);
     private static final Color REMOTE = new Color(0xBFDBFE);
     private static final Color SELECTED = new Color(0x60A5FA);
     private static final Color PORTAL = new Color(0xEA580C);
 
+    /** Borda por onde o ponteiro chega ao computador remoto (RF-155). */
+    private static final Color ARRIVAL = new Color(0x16A34A);
+
+    /** Monitor fora da escolha de saída ou de chegada. */
+    private static final Color LEFT_OUT = new Color(0xF3F4F6);
+
+    private static final Color LEFT_OUT_TEXT = new Color(0x9CA3AF);
+
+    /** Faixa da saída até a chegada: as cores das duas bordas, translúcidas. */
+    private static final Color BAND_EXIT = new Color(0xEA, 0x58, 0x0C, 0x30);
+
+    private static final Color BAND_ARRIVAL = new Color(0x16, 0xA3, 0x4A, 0x30);
+
+    /** Margem em volta do desenho, em fração do maior lado do conteúdo. */
+    private static final double MARGIN = 0.06;
+
+    /** Movimento, em pixels do quadro, a partir do qual um clique passa a ser um arraste. */
+    private static final int DRAG_THRESHOLD = 4;
+
     private final Supplier<List<Monitor>> monitors;
     private final Supplier<PortalEdges> portals;
+    private final Choices choices;
     private final Runnable changed;
+
+    /** Avisado quando os monitores remotos em uso mudam; nulo até ser definido. */
+    private Runnable screensListener;
+
     private final PositionCanvas positionCanvas = new PositionCanvas();
     private final ScreensCanvas screensCanvas = new ScreensCanvas();
     private final JSpinner width = new JSpinner(new SpinnerNumberModel(1920, 320, 15360, 10));
@@ -70,10 +113,14 @@ final class LayoutEditor extends JPanel {
 
     /** {@code portals} calcula os trechos de borda conforme os valores em edição. */
     LayoutEditor(
-            Supplier<List<Monitor>> monitors, Supplier<PortalEdges> portals, Runnable changed) {
+            Supplier<List<Monitor>> monitors,
+            Supplier<PortalEdges> portals,
+            Choices choices,
+            Runnable changed) {
         super(new BorderLayout(0, 4));
         this.monitors = monitors;
         this.portals = portals;
+        this.choices = choices;
         this.changed = changed;
 
         JPanel canvases = new JPanel(new GridLayout(1, 2, 8, 0));
@@ -108,6 +155,29 @@ final class LayoutEditor extends JPanel {
         screensChanged();
     }
 
+    /** Quadro da posição, para os testes. */
+    JComponent positionCanvas() {
+        return positionCanvas;
+    }
+
+    /**
+     * Centro, no quadro da posição, do monitor remoto de número {@code number}, contado de 1, como
+     * desenhado por último; para os testes.
+     */
+    java.awt.Point remoteCenter(int number) {
+        return positionCanvas.center(positionCanvas.drawnRemote.get(number - 1));
+    }
+
+    /** Centro, no quadro da posição, do monitor local; para os testes. */
+    java.awt.Point localCenter(String id) {
+        return positionCanvas.center(
+                monitors.get().stream()
+                        .filter(m -> m.id().equals(id))
+                        .findFirst()
+                        .orElseThrow()
+                        .box());
+    }
+
     /** Margem interna menor que a do Windows, para a linha de controles caber na janela. */
     static void compact(JButton b) {
         b.setMargin(new Insets(2, 6, 2, 6));
@@ -134,6 +204,25 @@ final class LayoutEditor extends JPanel {
         return side;
     }
 
+    /**
+     * Telas em uso: as informadas pelo computador remoto ou, sem elas, as configuradas, como estão
+     * na edição.
+     */
+    List<Screen> current() {
+        return automatic != null ? automatic : screens;
+    }
+
+    /** {@code listener} é avisado quando as telas em uso mudam, como ao adicionar uma. */
+    void onScreens(Runnable listener) {
+        screensListener = listener;
+    }
+
+    private void screensUpdated() {
+        if (screensListener != null) {
+            screensListener.run();
+        }
+    }
+
     void side(Side s) {
         side = s;
         repaint();
@@ -153,6 +242,7 @@ final class LayoutEditor extends JPanel {
                                 : Texts.get("layoutEditor.screensAutomatic"));
         screensPanel.repaint();
         error.setText(layout == null ? error.getText() : " ");
+        screensUpdated();
         repaint();
     }
 
@@ -181,6 +271,9 @@ final class LayoutEditor extends JPanel {
         add.setEnabled(screens.size() < ScreenLayout.MAX_SCREENS);
         String problem = ScreenLayout.problem(screens);
         error.setText(problem == null ? " " : problem);
+        if (automatic == null) {
+            screensUpdated();
+        }
         repaint();
     }
 
@@ -260,6 +353,12 @@ final class LayoutEditor extends JPanel {
         return Math.clamp(wanted, otherStart - size + 50, otherStart + otherSize - 50);
     }
 
+    /** Retângulo com uma margem em volta, em fração do maior lado. */
+    static Box grow(Box b, double fraction) {
+        int m = (int) Math.round(Math.max(b.w(), b.h()) * fraction);
+        return new Box(b.x() - m, b.y() - m, b.w() + 2 * m, b.h() + 2 * m);
+    }
+
     /** Desenho em escala de um conjunto de retângulos, centralizado. */
     private abstract static class Canvas extends JPanel {
         double scale = 1;
@@ -272,10 +371,16 @@ final class LayoutEditor extends JPanel {
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         }
 
-        void fit(Box area) {
-            scale = Math.min((getWidth() - 24.0) / area.w(), (getHeight() - 24.0) / area.h());
+        /** Ocupa o quadro com {@code area}, centralizada acima de {@code bottom} pixels livres. */
+        void fit(Box area, int bottom) {
+            double free = getHeight() - 16.0 - bottom;
+            scale = Math.min((getWidth() - 16.0) / area.w(), free / area.h());
             offsetX = getWidth() / 2.0 - (area.x() + area.w() / 2.0) * scale;
-            offsetY = getHeight() / 2.0 - (area.y() + area.h() / 2.0) * scale;
+            offsetY = 8 + free / 2.0 - (area.y() + area.h() / 2.0) * scale;
+        }
+
+        java.awt.Point center(Box b) {
+            return new java.awt.Point(px(b.x() + b.w() / 2.0), py(b.y() + b.h() / 2.0));
         }
 
         int px(double x) {
@@ -286,21 +391,44 @@ final class LayoutEditor extends JPanel {
             return (int) Math.round(y * scale + offsetY);
         }
 
+        /** Coordenada do desenho em um ponto do quadro. */
+        int worldX(int x) {
+            return (int) Math.floor((x - offsetX) / scale);
+        }
+
+        int worldY(int y) {
+            return (int) Math.floor((y - offsetY) / scale);
+        }
+
         void box(Graphics2D g, Box b, Color fill, String... lines) {
+            box(g, b, fill, false, lines);
+        }
+
+        /** {@code leftOut}: fora da escolha, esmaecido e com a borda tracejada. */
+        void box(Graphics2D g, Box b, Color fill, boolean leftOut, String... lines) {
             int x = px(b.x());
             int y = py(b.y());
             int w = px(b.right()) - x;
             int h = py(b.bottom()) - y;
-            g.setColor(fill);
+            g.setColor(leftOut ? LEFT_OUT : fill);
             g.fillRect(x, y, w, h);
-            g.setColor(Color.DARK_GRAY);
-            g.setStroke(new BasicStroke(1));
+            g.setColor(leftOut ? LEFT_OUT_TEXT : Color.DARK_GRAY);
+            g.setStroke(
+                    leftOut
+                            ? new BasicStroke(
+                                    1,
+                                    BasicStroke.CAP_BUTT,
+                                    BasicStroke.JOIN_MITER,
+                                    10,
+                                    new float[] {4, 3},
+                                    0)
+                            : new BasicStroke(1));
             g.drawRect(x, y, w, h);
             int line = g.getFontMetrics().getHeight();
             int top = y + (h - line * lines.length) / 2 + g.getFontMetrics().getAscent();
             for (String s : lines) {
                 int width = g.getFontMetrics().stringWidth(s);
-                if (width < w - 4) {
+                if (width < w - 4 && line * lines.length < h) {
                     g.drawString(s, x + (w - width) / 2, top);
                 }
                 top += line;
@@ -322,35 +450,87 @@ final class LayoutEditor extends JPanel {
     }
 
     private final class PositionCanvas extends Canvas {
+        /** Ponto do arraste do computador remoto; nulo sem arraste. */
         private java.awt.Point drag;
 
+        /** Onde o botão foi pressionado e o monitor que estava ali, se houver. */
+        private java.awt.Point press;
+
+        private Object pressed;
+
+        /** Monitores remotos como desenhados por último, nas coordenadas do desenho. */
+        private final List<Box> drawnRemote = new ArrayList<>();
+
         PositionCanvas() {
+            setToolTipText(Texts.get("layoutEditor.legendClick"));
             MouseAdapter mouse =
                     new MouseAdapter() {
                         @Override
                         public void mousePressed(MouseEvent e) {
-                            mouseDragged(e);
+                            press = e.getPoint();
+                            pressed = at(e.getX(), e.getY());
+                            if (pressed == null) {
+                                dragTo(e); // fora dos monitores, o computador remoto vai até ali
+                            }
                         }
 
                         @Override
                         public void mouseDragged(MouseEvent e) {
-                            drag = e.getPoint();
-                            Side now = sideAt(e.getX(), e.getY());
-                            if (now != side) {
-                                side = now;
-                                changed.run();
+                            if (drag != null
+                                    || press != null
+                                            && press.distance(e.getPoint()) > DRAG_THRESHOLD) {
+                                dragTo(e);
                             }
-                            repaint();
                         }
 
                         @Override
                         public void mouseReleased(MouseEvent e) {
+                            // Um clique sem arraste inclui ou retira o monitor (RF-24 e RF-155).
+                            if (drag == null) {
+                                switch (pressed) {
+                                    case String id -> choices.toggleExit(id);
+                                    case Integer number -> choices.toggleEntry(number);
+                                    case null, default -> {}
+                                }
+                            }
                             drag = null;
+                            press = null;
+                            pressed = null;
                             repaint();
                         }
                     };
             addMouseListener(mouse);
             addMouseMotionListener(mouse);
+        }
+
+        private void dragTo(MouseEvent e) {
+            drag = e.getPoint();
+            Side now = sideAt(e.getX(), e.getY());
+            if (now != side) {
+                side = now;
+                changed.run();
+            }
+            repaint();
+        }
+
+        /**
+         * Monitor no ponto do quadro: o número de um remoto, contado de 1, o identificador de um
+         * local ou nulo.
+         */
+        private Object at(int x, int y) {
+            int wx = worldX(x);
+            int wy = worldY(y);
+            for (int i = 0; i < drawnRemote.size(); i++) {
+                if (drawnRemote.get(i).contains(wx, wy)) {
+                    return i + 1;
+                }
+            }
+            for (Monitor m : monitors.get()) {
+                if (m.box().contains(wx, wy)) {
+                    return m.id();
+                }
+            }
+            return null;
         }
 
         private Box local() {
@@ -372,56 +552,226 @@ final class LayoutEditor extends JPanel {
                 return;
             }
             Box b = local();
-            Box set =
-                    Box.union(
-                            (automatic != null ? automatic : screens)
-                                    .stream().map(Screen::box).toList());
-            int marginX = set.w() + 150;
-            int marginY = set.h() + 150;
-            fit(
-                    new Box(
-                            b.x() - marginX,
-                            b.y() - marginY,
-                            b.w() + 2 * marginX,
-                            b.h() + 2 * marginY));
-            for (Monitor m : monitors.get()) {
-                box(g, m.box(), LOCAL, m.shortName());
+            List<Screen> remote = current();
+            Box set = Box.union(remote.stream().map(Screen::box).toList());
+            ScreenLayout layout =
+                    ScreenLayout.problem(remote) == null ? new ScreenLayout(remote) : null;
+            int chosen = 0;
+            for (int i = 0; i < remote.size(); i++) {
+                chosen |= choices.entry(i + 1) ? 1 << i : 0;
             }
-            g.setColor(PORTAL);
-            g.setStroke(new BasicStroke(4, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
-            for (PortalEdges.Edge e : portals.get().edges()) {
-                Box m = e.monitor().box();
-                int x = px(side == Side.RIGHT ? m.right() : m.x());
-                int y = py(side == Side.DOWN ? m.bottom() : m.y());
-                if (side.horizontal()) {
-                    g.drawLine(x, py(e.from()), x, py(e.to()));
-                } else {
-                    g.drawLine(px(e.from()), y, px(e.to()), y);
-                }
-            }
+            List<PortalEdges.Edge> exits = portals.get().edges();
+            List<Glow.Strip> arrivals =
+                    layout == null || chosen == 0 ? List.of() : layout.entryStrips(side, chosen);
+
+            // Um espaço entre os dois computadores, proporcional ao tamanho deles, onde cabe a
+            // faixa.
+            int gap = Math.max(b.w(), b.h()) / 8;
             int x =
                     switch (side) {
-                        case LEFT -> b.x() - set.w() - 100;
-                        case RIGHT -> b.right() + 100;
+                        case LEFT -> b.x() - set.w() - gap;
+                        case RIGHT -> b.right() + gap;
                         default -> b.x() + (b.w() - set.w()) / 2;
                     };
             int y =
                     switch (side) {
-                        case UP -> b.y() - set.h() - 100;
-                        case DOWN -> b.bottom() + 100;
+                        case UP -> b.y() - set.h() - gap;
+                        case DOWN -> b.bottom() + gap;
                         default -> b.y() + (b.h() - set.h()) / 2;
                     };
-            if (drag != null) {
-                x = (int) ((drag.x - offsetX) / scale) - set.w() / 2;
-                y = (int) ((drag.y - offsetY) / scale) - set.h() / 2;
+            // A chegada fica de frente para a saída: os centros dos dois trechos alinhados.
+            if (!exits.isEmpty() && !arrivals.isEmpty()) {
+                int shift = middle(exits) - middleOfStrips(arrivals);
+                if (side.horizontal()) {
+                    y = set.y() + shift;
+                } else {
+                    x = set.x() + shift;
+                }
             }
-            for (Screen s : screens) {
-                Box o = s.box();
-                box(
-                        g,
-                        new Box(x + o.x() - set.x(), y + o.y() - set.y(), o.w(), o.h()),
-                        REMOTE,
-                        s.primary() ? Texts.get("layoutEditor.remote") : "");
+            g.setFont(getFont().deriveFont(11f));
+            int legend = 2 * g.getFontMetrics().getHeight() + 4;
+            // Durante o arraste, a escala fica parada, para o desenho não fugir do ponteiro.
+            if (drag == null) {
+                fit(grow(Box.union(List.of(b, new Box(x, y, set.w(), set.h()))), MARGIN), legend);
+            } else {
+                x = worldX(drag.x) - set.w() / 2;
+                y = worldY(drag.y) - set.h() / 2;
+            }
+            g.setFont(getFont());
+            int dx = x - set.x();
+            int dy = y - set.y();
+
+            // Monitores locais: os de fora da saída ficam esmaecidos (RF-24). Monitores remotos em
+            // uso, na disposição deles: os de fora da chegada ficam esmaecidos (RF-155). Os
+            // esmaecidos vêm primeiro, para a faixa da saída até a chegada passar por cima deles.
+            drawnRemote.clear();
+            for (int i = 0; i < remote.size(); i++) {
+                Box o = remote.get(i).box();
+                drawnRemote.add(new Box(o.x() + dx, o.y() + dy, o.w(), o.h()));
+            }
+            for (boolean leftOut : new boolean[] {true, false}) {
+                for (Monitor m : monitors.get()) {
+                    if (choices.exit(m.id()) != leftOut) {
+                        box(g, m.box(), LOCAL, leftOut, m.shortName());
+                    }
+                }
+                for (int i = 0; i < remote.size(); i++) {
+                    if (((chosen & 1 << i) == 0) == leftOut) {
+                        remoteBox(g, remote, i, leftOut);
+                    }
+                }
+                if (leftOut) {
+                    bands(g, exits, arrivals, dx, dy);
+                }
+            }
+
+            g.setStroke(new BasicStroke(4, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+            g.setColor(PORTAL);
+            for (PortalEdges.Edge e : exits) {
+                int ex = px(exitLine(e));
+                int ey = py(exitLine(e));
+                if (side.horizontal()) {
+                    g.drawLine(ex, py(e.from()), ex, py(e.to()));
+                } else {
+                    g.drawLine(px(e.from()), ey, px(e.to()), ey);
+                }
+            }
+            // Trechos por onde o ponteiro chega (RF-155).
+            g.setColor(ARRIVAL);
+            for (Glow.Strip strip : arrivals) {
+                int line = arrivalLine(strip, dx, dy);
+                int shift = side.horizontal() ? dy : dx;
+                if (side.horizontal()) {
+                    g.drawLine(
+                            px(line), py(strip.from() + shift), px(line), py(strip.to() + shift));
+                } else {
+                    g.drawLine(
+                            px(strip.from() + shift), py(line), px(strip.to() + shift), py(line));
+                }
+            }
+            legend(g);
+        }
+
+        private void remoteBox(Graphics2D g, List<Screen> remote, int i, boolean leftOut) {
+            Screen s = remote.get(i);
+            // Em escala pequena, cada linha curta tem mais chance de caber.
+            String[] lines =
+                    remote.size() == 1
+                            ? new String[] {Texts.get("layoutEditor.remote")}
+                            : s.primary()
+                                    ? new String[] {
+                                        Texts.get("layoutEditor.screen", i + 1),
+                                        Texts.get("layoutEditor.primaryLine")
+                                    }
+                                    : new String[] {Texts.get("layoutEditor.screen", i + 1)};
+            box(g, drawnRemote.get(i), REMOTE, leftOut, lines);
+        }
+
+        /** Coordenada da borda do monitor local voltada para o computador remoto. */
+        private int exitLine(PortalEdges.Edge e) {
+            Box m = e.monitor().box();
+            return switch (side) {
+                case LEFT -> m.x();
+                case RIGHT -> m.right();
+                case UP -> m.y();
+                case DOWN -> m.bottom();
+            };
+        }
+
+        /** Coordenada, no quadro, da borda de chegada de um monitor remoto. */
+        private int arrivalLine(Glow.Strip strip, int dx, int dy) {
+            Side back = side.opposite();
+            return strip.line()
+                    + (back == Side.RIGHT || back == Side.DOWN ? 1 : 0)
+                    + (back.horizontal() ? dx : dy);
+        }
+
+        private static int middle(List<PortalEdges.Edge> edges) {
+            int from = edges.stream().mapToInt(PortalEdges.Edge::from).min().orElse(0);
+            int to = edges.stream().mapToInt(PortalEdges.Edge::to).max().orElse(0);
+            return (from + to) / 2;
+        }
+
+        private static int middleOfStrips(List<Glow.Strip> strips) {
+            int from = strips.stream().mapToInt(Glow.Strip::from).min().orElse(0);
+            int to = strips.stream().mapToInt(Glow.Strip::to).max().orElse(0);
+            return (from + to) / 2;
+        }
+
+        /**
+         * Liga cada trecho de saída ao conjunto da chegada, na proporção em que o ponteiro chega: o
+         * começo de cada trecho leva ao começo da chegada, e o fim, ao fim (RF-155).
+         */
+        private void bands(
+                Graphics2D g,
+                List<PortalEdges.Edge> exits,
+                List<Glow.Strip> arrivals,
+                int dx,
+                int dy) {
+            if (exits.isEmpty() || arrivals.isEmpty()) {
+                return;
+            }
+            int shift = side.horizontal() ? dy : dx;
+            double first = arrivals.stream().mapToInt(Glow.Strip::from).min().orElse(0);
+            double extent =
+                    Math.max(1, arrivals.stream().mapToInt(Glow.Strip::to).max().orElse(0) - first);
+            for (PortalEdges.Edge e : exits) {
+                int out = exitLine(e);
+                double length = e.to() - e.from();
+                for (Glow.Strip s : arrivals) {
+                    int in = arrivalLine(s, dx, dy);
+                    // Parte da saída que leva a este monitor de chegada.
+                    double a = e.from() + (s.from() - first) / extent * length;
+                    double z = e.from() + (s.to() - first) / extent * length;
+                    double[][] corners = {
+                        {out, a}, {out, z}, {in, s.to() + shift}, {in, s.from() + shift}
+                    };
+                    java.awt.Polygon p = new java.awt.Polygon();
+                    for (double[] c : corners) {
+                        if (side.horizontal()) {
+                            p.addPoint(px(c[0]), py(c[1]));
+                        } else {
+                            p.addPoint(px(c[1]), py(c[0]));
+                        }
+                    }
+                    java.awt.Point o =
+                            side.horizontal()
+                                    ? new java.awt.Point(px(out), 0)
+                                    : new java.awt.Point(0, py(out));
+                    java.awt.Point i =
+                            side.horizontal()
+                                    ? new java.awt.Point(px(in), 0)
+                                    : new java.awt.Point(0, py(in));
+                    g.setPaint(new java.awt.GradientPaint(o, BAND_EXIT, i, BAND_ARRIVAL));
+                    g.fillPolygon(p);
+                }
+            }
+        }
+
+        /** Cores das bordas e o que o clique faz, no pé do quadro. */
+        private void legend(Graphics2D g) {
+            g.setFont(getFont().deriveFont(11f));
+            var metrics = g.getFontMetrics();
+            int line = metrics.getHeight();
+            int top = getHeight() - 2 * line - 2;
+            int x = 8;
+            for (Object[] item :
+                    new Object[][] {
+                        {PORTAL, Texts.get("layoutEditor.legendExit")},
+                        {ARRIVAL, Texts.get("layoutEditor.legendEntry")}
+                    }) {
+                int middle = top + line / 2;
+                g.setColor((Color) item[0]);
+                g.setStroke(new BasicStroke(4, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+                g.drawLine(x, middle, x + 14, middle);
+                g.setColor(Color.DARK_GRAY);
+                g.drawString((String) item[1], x + 20, top + metrics.getAscent());
+                x += 20 + metrics.stringWidth((String) item[1]) + 16;
+            }
+            String hint = Texts.get("layoutEditor.legendClick");
+            if (metrics.stringWidth(hint) < getWidth() - 16) {
+                g.setColor(Color.GRAY);
+                g.drawString(hint, 8, top + line + metrics.getAscent());
             }
         }
     }
@@ -439,8 +789,8 @@ final class LayoutEditor extends JPanel {
                             if (automatic != null) {
                                 return;
                             }
-                            int x = (int) ((e.getX() - offsetX) / scale);
-                            int y = (int) ((e.getY() - offsetY) / scale);
+                            int x = worldX(e.getX());
+                            int y = worldY(e.getY());
                             for (int i = 0; i < screens.size(); i++) {
                                 Box b = screens.get(i).box();
                                 if (b.contains(x, y)) {
@@ -459,8 +809,8 @@ final class LayoutEditor extends JPanel {
                             if (dragged != null) {
                                 dragged =
                                         new Box(
-                                                (int) ((e.getX() - offsetX) / scale) - grabX,
-                                                (int) ((e.getY() - offsetY) / scale) - grabY,
+                                                worldX(e.getX()) - grabX,
+                                                worldY(e.getY()) - grabY,
                                                 dragged.w(),
                                                 dragged.h());
                                 repaint();
@@ -480,7 +830,7 @@ final class LayoutEditor extends JPanel {
             addMouseMotionListener(mouse);
         }
 
-        /** Se as demais ficariam separadas, a tela volta para onde estava. */
+        /** Se os demais ficariam separados, o monitor volta para onde estava. */
         private void drop(Box where) {
             if (where.equals(screens.get(selected).box())) {
                 return;
@@ -501,14 +851,7 @@ final class LayoutEditor extends JPanel {
         @Override
         void draw(Graphics2D g) {
             if (automatic != null) {
-                Box all = Box.union(automatic.stream().map(Screen::box).toList());
-                int margin = automatic.size() == 1 ? 400 : Math.max(all.w(), all.h()) / 4;
-                fit(
-                        new Box(
-                                all.x() - margin,
-                                all.y() - margin,
-                                all.w() + 2 * margin,
-                                all.h() + 2 * margin));
+                fit(grow(Box.union(automatic.stream().map(Screen::box).toList()), MARGIN), 0);
                 for (int i = 0; i < automatic.size(); i++) {
                     Screen s = automatic.get(i);
                     box(
@@ -520,15 +863,13 @@ final class LayoutEditor extends JPanel {
                 }
                 return;
             }
+            // Com vários monitores, sobra um pouco mais de espaço para arrastá-los em volta.
             if (dragged == null) {
-                Box all = Box.union(screens.stream().map(Screen::box).toList());
-                int margin = screens.size() == 1 ? 400 : Math.max(all.w(), all.h()) / 4;
                 fit(
-                        new Box(
-                                all.x() - margin,
-                                all.y() - margin,
-                                all.w() + 2 * margin,
-                                all.h() + 2 * margin));
+                        grow(
+                                Box.union(screens.stream().map(Screen::box).toList()),
+                                screens.size() == 1 ? MARGIN : 2 * MARGIN),
+                        0);
             }
             for (int i = 0; i < screens.size(); i++) {
                 if (i != selected || dragged == null) {

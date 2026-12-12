@@ -13,12 +13,13 @@ Portas excluídas da busca
 Reconectar automaticamente
 Intervalo entre reconexões
 
-[Configurações: Tela e portais]
+[Configurações: Monitores e portais]
 Alcance do posicionamento exato
-Empurrão adicional para voltar, fora da tela principal
+Empurrão adicional para voltar, fora do monitor principal
 Lado do computador remoto
 Bordas que funcionam como portal
-Monitores participantes
+Monitores locais de saída
+Monitores remotos de chegada
 Desarmar portais quando os monitores mudarem
 Restaurar portais quando a sessão voltar
 Extremidades excluídas do portal
@@ -86,7 +87,7 @@ Localizar
 Armar portais
 Enviar Ctrl+Alt+Del
 Reposicionar ponteiro
-Calibrar telas
+Calibrar monitores
 Velocidade do adaptador
 Enviar cópia
 Cancelar cópia
@@ -105,7 +106,7 @@ Monitores
 Registro
 Monitor de origem
 Comandos
-Tela remota
+Monitor remoto
 Teclado remoto
 Posição virtual
 Programa remoto
@@ -123,7 +124,7 @@ Emergência: %s
 , portais armados
 , portais desarmados
 Nenhum
-Nenhuma
+Nenhum
 %d, %d (real)
 %d, %d (exata)
 %d, %d (estimada)
@@ -150,7 +151,7 @@ Encerrar
 Apagar dados e encerrar
 Idioma
 Situação
-Telas informadas ao computador local
+Monitores informados ao computador local
 Área de transferência
 Ações
 Registro
@@ -194,26 +195,33 @@ Ctrl+
 Alt+
 Shift+
 Todos
-Monitores participantes: escolha ao menos um ou marque Todos.
+Monitores locais de saída: escolha ao menos um ou marque Todos.
+Todos
+Remoto %d
+Monitores remotos de chegada: escolha ao menos um ou marque Todos.
 As alterações valem agora, mas não puderam ser gravadas: %s
-Para que o ponteiro seja preciso em todas as telas, desligue no Windows do computador remoto:
+Para que o ponteiro seja preciso em todos os monitores, desligue no Windows do computador remoto:
 •  "Aumentar a precisão do ponteiro"
 •  "Facilitar o movimento do cursor entre telas"
 Se preferir mantê-las ligadas, reduza o "Deslocamento máximo por mensagem", em Avançadas.
-Em seguida, use "Calibrar telas" na janela principal.
-Várias telas
-Com o envio absoluto dos botões, não é possível arrastar itens entre as telas do computador remoto.
+Em seguida, use "Calibrar monitores" na janela principal.
+Vários monitores
+Com o envio absoluto dos botões, não é possível arrastar itens entre os monitores do computador remoto.
 O papel vale ao reabrir a aplicação. Reabrir agora como %s?
 O idioma vale ao reabrir a aplicação. Reabrir agora?
 
 [LayoutEditor]
-Adicionar tela
+Adicionar monitor
 Remover
 Tornar principal
 Posição: arraste o computador remoto para um dos lados
-Telas: reproduza a disposição do computador remoto
-Tela selecionada
-Telas: informadas pelo computador remoto, automaticamente
+Monitores remotos: reproduza a disposição do computador remoto
+Monitor selecionado
+Monitores remotos: informados pelo computador remoto, automaticamente
+Clique em um monitor para incluí-lo ou retirá-lo
 Remoto
-Tela %d, principal
-Tela %d
+Remoto %d
+principal
+Saída
+Chegada
+Remoto %d, principal
