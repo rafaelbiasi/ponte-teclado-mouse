@@ -27,6 +27,11 @@ Restore portals when the session returns | Default: On
 Ends excluded from the portal | Default: 8. Limits: 0 to 200 px
 Distance for the portal to become ready | Default: 32. Limits: 2 to 500 px
 Pointer distance from the edge on return | Default: 12. Limits: 1 to 499 px
+Glow on the edge when approaching it | Default: On
+Glow color | Default: #3AA0FF. Limits: color as #RRGGBB
+Glow concentration around the pointer | Default: 75. Limits: 0 to 100 % (0: diffuse; 100: only around the pointer)
+Glow thickness, from the edge | Default: 12. Limits: 2 to 200 px
+Distance from the edge to light the glow | Default: 64. Limits: 8 to 1000 px
 
 [Configurações: Mouse, keyboard and shortcuts]
 Remote pointer sensitivity | Default: 1.0. Limits: 0.1 to 10.0
@@ -182,6 +187,7 @@ None
 Default: %s
 Default: %s. Limits: %s
 On
+Choose the color
 Ctrl
 Alt
 Shift

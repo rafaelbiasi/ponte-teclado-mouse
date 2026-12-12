@@ -24,7 +24,8 @@ public final class Setting<T> {
         MONITORS,
         PORT,
         PORT_LIST,
-        BAUD
+        BAUD,
+        COLOR
     }
 
     public final String key;
@@ -174,6 +175,25 @@ public final class Setting<T> {
                             Texts.get("setting.decimal.invalid", label(key), limits.get()));
                 },
                 format);
+    }
+
+    /** Cor em {@code #RRGGBB}, guardada como inteiro {@code 0xRRGGBB}. */
+    static Setting<Integer> color(String key, String group, int def) {
+        return new Setting<>(
+                key,
+                group,
+                () -> Texts.get("setting.color.limits"),
+                def,
+                Kind.COLOR,
+                List.of(),
+                s -> {
+                    if (s.matches("#?[0-9A-Fa-f]{6}")) {
+                        return Integer.parseInt(s.startsWith("#") ? s.substring(1) : s, 16);
+                    }
+                    throw new IllegalArgumentException(
+                            Texts.get("setting.color.invalid", label(key)));
+                },
+                v -> String.format(Locale.ROOT, "#%06X", v));
     }
 
     static <E extends Enum<E> & Labeled> Setting<E> choice(String key, String group, E def) {

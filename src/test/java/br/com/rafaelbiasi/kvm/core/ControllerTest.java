@@ -20,7 +20,9 @@ class ControllerTest {
     private static void cross(Bench b) {
         Side side = b.settings.get(Settings.SIDE);
         b.cursor = new Point(960, 540);
-        assertTrue(b.move(side.dx * 3000, side.dy * 3000));
+        // Até 1 pixel além da borda: nada sobra para continuar no computador remoto.
+        int d = FULL_HD.distanceToEdge(side, 960, 540) + 1;
+        assertTrue(b.move(side.dx * d, side.dy * d));
         assertEquals(ControlState.REMOTE, b.controller.state());
     }
 
@@ -88,9 +90,9 @@ class ControllerTest {
                 new Bench(
                         List.of(monitor("A", 0, 0, 1920, 1080), monitor("B", 1920, 0, 2560, 1440)));
         b.cursor = new Point(2000, 720);
-        assertTrue(b.move(-200, 0));
-        b.move(0, 270);
-        b.move(1, 0);
+        assertTrue(b.move(-81, 0));
+        b.move(-100, 270);
+        b.move(101, 0);
         assertEquals(12, b.cursor.x());
         assertEquals(810, b.cursor.y(), 2);
     }
@@ -100,8 +102,8 @@ class ControllerTest {
         Bench b = new Bench();
         cross(b);
         Point parked = b.cursor;
-        b.move(0, 300);
-        b.move(1, 0);
+        b.move(-100, 300);
+        b.move(101, 0);
         Point returned = b.cursor;
         assertEquals(840, returned.y(), 1);
         assertTrue(
@@ -233,7 +235,8 @@ class ControllerTest {
         count = b.sent.size();
         assertTrue(b.key(0x7C, 0x64, true));
         assertEquals(count, b.sent.size());
-        b.move(10, 0);
+        b.move(-100, 0);
+        b.move(110, 0);
         assertTrue(b.controller.capturing());
         assertTrue(b.key(0x7C, 0x64, false));
         assertFalse(b.controller.capturing());
@@ -464,7 +467,7 @@ class ControllerTest {
     @Test
     void dragCrossesScreensWithoutReleasing() { // CA-32
         Bench b = new Bench(Settings.SCREENS, STACKED);
-        b.cursor = new Point(960, 540);
+        b.cursor = new Point(960, 200); // chega à tela principal, na altura 400 de 2160
         b.move(-3000, 0);
         b.move(-500, 0);
         b.controller.onButton(1, true);
@@ -483,11 +486,15 @@ class ControllerTest {
     }
 
     @Test
-    void entersOnPrimaryAndLeavesThroughSecondaryScreen() { // CA-34, RF-101
+    void entersAndLeavesThroughTheScreenFacingThePortal() { // CA-34, RF-101
         Bench b = new Bench(Settings.SCREENS, SECONDARY_RIGHT);
         cross(b);
-        assertEquals(new Point(1919, 540), b.controller.pointer().position());
-        b.move(1920, 0);
+        assertEquals(
+                new Point(3839, 540),
+                b.controller.pointer().position(),
+                "na borda de retorno, não na divisa entre as telas");
+        b.move(-100, 0);
+        b.move(100, 0);
         assertEquals(new Point(3839, 540), b.controller.pointer().position());
         b.move(50, 0);
         assertTrue(b.controller.capturing());
@@ -501,7 +508,7 @@ class ControllerTest {
 
     /** Monitor 2 acima e à direita; telas do computador remoto empilhadas. */
     @Test
-    void everyExitArrivesOnThePrimaryOfTheOtherComputer() { // RF-34, RF-59
+    void everyExitArrivesProportionallyAndReturnsToThePrimaryAtTheSameHeight() { // RF-34, RF-59
         for (int startX : new int[] {1000, 3000}) {
             Bench b =
                     new Bench(
@@ -513,12 +520,14 @@ class ControllerTest {
                                     "1920,-1080,1920,1080,1,principal;1920,0,1920,1080,1"));
             int top = startX < 2560 ? 0 : -1080;
             b.cursor = new Point(startX, top + 800);
-            assertTrue(b.move(-3000, 0));
-            assertEquals(new Point(3839, -280), b.controller.pointer().position());
-            b.move(0, 480); // tela de baixo, altura 200
-            b.move(51, 0);
+            int left = startX < 2560 ? 0 : 2560;
+            assertTrue(b.move(left - startX - 1, 0));
+            // 800 de 1080 equivale a 1601 de 2160: a tela de baixo, que não é a principal.
+            assertEquals(new Point(3839, 521), b.controller.pointer().position());
+            b.move(-100, 0);
+            b.move(151, 0); // com o empurrão adicional do RF-101
             assertFalse(b.controller.capturing());
-            assertEquals(new Point(12, 200), b.cursor);
+            assertEquals(new Point(12, 800), b.cursor);
         }
     }
 
@@ -613,6 +622,7 @@ class ControllerTest {
         b.motionTimes = new MotionTimes.Summary(500, 1.0, 2.0);
         cross(b);
         b.motionTimes = new MotionTimes.Summary(1234, 6.4, 9.86);
+        b.move(-100, 0);
         b.move(3000, 0);
         assertEquals(ControlState.LOCAL, b.controller.state());
         assertTrue(

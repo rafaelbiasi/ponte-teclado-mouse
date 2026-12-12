@@ -35,8 +35,10 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JColorChooser;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
@@ -229,6 +231,7 @@ final class SettingsDialog {
                         box::setSelectedItem);
             }
             case MONITORS -> monitors();
+            case COLOR -> color(s);
             case SCREENS ->
                     new Editor(
                             layout, layout::layoutValue, v -> layout.layoutValue((ScreenLayout) v));
@@ -244,6 +247,46 @@ final class SettingsDialog {
                         });
             }
         };
+    }
+
+    /** Botão com a cor e o código dela; o clique abre a escolha de cor do Java. */
+    private Editor color(Setting<?> s) {
+        int[] value = {0};
+        JButton button = new JButton();
+        button.setToolTipText(Texts.get("settingsDialog.chooseColor"));
+        button.setIcon(
+                new Icon() {
+                    @Override
+                    public void paintIcon(Component c, java.awt.Graphics g, int x, int y) {
+                        g.setColor(new Color(value[0]));
+                        g.fillRect(x, y, getIconWidth(), getIconHeight());
+                        g.setColor(Color.GRAY);
+                        g.drawRect(x, y, getIconWidth() - 1, getIconHeight() - 1);
+                    }
+
+                    @Override
+                    public int getIconWidth() {
+                        return 28;
+                    }
+
+                    @Override
+                    public int getIconHeight() {
+                        return 14;
+                    }
+                });
+        Consumer<Object> write =
+                v -> {
+                    value[0] = (Integer) v;
+                    button.setText(s.formatObject(v));
+                    button.repaint();
+                };
+        button.addActionListener(e -> {
+            Color chosen = JColorChooser.showDialog(dialog, s.label(), new Color(value[0]));
+            if (chosen != null) {
+                write.accept(chosen.getRGB() & 0xFFFFFF);
+            }
+        });
+        return new Editor(button, () -> value[0], write);
     }
 
     private Editor choice(Setting<?> s) {

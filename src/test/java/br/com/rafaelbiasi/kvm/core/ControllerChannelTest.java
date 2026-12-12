@@ -18,6 +18,13 @@ class ControllerChannelTest {
         final List<Point> places = new ArrayList<>();
         final List<Boolean> control = new ArrayList<>();
 
+        /** Pedidos de brilho: ponto de passagem e intensidade, de 0 a 255. */
+        final List<Point> glowSpots = new ArrayList<>();
+
+        final List<Integer> glowLevels = new ArrayList<>();
+        Side glowFacing;
+        Glow.Look glowLook;
+
         @Override
         public int place(Point p) {
             places.add(p);
@@ -27,6 +34,14 @@ class ControllerChannelTest {
         @Override
         public void controlActive(boolean active) {
             control.add(active);
+        }
+
+        @Override
+        public void glow(Side facing, Glow.Look look, Point spot, int level) {
+            glowFacing = facing;
+            glowLook = look;
+            glowSpots.add(spot);
+            glowLevels.add(level);
         }
     }
 
@@ -45,7 +60,8 @@ class ControllerChannelTest {
 
     private void cross() {
         b.cursor = new Point(960, 540);
-        assertTrue(b.move(side.dx * 3000, side.dy * 3000));
+        int d = new Box(0, 0, 1920, 1080).distanceToEdge(side, 960, 540) + 1;
+        assertTrue(b.move(side.dx * d, side.dy * d));
         assertEquals(ControlState.REMOTE, b.controller.state());
     }
 
@@ -88,6 +104,7 @@ class ControllerChannelTest {
     void controlIsReportedToTheProgram() { // RF-120
         connect(SINGLE, false);
         cross();
+        b.move(side.dx * 100, side.dy * 100);
         b.move(-side.dx * 3000, -side.dy * 3000);
         assertEquals(ControlState.LOCAL, b.controller.state());
         assertEquals(List.of(true, false), ch.control);
@@ -114,6 +131,9 @@ class ControllerChannelTest {
         connect(SINGLE, true);
         b.controller.remotePosition(ch, new Point(500, 500), 0, true);
         cross();
+        b.move(side.dx * 100, side.dy * 100);
+        b.controller.remotePosition(ch, b.controller.pointer().position(), ch.places.size(), true);
+        b.move(-side.dx * 100, -side.dy * 100);
         b.controller.remotePosition(ch, returnEdge(side), ch.places.size(), true);
         assertEquals(
                 ControlState.REMOTE,

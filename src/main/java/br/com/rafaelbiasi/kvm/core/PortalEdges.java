@@ -56,6 +56,14 @@ public record PortalEdges(Side side, List<Edge> edges) {
         return false;
     }
 
+    /** Trechos de portal de um monitor, para o brilho (RF-150). */
+    public List<Glow.Strip> strips(Monitor monitor) {
+        return edges.stream()
+                .filter(e -> e.monitor().equals(monitor))
+                .map(e -> Glow.Strip.of(monitor.box(), side, e.from(), e.to()))
+                .toList();
+    }
+
     /**
      * Ponto da borda do monitor em que encosta o movimento de {@code from} a {@code (x, y)}, se ele
      * chegar à borda dentro de um portal; senão, nulo. Um movimento rápido pode passar da borda:
@@ -87,7 +95,8 @@ public record PortalEdges(Side side, List<Edge> edges) {
         };
     }
 
-    private static List<int[]> subtract(List<int[]> parts, int from, int to) {
+    /** Partes de {@code parts} fora de [from, to). */
+    static List<int[]> subtract(List<int[]> parts, int from, int to) {
         List<int[]> out = new ArrayList<>();
         for (int[] p : parts) {
             if (to <= p[0] || from >= p[1]) {

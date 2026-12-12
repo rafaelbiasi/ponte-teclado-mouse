@@ -1,9 +1,9 @@
 package br.com.rafaelbiasi.kvm.windows;
 
 import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
-import com.sun.jna.Library;
 import com.sun.jna.Memory;
 import com.sun.jna.Native;
 import com.sun.jna.Pointer;
@@ -13,9 +13,9 @@ import com.sun.jna.platform.win32.User32;
 import com.sun.jna.platform.win32.WinDef.LPARAM;
 import com.sun.jna.platform.win32.WinReg;
 import com.sun.jna.platform.win32.WinUser;
-import com.sun.jna.ptr.IntByReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -28,10 +28,29 @@ public final class WindowsRemoteDesktop implements RemoteAgent.Desktop {
     private static final int SPI_GETMOUSESPEED = 0x0070;
     private static final int DISPLAY_DEVICE_SIZE = 840;
 
-    interface Shcore extends Library {
-        Shcore INSTANCE = Native.load("shcore", Shcore.class);
+    private volatile Consumer<String> warn = text -> {};
 
-        int GetDpiForMonitor(Pointer monitor, int type, IntByReference x, IntByReference y);
+    /** Criada no primeiro uso, para não ter uma thread sem o brilho em uso (RF-150). */
+    private EdgeGlowWindow glow;
+
+    @Override
+    public void warnings(Consumer<String> warn) {
+        this.warn = warn;
+    }
+
+    @Override
+    public void glow(Glow g, Glow.Look look) {
+        EdgeGlowWindow w;
+        synchronized (this) {
+            if (glow == null) {
+                if (g == null) {
+                    return;
+                }
+                glow = new EdgeGlowWindow(text -> warn.accept(text));
+            }
+            w = glow;
+        }
+        w.show(g, look);
     }
 
     @Override
@@ -52,7 +71,7 @@ public final class WindowsRemoteDesktop implements RemoteAgent.Desktop {
                                             r.top,
                                             r.right - r.left,
                                             r.bottom - r.top,
-                                            scale(handle.getPointer()),
+                                            MonitorScale.of(handle.getPointer()),
                                             (info.dwFlags & WinUser.MONITORINFOF_PRIMARY) != 0,
                                             device.replace("\\\\.\\", ""),
                                             monitorName(device)));
@@ -62,18 +81,6 @@ public final class WindowsRemoteDesktop implements RemoteAgent.Desktop {
                     new LPARAM(0));
             return found;
         });
-    }
-
-    private static int scale(Pointer monitor) {
-        IntByReference x = new IntByReference();
-        IntByReference y = new IntByReference();
-        try {
-            return Shcore.INSTANCE.GetDpiForMonitor(monitor, 0, x, y) == 0
-                    ? Math.clamp(x.getValue() * 100 / 96, 25, 1000)
-                    : 100;
-        } catch (RuntimeException | UnsatisfiedLinkError e) {
-            return 100;
-        }
     }
 
     /** Nome e modelo do monitor, que ajudam a reconhecer a tela ligada à placa de captura. */

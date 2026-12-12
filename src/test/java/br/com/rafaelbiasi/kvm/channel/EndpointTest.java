@@ -467,6 +467,49 @@ class EndpointTest {
     }
 
     @Test
+    void onlyTheLatestGlowIsSentInTheSmallBlockApartFromThePosition() { // RF-150, RF-119
+        run(1500);
+        local.max = 16;
+        remote.max = 16;
+        for (int i = 0; i < 5; i++) {
+            local.endpoint.latest(new Message.GlowSpot(i, 1_000_000, 255));
+        }
+        local.endpoint.latest(new Message.GlowSpot(-1_000_000, 1_000_000, 255));
+        remote.endpoint.latest(new Message.Position(7, 8, 9, true));
+        largest = 0;
+        run(20);
+        assertEquals(List.of(new Message.GlowSpot(-1_000_000, 1_000_000, 255)), remote.messages);
+        assertEquals(List.of(new Message.Position(7, 8, 9, true)), local.messages);
+        assertTrue(largest <= 16, largest + " bytes");
+    }
+
+    @Test
+    void reliableMessagesGoBeforeAGlowThatKeepsChanging() { // RF-118, RF-152
+        run(1500);
+        local.max = 16;
+        remote.max = 16;
+        Message.GlowStyle style =
+                new Message.GlowStyle(
+                        br.com.rafaelbiasi.kvm.core.Side.LEFT,
+                        new br.com.rafaelbiasi.kvm.core.Glow.Look(0xFF0000, 90, 40));
+        assertTrue(local.endpoint.send(style));
+        for (int i = 0; i < 20; i++) {
+            // O ponto muda a cada movimento, e o canal tem vez a cada 50 ms (RF-118).
+            local.endpoint.latest(new Message.GlowSpot(i, 0, 255));
+            now += 50 * MILLI;
+            byte[] s = local.endpoint.next(now, local.max);
+            if (s != null) {
+                remote.endpoint.receive(s, now);
+            }
+            transfer(remote, local);
+        }
+        assertTrue(remote.messages.contains(style), remote.messages.toString());
+        assertTrue(
+                remote.messages.stream().anyMatch(Message.GlowSpot.class::isInstance),
+                "o brilho continua chegando");
+    }
+
+    @Test
     void manyForgedBlocksRestartWithNewKeys() { // RF-145
         run(1500);
         for (int i = 0; i < Endpoint.FORGERY_LIMIT; i++) {

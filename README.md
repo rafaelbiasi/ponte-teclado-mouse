@@ -52,10 +52,17 @@ to come back.
 - **Other serial devices:** if the adapter does not respond, the application looks for it on the other ports. Opening
   a port can reset some devices, such as an Arduino. Unplug them the first time and then add them to **Ports excluded
   from the search**, in the settings.
-- **Multiple monitors:** you can leave through any monitor, and you always arrive on the other computer's primary
-  screen, at a height proportional to the one you left from. The side and the screens of the remote computer are in
-  **Settings**, on the "Screen and portals" tab.
+- **Multiple monitors:** you can leave through any monitor. On the remote computer, you arrive on the screen facing
+  the portal; on the local one, always on the primary monitor. The height is proportional to the one you left from,
+  along the whole edge: going and coming back without moving up or down returns to the same point. After crossing,
+  move the pointer away from the edge before going back through it. The side and the screens of the remote computer
+  are in **Settings**, on the "Screen and portals" tab.
 - **Multiple screens on the remote computer:** disarm the portals and use **Calibrate screens**.
+- **Edge glow:** when the pointer gets close to the portal, a subtle glow lights up on the edge of both computers,
+  stronger where the pointer will cross, to show in advance where it will appear. The same happens on the way back.
+  The glow stays above the windows but does not take clicks. On the remote computer, it requires the remote
+  computer's program. Color, concentration around the pointer (from diffuse to concentrated), thickness, distance and
+  turning it off are in **Settings**, on the "Screen and portals" tab.
 - **Num, Caps and Scroll Lock:** they stay synchronized. The remote computer takes on the local computer's state when
   you go there and, while it is in use, the keyboard lights follow the remote computer. This can be turned off in
   **Settings**.
@@ -205,7 +212,7 @@ should avoid and reconnection after a failure.
 **Screen and portals:** on the left, the local monitors in their real arrangement. Drag the "Remote" rectangle to the
 side where the other computer is; the orange edges are the portals. On the right, reproduce the remote computer's
 screens, with resolution and primary screen. Below, the portal rules: which edges and monitors take part, when to
-arm and disarm, and the distances that prevent accidental crossings. With the remote computer's program in use, the
+arm and disarm, the distances that prevent accidental crossings and the edge glow. With the remote computer's program in use, the
 screens are reported by it.
 
 ![Screen and portals tab of the settings](docs/imagens/en-US/configuracoes-tela-e-portais.png)

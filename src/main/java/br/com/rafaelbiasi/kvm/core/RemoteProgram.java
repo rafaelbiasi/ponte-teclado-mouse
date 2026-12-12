@@ -172,6 +172,11 @@ final class RemoteProgram {
         pointer.placed(p);
     }
 
+    /** Há um posicionamento pedido ainda sem confirmação nem prazo vencido (RF-130). */
+    boolean placePending() {
+        return placePending;
+    }
+
     /** O pedido de posicionamento não foi atendido a tempo: vale a posição informada. */
     void expirePlace(long now) {
         if (placePending && now - placeTime > positionWait()) {
@@ -189,6 +194,13 @@ final class RemoteProgram {
     void controlActive(boolean on) {
         if (channel != null) {
             channel.controlActive(on);
+        }
+    }
+
+    /** Brilho no computador remoto (RF-150); sem o programa, não há onde mostrá-lo. */
+    void glow(Side facing, Glow.Look look, Point spot, int level) {
+        if (channel != null) {
+            channel.glow(facing, look, spot, level);
         }
     }
 
