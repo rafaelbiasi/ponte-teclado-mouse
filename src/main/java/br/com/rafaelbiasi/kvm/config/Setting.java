@@ -3,6 +3,8 @@ package br.com.rafaelbiasi.kvm.config;
 import br.com.rafaelbiasi.kvm.core.Hotkey;
 import br.com.rafaelbiasi.kvm.core.Labeled;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 import java.text.DecimalFormatSymbols;
 import java.util.Arrays;
 import java.util.List;
@@ -26,7 +28,8 @@ public final class Setting<T> {
         PORT,
         PORT_LIST,
         BAUD,
-        COLOR
+        COLOR,
+        FOLDER
     }
 
     public final String key;
@@ -200,6 +203,36 @@ public final class Setting<T> {
                             Texts.get("setting.color.invalid", label(key)));
                 },
                 v -> String.format(Locale.ROOT, "#%06X", v));
+    }
+
+    /**
+     * Pasta, guardada pelo caminho completo; vazio significa a pasta padrão, explicada no texto
+     * {@code setting.<chave>.limits}.
+     */
+    static Setting<String> folder(String key, String group) {
+        return new Setting<>(
+                key,
+                group,
+                null,
+                "",
+                Kind.FOLDER,
+                List.of(),
+                s -> {
+                    if (s.isEmpty()) {
+                        return s;
+                    }
+                    try {
+                        Path p = Path.of(s);
+                        if (p.isAbsolute()) {
+                            return p.normalize().toString();
+                        }
+                    } catch (InvalidPathException e) {
+                        // Explicado abaixo.
+                    }
+                    throw new IllegalArgumentException(
+                            Texts.get("setting.folder.invalid", label(key)));
+                },
+                v -> v);
     }
 
     static <E extends Enum<E> & Labeled> Setting<E> choice(String key, String group, E def) {

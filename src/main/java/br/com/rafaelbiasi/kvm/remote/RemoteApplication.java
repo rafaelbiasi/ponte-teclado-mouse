@@ -6,6 +6,7 @@ import br.com.rafaelbiasi.kvm.Version;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.files.FileTransfer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -22,6 +23,9 @@ public final class RemoteApplication {
 
     /** Copiar e colar com o computador local, pelo canal (RF-134). */
     public final ClipboardSync clipboard;
+
+    /** Envio de arquivos com o computador local, pelo canal (RF-158). */
+    public final FileTransfer files;
 
     private final Runnable restart;
     private final Path directory;
@@ -59,6 +63,7 @@ public final class RemoteApplication {
         logFile.apply(settings);
         log.info(Texts.get("app.version", Version.full()));
         clipboard = new ClipboardSync(settings, log, systemClipboard, true);
+        files = new FileTransfer(settings, log, true);
         agent =
                 new RemoteAgent(
                         port,
@@ -66,7 +71,8 @@ public final class RemoteApplication {
                         log,
                         settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L,
                         Pairing.load(vault, log::warn),
-                        clipboard);
+                        clipboard,
+                        files);
     }
 
     public void start() {
@@ -74,6 +80,7 @@ public final class RemoteApplication {
         settings.warnings().forEach(log::warn);
         log.info(Texts.get("remoteApp.role"));
         clipboard.start();
+        files.start();
         agent.start();
         Runtime.getRuntime().addShutdownHook(new Thread(this::stop, "encerramento"));
     }

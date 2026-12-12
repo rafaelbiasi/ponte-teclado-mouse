@@ -14,6 +14,7 @@ import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.core.Screen;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
+import br.com.rafaelbiasi.kvm.files.FileTransfer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,6 +52,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     private final int baud;
     private final int block;
     private final ClipboardSync clipboard;
+    private final FileTransfer files;
     private final Endpoint endpoint;
 
     private volatile Status status = Status.ABSENT;
@@ -84,11 +86,25 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
             long absenceNanos,
             Pairing pairing,
             ClipboardSync clipboard) {
+        this(log, listener, baud, block, absenceNanos, pairing, clipboard, null);
+    }
+
+    /** {@code files}: nulo sem o envio de arquivos (RF-158). */
+    public LocalChannel(
+            EventLog log,
+            Listener listener,
+            int baud,
+            int block,
+            long absenceNanos,
+            Pairing pairing,
+            ClipboardSync clipboard,
+            FileTransfer files) {
         this.log = log;
         this.listener = listener;
         this.baud = baud;
         this.block = block;
         this.clipboard = clipboard;
+        this.files = files;
         endpoint =
                 new Endpoint(
                         Endpoint.ROLE_LOCAL,
@@ -100,7 +116,8 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                                 | (clipboard != null
                                         ? Endpoint.FEATURE_CLIPBOARD
                                                 | Endpoint.FEATURE_CLIPBOARD_LIMIT
-                                        : 0),
+                                        : 0)
+                                | (files != null ? Endpoint.FEATURE_FILES : 0),
                         absenceNanos,
                         pairing,
                         new Endpoint.Listener() {
@@ -153,6 +170,13 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                 clipboard.connected(endpoint, features);
             } else {
                 clipboard.disconnected(endpoint);
+            }
+        }
+        if (files != null) {
+            if (state == Endpoint.State.CONNECTED) {
+                files.connected(endpoint, features);
+            } else {
+                files.disconnected(endpoint);
             }
         }
         switch (state) {
@@ -227,6 +251,11 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                     clipboard.received(endpoint, t);
                 }
             }
+            case Message.FileRules f -> files(f);
+            case Message.FileOffer f -> files(f);
+            case Message.FileAnswer f -> files(f);
+            case Message.FileData f -> files(f);
+            case Message.FileCancel f -> files(f);
             default -> {
                 // Mensagens do computador local não são esperadas daqui.
             }
@@ -234,6 +263,12 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
         if (endpoint.invalid() > 0 && !invalidWarned) {
             invalidWarned = true;
             log.warn(Texts.get("channel.invalid"));
+        }
+    }
+
+    private void files(Message m) {
+        if (files != null) {
+            files.received(endpoint, m);
         }
     }
 
@@ -331,6 +366,9 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
         if (clipboard != null) {
             clipboard.disconnected(endpoint);
         }
+        if (files != null) {
+            files.disconnected(endpoint);
+        }
         log.warn(Texts.get("channel.refused", reason));
         lose();
     }
@@ -340,6 +378,9 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
         status = Status.CLOSED;
         if (clipboard != null) {
             clipboard.disconnected(endpoint);
+        }
+        if (files != null) {
+            files.disconnected(endpoint);
         }
         lose();
     }

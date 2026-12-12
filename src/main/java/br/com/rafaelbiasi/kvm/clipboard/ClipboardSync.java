@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.clipboard;
 import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.channel.Throughput;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.nio.charset.StandardCharsets;
@@ -36,13 +37,15 @@ public final class ClipboardSync {
      */
     public record Content(String text, boolean confidential) {}
 
-    /** Situação para a interface: texto, se há envio a pedir e se há algo a cancelar. */
-    public record Status(String text, boolean canSend, boolean canCancel) {}
+    /**
+     * Situação para a interface: texto, se há envio a pedir e se há algo a cancelar. {@code
+     * percent}: progresso do envio, de 0 a 100, ou -1 sem envio (RF-163). {@code waiting}: tamanho
+     * e tempo estimado do texto que espera a confirmação, para a pergunta; nulo sem ele (RF-159).
+     */
+    public record Status(
+            String text, boolean canSend, boolean canCancel, int percent, String waiting) {}
 
     private static final long POLL_MILLIS = 250;
-
-    /** Vazão do canal com o mouse parado, para a estimativa de tempo (Anexo A.9). */
-    static final int CHANNEL_BYTES_PER_SECOND = 6_000;
 
     private record Incoming(Endpoint from, String text) {}
 
@@ -106,22 +109,23 @@ public final class ClipboardSync {
             return new Message.ClipboardRules(
                     settings.get(Settings.CLIPBOARD_TO_REMOTE),
                     settings.get(Settings.CLIPBOARD_FROM_REMOTE),
-                    sharedLimit ? settings.get(Settings.CLIPBOARD_CONFIRM) : 0);
+                    sharedLimit ? settings.get(Settings.TRANSFER_CONFIRM) : 0);
         }
         Message.ClipboardRules r = peerRules;
         return r == null ? OFF : new Message.ClipboardRules(r.receives(), r.sends());
     }
 
     /**
-     * Acima disso, depois da compressão, o envio espera o pedido (RF-136). No computador remoto, o
-     * limite do computador local; o próprio, com um programa do computador local anterior.
+     * Acima disso, depois da compressão, o envio espera a confirmação (RF-136 e RF-159). No
+     * computador remoto, o limite do computador local; o próprio, com um programa do computador
+     * local anterior.
      */
     private long confirmBytes() {
         Message.ClipboardRules r = peerRules;
         int kb =
                 followsLocal && r != null && r.confirmKb() > 0
                         ? r.confirmKb()
-                        : settings.get(Settings.CLIPBOARD_CONFIRM);
+                        : settings.get(Settings.TRANSFER_CONFIRM);
         return kb * 1024L;
     }
 
@@ -200,6 +204,8 @@ public final class ClipboardSync {
         Message.ClipboardRules r = peerRules;
         long total = sendingTotal;
         String w = waiting;
+        String details = null;
+        int percent = -1;
         String text;
         if (!followsLocal && mode.off()) {
             text = Texts.get("clipboard.offHere");
@@ -211,9 +217,11 @@ public final class ClipboardSync {
             text = Texts.get("clipboard.offOnLocal");
         } else if (total > 0) {
             long done = Math.clamp(total - sendingLeft, 0, total);
-            text = Texts.get("clipboard.sending", size(sendingBytes), done * 100 / total);
+            percent = (int) (done * 100 / total);
+            text = Texts.get("clipboard.sending", size(sendingBytes), percent);
         } else if (w != null) {
             Endpoint.Packed packed = waitingPacked;
+            details = Texts.get("clipboard.details", size(waitingBytes), estimate(packed));
             text = Texts.get("clipboard.waiting", size(waitingBytes), estimate(packed));
         } else {
             boolean out = mode.sends() && r.receives();
@@ -229,7 +237,7 @@ public final class ClipboardSync {
                                                     ? Texts.get("clipboard.mismatch")
                                                     : Texts.get("clipboard.offThere");
         }
-        return new Status(text, w != null, w != null || total > 0);
+        return new Status(text, w != null, w != null || total > 0, percent, details);
     }
 
     // ---------------------------------------------------------------- execução
@@ -332,7 +340,12 @@ public final class ClipboardSync {
                 waitingBytes = bytes;
                 waitingPacked = packed;
                 waiting = text;
-                log.info(Texts.get("clipboard.copiedLarge", size(bytes), estimate(packed)));
+                log.info(
+                        Texts.get(
+                                "clipboard.copiedLarge",
+                                size(bytes),
+                                estimate(packed),
+                                Throughput.slowWarning()));
             } else {
                 transmit(text, packed);
             }
@@ -356,17 +369,9 @@ public final class ClipboardSync {
         }
     }
 
-    /** Tamanho comprimido e tempo estimado com o mouse parado (RF-136). */
+    /** Tamanho comprimido e tempo estimado, com o mouse parado e em uso (RF-136 e RF-159). */
     static String estimate(Endpoint.Packed packed) {
-        long wire = packed.wireSize();
-        long seconds =
-                Math.max(1, (wire + CHANNEL_BYTES_PER_SECOND - 1) / CHANNEL_BYTES_PER_SECOND);
-        return Texts.get(
-                "clipboard.estimate",
-                size(wire),
-                seconds < 60
-                        ? Texts.get("clipboard.seconds", seconds)
-                        : Texts.get("clipboard.minutes", (seconds + 59) / 60));
+        return Throughput.estimate(packed.wireSize());
     }
 
     private void progress() {
@@ -400,12 +405,6 @@ public final class ClipboardSync {
 
     /** Tamanho para o registro e a interface; o conteúdo nunca é mostrado (RF-138). */
     static String size(long bytes) {
-        if (bytes < 1024) {
-            return Texts.get(bytes == 1 ? "clipboard.byte" : "clipboard.bytes", bytes);
-        }
-        if (bytes < 1024 * 1024) {
-            return Texts.get("clipboard.kb", bytes / 1024.0);
-        }
-        return Texts.get("clipboard.mb", bytes / (1024.0 * 1024));
+        return Throughput.size(bytes);
     }
 }
