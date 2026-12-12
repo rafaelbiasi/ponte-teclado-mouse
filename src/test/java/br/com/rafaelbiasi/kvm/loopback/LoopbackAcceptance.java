@@ -676,7 +676,7 @@ class LoopbackAcceptance {
     @Test
     @Order(53)
     void clipboardTextTravelsIntactBothWays() throws Exception { // CA-53, CA-55, CA-56
-        try (Rig r = new Rig(loop, true, ScreenLayout.DEFAULT, Settings.CLIPBOARD_CONFIRM, 1)) {
+        try (Rig r = new Rig(loop, true, ScreenLayout.DEFAULT, Settings.TRANSFER_CONFIRM, 1)) {
             r.connect();
             r.awaitChannel();
             // As permissões de cada lado chegam logo depois da conexão; antes delas, nada é

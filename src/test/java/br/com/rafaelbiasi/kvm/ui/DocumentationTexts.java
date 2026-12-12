@@ -34,7 +34,13 @@ final class DocumentationTexts {
 
     /** Janelas cujos textos aparecem nas imagens. */
     private static final List<String> SOURCES =
-            List.of("MainWindow", "RemoteWindow", "SettingsDialog", "LayoutEditor");
+            List.of(
+                    "MainWindow",
+                    "RemoteWindow",
+                    "SettingsDialog",
+                    "LayoutEditor",
+                    "TransfersPanel",
+                    "FolderField");
 
     private static final Path SOURCE_DIR = Path.of("src/main/java/br/com/rafaelbiasi/kvm/ui");
 
