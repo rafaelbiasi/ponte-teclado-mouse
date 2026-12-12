@@ -64,7 +64,8 @@ Velocidade do ponteiro com a posição real
 Tempo para perceber a ausência do programa
 Tempo sem a posição real até usar a estimada
 Tamanho máximo dos blocos durante o controle
-Copiar e colar com o outro computador
+Copiar e colar do computador local para o remoto
+Copiar e colar do computador remoto para o local
 Enviar sem pedir confirmação até (comprimido)
 
 [Configurações: Avançadas]
@@ -148,13 +149,12 @@ Nesse papel, ela captura teclado e mouse e usa a porta serial do adaptador.
 Encerrar
 Apagar dados e encerrar
 Idioma
-A configuração não pôde ser gravada: %s
-Copiar e colar com o computador local
 Situação
 Telas informadas ao computador local
 Área de transferência
 Ações
 Registro
+A configuração não pôde ser gravada: %s
 O idioma vale ao reabrir a aplicação. Reabrir agora?
 Abrir
 Pareamento: aguardando a confirmação no computador local
