@@ -5,7 +5,7 @@
 Um só teclado e um só mouse para dois computadores na mesma mesa. Basta empurrar o ponteiro pela borda da tela para
 passar de um ao outro, como no Synergy, sem o botão de alternância de um KVM comum.
 
-![O ponteiro passa de um computador ao outro pela borda da tela, e um texto é digitado em cada um](docs/imagens/demonstracao.gif)
+![O ponteiro passa de um computador ao outro pela borda da tela, um texto é digitado em cada um, copiado de um e colado no outro](docs/imagens/demonstracao.gif)
 
 A ideia é ganhar produtividade unindo um programa a um dispositivo físico:
 

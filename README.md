@@ -5,7 +5,7 @@
 One keyboard and one mouse for two computers on the same desk. Push the pointer past the edge of the screen to move
 from one to the other, as in Synergy, without the switch button of an ordinary KVM.
 
-![The pointer moves from one computer to the other through the screen edge, and text is typed on each](docs/imagens/demonstracao.gif)
+![The pointer moves from one computer to the other through the screen edge, text is typed on each, and copied from one and pasted on the other](docs/imagens/demonstracao.gif)
 
 The idea is to gain productivity by combining a program with a physical device:
 
