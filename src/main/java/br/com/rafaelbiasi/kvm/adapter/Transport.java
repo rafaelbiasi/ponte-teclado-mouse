@@ -6,6 +6,9 @@ import java.io.IOException;
 public interface Transport extends AutoCloseable {
     void open() throws IOException;
 
+    /** Muda a velocidade da porta, aberta ou não. */
+    void setBaud(int baud);
+
     void write(byte[] data) throws IOException;
 
     /** Espera por ao menos um byte, até o limite; devolve a quantidade lida, possivelmente zero. */

@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.adapter;
 
+import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
@@ -10,6 +11,8 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -22,15 +25,24 @@ final class AdapterFinder {
         }
     }
 
+    /**
+     * Tempo máximo de cada etapa em uma porta: abrir ou consultar a uma velocidade. Portas
+     * Bluetooth podem levar muito tempo para abrir, e as de entrada, sem aparelho ligado, nunca
+     * terminam a escrita (RF-12).
+     */
+    static final long STEP_MILLIS = 3000;
+
     private AdapterFinder() {}
 
     static List<Found> search(
             ConnectionManager.Parameters wanted,
             Settings settings,
+            List<String> available,
+            BiFunction<String, Integer, Transport> transports,
+            EventLog log,
             BooleanSupplier cancelled,
             Consumer<String> progress) {
         Set<String> ports = new LinkedHashSet<>();
-        List<String> available = SerialTransport.available();
         if (available.contains(wanted.port())) {
             ports.add(wanted.port());
         }
@@ -43,26 +55,104 @@ final class AdapterFinder {
         int index = 0;
         for (String port : ports) {
             index++;
-            SerialTransport transport = new SerialTransport(port, wanted.baud());
-            if (cancelled.getAsBoolean() || !openWithin(transport, 3)) {
-                continue;
+            if (cancelled.getAsBoolean()) {
+                break;
             }
-            try (transport) {
-                for (int baud : bauds) {
-                    if (cancelled.getAsBoolean()) {
-                        break;
-                    }
-                    progress.accept(Texts.get("finder.searching", port, baud, index, ports.size()));
-                    transport.setBaud(baud);
-                    transport.discardInput();
-                    if (answers(transport, wanted.address(), settings)) {
-                        found.add(new Found(port, baud));
-                        break;
-                    }
-                }
+            int number = index;
+            Integer baud =
+                    probe(
+                            port,
+                            transports,
+                            bauds,
+                            wanted.address(),
+                            settings,
+                            log,
+                            cancelled,
+                            b ->
+                                    progress.accept(
+                                            Texts.get(
+                                                    "finder.searching",
+                                                    port,
+                                                    b,
+                                                    number,
+                                                    ports.size())));
+            if (baud != null) {
+                found.add(new Found(port, baud));
             }
         }
         return found;
+    }
+
+    /**
+     * Consulta a porta em uma thread própria, para que uma porta que não responde não prenda a
+     * busca nem o cancelamento. Devolve a velocidade em que o adaptador respondeu, ou nulo.
+     */
+    private static Integer probe(
+            String port,
+            BiFunction<String, Integer, Transport> transports,
+            Set<Integer> bauds,
+            int address,
+            Settings settings,
+            EventLog log,
+            BooleanSupplier cancelled,
+            Consumer<Integer> progress) {
+        // Completada com nulo por quem espera, a porta foi deixada de lado.
+        CompletableFuture<Integer> answer = new CompletableFuture<>();
+        AtomicLong step = new AtomicLong(System.nanoTime());
+        Thread.ofPlatform()
+                .daemon()
+                .name("busca-porta")
+                .start(() -> {
+                    Transport transport;
+                    try {
+                        transport = transports.apply(port, bauds.iterator().next());
+                        transport.open();
+                    } catch (IOException | RuntimeException e) {
+                        answer.complete(null); // em uso ou inexistente (RF-11)
+                        return;
+                    }
+                    try {
+                        Integer result = null;
+                        for (int baud : bauds) {
+                            if (answer.isDone() || cancelled.getAsBoolean()) {
+                                break;
+                            }
+                            step.set(System.nanoTime());
+                            progress.accept(baud);
+                            transport.setBaud(baud);
+                            transport.discardInput();
+                            if (answers(transport, address, settings)) {
+                                result = baud;
+                                break;
+                            }
+                        }
+                        answer.complete(result);
+                    } catch (RuntimeException e) {
+                        answer.complete(null);
+                    } finally {
+                        transport.close();
+                    }
+                });
+        while (true) {
+            try {
+                return answer.get(50, TimeUnit.MILLISECONDS);
+            } catch (TimeoutException e) {
+                boolean stalled =
+                        System.nanoTime() - step.get() > TimeUnit.MILLISECONDS.toNanos(STEP_MILLIS);
+                if ((cancelled.getAsBoolean() || stalled) && answer.complete(null)) {
+                    if (stalled && !cancelled.getAsBoolean()) {
+                        log.info(Texts.get("finder.stalled", port));
+                    }
+                    return null;
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                answer.complete(null);
+                return null;
+            } catch (Exception e) {
+                return null;
+            }
+        }
     }
 
     private static boolean answers(Transport transport, int address, Settings settings) {
@@ -71,35 +161,6 @@ final class AdapterFinder {
                     .call(Ch9329.GET_INFO);
             return true;
         } catch (IOException e) {
-            return false;
-        }
-    }
-
-    /** Portas Bluetooth podem levar muito tempo para abrir; nesse caso são deixadas de lado. */
-    private static boolean openWithin(SerialTransport transport, int seconds) {
-        CompletableFuture<Void> opening = new CompletableFuture<>();
-        Thread.ofPlatform()
-                .daemon()
-                .name("abertura-porta")
-                .start(() -> {
-                    try {
-                        transport.open();
-                        if (!opening.complete(null)) {
-                            transport.close();
-                        }
-                    } catch (IOException | RuntimeException e) {
-                        opening.completeExceptionally(e);
-                    }
-                });
-        try {
-            opening.get(seconds, TimeUnit.SECONDS);
-            return true;
-        } catch (TimeoutException e) {
-            if (opening.completeExceptionally(e)) {
-                return false;
-            }
-            return !opening.isCompletedExceptionally();
-        } catch (Exception e) {
             return false;
         }
     }
