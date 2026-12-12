@@ -30,6 +30,7 @@ class MessageTest {
                         new Message.Status("Windows 11", 10, true, false, true, false),
                         new Message.Position(-5, 7, 3, false),
                         new Message.ClipboardRules(true, false),
+                        new Message.ClipboardRules(false, true, Message.MAX_CLIPBOARD_KB),
                         new Message.GlowStyle(
                                 br.com.rafaelbiasi.kvm.core.Side.UP,
                                 new br.com.rafaelbiasi.kvm.core.Glow.Look(0xABCDEF, 100, 200)),
@@ -39,6 +40,28 @@ class MessageTest {
                         new Message.ClipboardText("Ação\r\n\tçãõ 😀 \u0000fim"));
         for (Message m : all) {
             assertEquals(m, Message.decode(Message.encode(m)));
+        }
+    }
+
+    @Test
+    void confirmationLimitGoesOnlyWhenPresentAndWithinBounds() { // RF-136, RF-154, RF-121
+        assertArrayEquals(
+                new byte[] {Message.CLIPBOARD_RULES, 3},
+                Message.encode(new Message.ClipboardRules(true, true)),
+                "sem o limite, igual ao formato anterior");
+        assertEquals(
+                new Message.ClipboardRules(true, false, 0),
+                Message.decode(new byte[] {Message.CLIPBOARD_RULES, 1}));
+        assertEquals(
+                new Message.ClipboardRules(true, true, 300),
+                Message.decode(new byte[] {Message.CLIPBOARD_RULES, 3, 1, 44}));
+        for (byte[] invalid :
+                new byte[][] {
+                    {Message.CLIPBOARD_RULES, 3, 0, 0},
+                    {Message.CLIPBOARD_RULES, 3, 0x10, 1},
+                    {Message.CLIPBOARD_RULES, 3, 1}
+                }) {
+            assertThrows(IllegalArgumentException.class, () -> Message.decode(invalid));
         }
     }
 

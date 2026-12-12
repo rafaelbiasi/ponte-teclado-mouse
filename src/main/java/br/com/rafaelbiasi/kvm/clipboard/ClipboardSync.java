@@ -63,6 +63,9 @@ public final class ClipboardSync {
     /** O que a outra ponta permite; no computador remoto, o que o computador local permite. */
     private volatile Message.ClipboardRules peerRules;
 
+    /** As duas pontas suportam o limite informado pelo computador local (RF-154). */
+    private volatile boolean sharedLimit;
+
     private volatile boolean rulesDue;
     private volatile boolean sendRequested;
     private volatile boolean cancelRequested;
@@ -102,10 +105,24 @@ public final class ClipboardSync {
         if (!followsLocal) {
             return new Message.ClipboardRules(
                     settings.get(Settings.CLIPBOARD_TO_REMOTE),
-                    settings.get(Settings.CLIPBOARD_FROM_REMOTE));
+                    settings.get(Settings.CLIPBOARD_FROM_REMOTE),
+                    sharedLimit ? settings.get(Settings.CLIPBOARD_CONFIRM) : 0);
         }
         Message.ClipboardRules r = peerRules;
         return r == null ? OFF : new Message.ClipboardRules(r.receives(), r.sends());
+    }
+
+    /**
+     * Acima disso, depois da compressão, o envio espera o pedido (RF-136). No computador remoto, o
+     * limite do computador local; o próprio, com um programa do computador local anterior.
+     */
+    private long confirmBytes() {
+        Message.ClipboardRules r = peerRules;
+        int kb =
+                followsLocal && r != null && r.confirmKb() > 0
+                        ? r.confirmKb()
+                        : settings.get(Settings.CLIPBOARD_CONFIRM);
+        return kb * 1024L;
     }
 
     public ClipboardSync start() {
@@ -143,6 +160,7 @@ public final class ClipboardSync {
         }
         inbox.clear();
         peerRules = null;
+        sharedLimit = (features & Endpoint.FEATURE_CLIPBOARD_LIMIT) != 0;
         rulesDue = true;
         peer = e;
     }
@@ -183,13 +201,13 @@ public final class ClipboardSync {
         long total = sendingTotal;
         String w = waiting;
         String text;
-        if (!followsLocal && mode.equals(OFF)) {
+        if (!followsLocal && mode.off()) {
             text = Texts.get("clipboard.offHere");
         } else if (peer == null) {
             text = Texts.get("clipboard.noProgram");
         } else if (r == null) {
             text = Texts.get("clipboard.waitingPeer");
-        } else if (mode.equals(OFF)) {
+        } else if (mode.off()) {
             text = Texts.get("clipboard.offOnLocal");
         } else if (total > 0) {
             long done = Math.clamp(total - sendingLeft, 0, total);
@@ -310,7 +328,7 @@ public final class ClipboardSync {
         } else {
             // O limite vale pelo que passa no canal, depois da compressão (RF-136 e RF-144).
             Endpoint.Packed packed = Endpoint.pack(new Message.ClipboardText(text));
-            if (packed.wireSize() > settings.get(Settings.CLIPBOARD_CONFIRM) * 1024L) {
+            if (packed.wireSize() > confirmBytes()) {
                 waitingBytes = bytes;
                 waitingPacked = packed;
                 waiting = text;

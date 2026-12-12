@@ -34,6 +34,9 @@ public sealed interface Message {
     /** Maior texto da área de transferência, em bytes UTF-8: 4096 KB (RF-136). */
     int MAX_CLIPBOARD = 4 << 20;
 
+    /** Maior limite para enviar sem confirmação, em KB: o próprio limite do texto (RF-136). */
+    int MAX_CLIPBOARD_KB = MAX_CLIPBOARD >> 10;
+
     /** Maior mensagem aceita na sequência de menor prioridade. */
     int MAX_BULK_SIZE = MAX_CLIPBOARD + 1;
 
@@ -108,9 +111,20 @@ public sealed interface Message {
 
     /**
      * Dos dois lados: o que este computador permite na área de transferência (RF-134). Enviada ao
-     * conectar e a cada mudança.
+     * conectar e a cada mudança. {@code confirmKb}: do computador local, se os dois lados
+     * suportarem, o limite para enviar sem confirmação, que o computador remoto também usa (RF-136
+     * e RF-154); 0 sem ele.
      */
-    record ClipboardRules(boolean sends, boolean receives) implements Message {
+    record ClipboardRules(boolean sends, boolean receives, int confirmKb) implements Message {
+        public ClipboardRules(boolean sends, boolean receives) {
+            this(sends, receives, 0);
+        }
+
+        /** Nenhum sentido permitido. */
+        public boolean off() {
+            return !sends && !receives;
+        }
+
         @Override
         public int type() {
             return CLIPBOARD_RULES;
@@ -206,7 +220,12 @@ public sealed interface Message {
                 out.write(p.placeId());
                 out.write(p.available() ? 1 : 0);
             }
-            case ClipboardRules r -> out.write((r.sends() ? 1 : 0) | (r.receives() ? 2 : 0));
+            case ClipboardRules r -> {
+                out.write((r.sends() ? 1 : 0) | (r.receives() ? 2 : 0));
+                if (r.confirmKb() > 0) { // só para quem o suporta (RF-112)
+                    int16(out, r.confirmKb());
+                }
+            }
             case ClipboardText t -> out.writeBytes(t.text().getBytes(StandardCharsets.UTF_8));
             case GlowStyle g -> {
                 out.write(g.facing().ordinal());
@@ -289,7 +308,11 @@ public sealed interface Message {
                                         (b.get() & 1) != 0);
                         case CLIPBOARD_RULES -> {
                             int flags = range(b.get() & 0xFF, 0, 3);
-                            yield new ClipboardRules((flags & 1) != 0, (flags & 2) != 0);
+                            int confirmKb =
+                                    b.hasRemaining()
+                                            ? range(b.getShort() & 0xFFFF, 1, MAX_CLIPBOARD_KB)
+                                            : 0;
+                            yield new ClipboardRules((flags & 1) != 0, (flags & 2) != 0, confirmKb);
                         }
                         case CLIPBOARD_TEXT -> {
                             byte[] bytes = new byte[range(b.remaining(), 0, MAX_CLIPBOARD)];
