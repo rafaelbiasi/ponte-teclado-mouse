@@ -232,6 +232,18 @@ class RemoteAgentTest {
     }
 
     @Test
+    void glowLightsOnlyTheEntryScreens() { // RF-155, RF-150
+        until(() -> !agent.screens().isEmpty());
+        // Só a tela da esquerda, atrás da outra, é de chegada: brilha a borda dela.
+        local.send(new Message.GlowStyle(Side.RIGHT, new Glow.Look(0x112233, 40, 30), 0b01));
+        until(() -> {
+            local.latest(new Message.GlowSpot(1919, 700, 255));
+            return glow != null;
+        });
+        assertEquals(List.of(new Glow.Strip(1919, 0, 1080)), glow.strips());
+    }
+
+    @Test
     void aNewLookChangesTheLitGlowAtOnce() { // RF-152
         until(() -> !agent.screens().isEmpty());
         local.send(new Message.GlowStyle(Side.RIGHT, new Glow.Look(0x112233, 40, 30)));

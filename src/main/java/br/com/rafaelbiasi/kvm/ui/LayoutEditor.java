@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.ui;
 
 import br.com.rafaelbiasi.kvm.core.Box;
+import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Monitor;
 import br.com.rafaelbiasi.kvm.core.PortalEdges;
 import br.com.rafaelbiasi.kvm.core.Screen;
@@ -43,9 +44,17 @@ final class LayoutEditor extends JPanel {
     private static final Color SELECTED = new Color(0x60A5FA);
     private static final Color PORTAL = new Color(0xEA580C);
 
+    /** Tela do computador remoto que não é de chegada (RF-155). */
+    private static final Color NOT_ENTRY = new Color(0xE8EEF6);
+
     private final Supplier<List<Monitor>> monitors;
     private final Supplier<PortalEdges> portals;
+    private final Supplier<List<Integer>> entry;
     private final Runnable changed;
+
+    /** Avisado quando as telas em uso mudam; nulo até ser definido. */
+    private Runnable screensListener;
+
     private final PositionCanvas positionCanvas = new PositionCanvas();
     private final ScreensCanvas screensCanvas = new ScreensCanvas();
     private final JSpinner width = new JSpinner(new SpinnerNumberModel(1920, 320, 15360, 10));
@@ -68,12 +77,19 @@ final class LayoutEditor extends JPanel {
     private int selected;
     private boolean loading;
 
-    /** {@code portals} calcula os trechos de borda conforme os valores em edição. */
+    /**
+     * {@code portals} calcula os trechos de borda conforme os valores em edição, e {@code entry} dá
+     * as telas de chegada em edição, contadas de 1; vazio significa todas (RF-155).
+     */
     LayoutEditor(
-            Supplier<List<Monitor>> monitors, Supplier<PortalEdges> portals, Runnable changed) {
+            Supplier<List<Monitor>> monitors,
+            Supplier<PortalEdges> portals,
+            Supplier<List<Integer>> entry,
+            Runnable changed) {
         super(new BorderLayout(0, 4));
         this.monitors = monitors;
         this.portals = portals;
+        this.entry = entry;
         this.changed = changed;
 
         JPanel canvases = new JPanel(new GridLayout(1, 2, 8, 0));
@@ -134,6 +150,25 @@ final class LayoutEditor extends JPanel {
         return side;
     }
 
+    /**
+     * Telas em uso: as informadas pelo computador remoto ou, sem elas, as configuradas, como estão
+     * na edição.
+     */
+    List<Screen> current() {
+        return automatic != null ? automatic : screens;
+    }
+
+    /** {@code listener} é avisado quando as telas em uso mudam, como ao adicionar uma. */
+    void onScreens(Runnable listener) {
+        screensListener = listener;
+    }
+
+    private void screensUpdated() {
+        if (screensListener != null) {
+            screensListener.run();
+        }
+    }
+
     void side(Side s) {
         side = s;
         repaint();
@@ -153,6 +188,7 @@ final class LayoutEditor extends JPanel {
                                 : Texts.get("layoutEditor.screensAutomatic"));
         screensPanel.repaint();
         error.setText(layout == null ? error.getText() : " ");
+        screensUpdated();
         repaint();
     }
 
@@ -181,6 +217,9 @@ final class LayoutEditor extends JPanel {
         add.setEnabled(screens.size() < ScreenLayout.MAX_SCREENS);
         String problem = ScreenLayout.problem(screens);
         error.setText(problem == null ? " " : problem);
+        if (automatic == null) {
+            screensUpdated();
+        }
         repaint();
     }
 
@@ -372,10 +411,8 @@ final class LayoutEditor extends JPanel {
                 return;
             }
             Box b = local();
-            Box set =
-                    Box.union(
-                            (automatic != null ? automatic : screens)
-                                    .stream().map(Screen::box).toList());
+            List<Screen> remote = current();
+            Box set = Box.union(remote.stream().map(Screen::box).toList());
             int marginX = set.w() + 150;
             int marginY = set.h() + 150;
             fit(
@@ -415,13 +452,48 @@ final class LayoutEditor extends JPanel {
                 x = (int) ((drag.x - offsetX) / scale) - set.w() / 2;
                 y = (int) ((drag.y - offsetY) / scale) - set.h() / 2;
             }
-            for (Screen s : screens) {
+            // Todas as telas em uso, na disposição do computador remoto, com o número do editor.
+            ScreenLayout layout =
+                    ScreenLayout.problem(remote) == null ? new ScreenLayout(remote) : null;
+            int chosen = layout == null ? -1 : layout.entry(entry.get());
+            int dx = x - set.x();
+            int dy = y - set.y();
+            for (int i = 0; i < remote.size(); i++) {
+                Screen s = remote.get(i);
                 Box o = s.box();
+                // Em escala pequena, cada linha curta tem mais chance de caber.
+                String[] lines =
+                        remote.size() == 1
+                                ? new String[] {Texts.get("layoutEditor.remote")}
+                                : s.primary()
+                                        ? new String[] {
+                                            Texts.get("layoutEditor.screen", i + 1),
+                                            Texts.get("layoutEditor.primaryLine")
+                                        }
+                                        : new String[] {Texts.get("layoutEditor.screen", i + 1)};
                 box(
                         g,
-                        new Box(x + o.x() - set.x(), y + o.y() - set.y(), o.w(), o.h()),
-                        REMOTE,
-                        s.primary() ? Texts.get("layoutEditor.remote") : "");
+                        new Box(o.x() + dx, o.y() + dy, o.w(), o.h()),
+                        (chosen & 1 << i) != 0 ? REMOTE : NOT_ENTRY,
+                        lines);
+            }
+            if (layout == null) {
+                return;
+            }
+            // Trechos por onde o ponteiro chega (RF-155), como os do portal (RF-25).
+            Side back = side.opposite();
+            g.setColor(PORTAL);
+            g.setStroke(new BasicStroke(4, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
+            for (Glow.Strip strip : layout.entryStrips(side, chosen)) {
+                int line =
+                        strip.line()
+                                + (back == Side.RIGHT || back == Side.DOWN ? 1 : 0)
+                                + (back.horizontal() ? dx : dy);
+                if (back.horizontal()) {
+                    g.drawLine(px(line), py(strip.from() + dy), px(line), py(strip.to() + dy));
+                } else {
+                    g.drawLine(px(strip.from() + dx), py(line), px(strip.to() + dx), py(line));
+                }
             }
         }
     }

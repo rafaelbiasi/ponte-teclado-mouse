@@ -146,10 +146,15 @@ public sealed interface Message {
     }
 
     /**
-     * Do computador local: a borda do computador remoto voltada para ele e a aparência do brilho
-     * (RF-150 e RF-152). Enviada quando muda.
+     * Do computador local: a borda do computador remoto voltada para ele, a aparência do brilho
+     * (RF-150 e RF-152) e as telas de chegada, com o bit {@code i} para a tela {@code i} das
+     * informadas (RF-155); 0 significa todas. Enviada quando muda.
      */
-    record GlowStyle(Side facing, Glow.Look look) implements Message {
+    record GlowStyle(Side facing, Glow.Look look, int entry) implements Message {
+        public GlowStyle(Side facing, Glow.Look look) {
+            this(facing, look, 0);
+        }
+
         @Override
         public int type() {
             return GLOW_STYLE;
@@ -234,6 +239,9 @@ public sealed interface Message {
                 out.write(g.look().rgb());
                 out.write(g.look().concentration());
                 out.write(g.look().thickness());
+                if (g.entry() != 0) { // só para quem o suporta (RF-112)
+                    int16(out, g.entry());
+                }
             }
             case GlowSpot g -> {
                 int32(out, g.x());
@@ -329,8 +337,10 @@ public sealed interface Message {
                                             b.get() & 0xFF,
                                             Glow.Look.MIN_THICKNESS,
                                             Glow.Look.MAX_THICKNESS);
+                            int entry =
+                                    b.hasRemaining() ? range(b.getShort() & 0xFFFF, 1, 0xFFFF) : 0;
                             yield new GlowStyle(
-                                    facing, new Glow.Look(rgb, concentration, thickness));
+                                    facing, new Glow.Look(rgb, concentration, thickness), entry);
                         }
                         case GLOW_SPOT ->
                                 new GlowSpot(

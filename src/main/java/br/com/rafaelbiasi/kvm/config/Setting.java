@@ -22,6 +22,7 @@ public final class Setting<T> {
         HOTKEY,
         SCREENS,
         MONITORS,
+        ENTRY_SCREENS,
         PORT,
         PORT_LIST,
         BAUD,

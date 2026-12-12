@@ -158,6 +158,38 @@ class LocalChannelTest {
                 glow);
     }
 
+    /** Telas de chegada que o computador remoto recebe com a aparência do brilho. */
+    private static int entrySent(int features) {
+        Pair p = new Pair(115200);
+        p.remote.endpoint =
+                new Endpoint(
+                        Endpoint.ROLE_REMOTE,
+                        features,
+                        3_000 * MILLI,
+                        TestKeys.of(Endpoint.ROLE_REMOTE),
+                        p.remote);
+        p.run(1500);
+        p.channel.glow(
+                br.com.rafaelbiasi.kvm.core.Side.RIGHT,
+                new Glow.Look(0x3AA0FF, 75, 12),
+                0b10,
+                new Point(1919, 1600),
+                200);
+        p.run(50);
+        return p.remote.messages.stream()
+                .filter(Message.GlowStyle.class::isInstance)
+                .map(m -> ((Message.GlowStyle) m).entry())
+                .findFirst()
+                .orElseThrow();
+    }
+
+    @Test
+    void entryScreensGoWithTheGlowOnlyIfTheProgramKnowsThem() { // RF-155, RF-112
+        int glow = Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_GLOW;
+        assertEquals(0, entrySent(glow), "programa anterior: a mensagem de antes");
+        assertEquals(0b10, entrySent(glow | Endpoint.FEATURE_ENTRY_SCREENS));
+    }
+
     @Test
     void losingTheProgramIsReportedButIsNotAFailure() { // seção 1.1
         Pair p = new Pair(115200);

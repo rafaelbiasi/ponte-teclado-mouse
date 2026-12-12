@@ -38,6 +38,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.swing.BorderFactory;
@@ -78,7 +79,11 @@ final class SettingsDialog {
         this.app = app;
         dialog = new JDialog(owner, Texts.get("settingsDialog.title"), true);
         layout =
-                new LayoutEditor(app.controller::monitors, this::previewPortals, this::sideDragged);
+                new LayoutEditor(
+                        app.controller::monitors,
+                        this::previewPortals,
+                        this::previewEntry,
+                        this::sideDragged);
 
         JTabbedPane tabs = new JTabbedPane();
         Map<String, JPanel> groups = new LinkedHashMap<>();
@@ -299,6 +304,7 @@ final class SettingsDialog {
                         box::setSelectedItem);
             }
             case MONITORS -> monitors();
+            case ENTRY_SCREENS -> entryScreens();
             case COLOR -> color(s);
             case SCREENS ->
                     new Editor(
@@ -493,6 +499,95 @@ final class SettingsDialog {
                             .forEach(absent::add);
                     refresh.run();
                 });
+    }
+
+    /**
+     * Telas de chegada (RF-155): uma caixa para cada tela em uso, refeitas quando elas mudam. Lista
+     * vazia significa todas, inclusive as que forem conectadas depois.
+     */
+    private Editor entryScreens() {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        JCheckBox all = new JCheckBox(Texts.get("settingsDialog.allScreens"));
+        List<JCheckBox> boxes = new ArrayList<>();
+        // Escolhidas, inclusive as que não existem agora, que são preservadas.
+        Set<Integer> chosen = new TreeSet<>();
+        Runnable refresh =
+                () -> {
+                    boxes.forEach(b -> b.setEnabled(!all.isSelected()));
+                    layout.repaint();
+                };
+        Runnable rebuild =
+                () -> {
+                    int count = layout.current().size();
+                    if (count == boxes.size()) {
+                        return;
+                    }
+                    boxes.forEach(panel::remove);
+                    boxes.clear();
+                    for (int n = 1; n <= count; n++) {
+                        int number = n;
+                        JCheckBox b = new JCheckBox(Texts.get("layoutEditor.screen", n));
+                        b.setSelected(all.isSelected() || chosen.contains(n));
+                        b.addActionListener(e -> {
+                            if (b.isSelected()) {
+                                chosen.add(number);
+                            } else {
+                                chosen.remove(number);
+                            }
+                            refresh.run();
+                        });
+                        boxes.add(b);
+                        panel.add(b);
+                    }
+                    refresh.run();
+                    panel.revalidate();
+                };
+        all.addActionListener(e -> {
+            if (!all.isSelected()) {
+                // Ao desmarcar Todas, as telas atuais ficam marcadas, como estavam à vista.
+                for (int n = 1; n <= boxes.size(); n++) {
+                    if (boxes.get(n - 1).isSelected()) {
+                        chosen.add(n);
+                    }
+                }
+            }
+            refresh.run();
+        });
+        panel.add(all);
+        layout.onScreens(rebuild);
+        rebuild.run();
+        return new Editor(
+                panel,
+                () -> {
+                    if (all.isSelected()) {
+                        return List.of();
+                    }
+                    if (chosen.isEmpty()) {
+                        throw new IllegalArgumentException(Texts.get("settingsDialog.noScreen"));
+                    }
+                    return List.copyOf(chosen);
+                },
+                v -> {
+                    List<?> list = (List<?>) v;
+                    all.setSelected(list.isEmpty());
+                    chosen.clear();
+                    list.forEach(n -> chosen.add((Integer) n));
+                    for (int n = 1; n <= boxes.size(); n++) {
+                        boxes.get(n - 1).setSelected(list.isEmpty() || chosen.contains(n));
+                    }
+                    refresh.run();
+                });
+    }
+
+    /** Telas de chegada em edição; todas enquanto a escolha for inválida (RF-155). */
+    @SuppressWarnings("unchecked")
+    private List<Integer> previewEntry() {
+        Editor e = editors.get(Settings.ENTRY_SCREENS);
+        try {
+            return e == null ? List.of() : (List<Integer>) e.read().get();
+        } catch (IllegalArgumentException ex) {
+            return List.of();
+        }
     }
 
     private void sideDragged() {

@@ -25,6 +25,9 @@ class ControllerChannelTest {
         Side glowFacing;
         Glow.Look glowLook;
 
+        /** Telas de chegada do último brilho pedido (RF-155). */
+        int glowEntry;
+
         /** O programa acende o próprio brilho de retorno (RF-152). */
         boolean glowsItself;
 
@@ -43,9 +46,10 @@ class ControllerChannelTest {
         }
 
         @Override
-        public void glow(Side facing, Glow.Look look, Point spot, int level) {
+        public void glow(Side facing, Glow.Look look, int entry, Point spot, int level) {
             glowFacing = facing;
             glowLook = look;
+            glowEntry = entry;
             glowSpots.add(spot);
             glowLevels.add(level);
         }
@@ -216,6 +220,66 @@ class ControllerChannelTest {
         cross();
         assertFalse(b.controller.pointer().tracking());
         assertTrue(ch.places.isEmpty());
+    }
+
+    /** Telas empilhadas, só a de baixo como chegada, computador remoto à esquerda (RF-155). */
+    private Bench entryOnTheLowerScreen(boolean positions) {
+        Bench bench = new Bench(Settings.ENTRY_SCREENS, List.of(2));
+        bench.controller.channelChanged(ch, info(STACKED, positions, false));
+        if (positions) {
+            bench.controller.remotePosition(ch, new Point(500, 500), 0, true);
+        }
+        bench.cursor = new Point(960, 540);
+        assertTrue(bench.move(-961, 0));
+        assertEquals(ControlState.REMOTE, bench.controller.state());
+        return bench;
+    }
+
+    @Test
+    void pointerArrivesOnlyOnTheChosenEntryScreens() { // RF-155
+        entryOnTheLowerScreen(true);
+        assertEquals(
+                List.of(new Point(1919, 1620)),
+                ch.places,
+                "meia altura do monitor local é meia altura da tela de chegada");
+    }
+
+    @Test
+    void entryScreensAlsoWorkWithTheEstimatedPosition() { // RF-155, RF-100
+        Bench bench = entryOnTheLowerScreen(false);
+        assertEquals(new Point(1919, 1620), bench.controller.pointer().position());
+    }
+
+    @Test
+    void returnUsesTheEntryScreensAsReference() { // RF-155, RF-59
+        Bench bench = entryOnTheLowerScreen(true);
+        bench.move(-100, 0);
+        bench.controller.remotePosition(
+                ch, bench.controller.pointer().position(), ch.places.size(), true);
+        bench.move(100, 0);
+        bench.controller.remotePosition(ch, new Point(1919, 1620), ch.places.size(), true);
+        bench.move(5, 0);
+        assertEquals(ControlState.LOCAL, bench.controller.state());
+        assertEquals(540, bench.cursor.y(), "volta à altura de saída");
+    }
+
+    @Test
+    void entryScreenThatDoesNotExistMeansAllScreens() { // RF-155
+        Bench bench = new Bench(Settings.ENTRY_SCREENS, List.of(3));
+        bench.controller.channelChanged(ch, info(STACKED, true, false));
+        bench.controller.remotePosition(ch, new Point(500, 500), 0, true);
+        bench.cursor = new Point(960, 540);
+        assertTrue(bench.move(-961, 0));
+        assertEquals(List.of(STACKED.returnEdge(Side.LEFT, 540 / 1079.0)), ch.places);
+    }
+
+    @Test
+    void remoteGlowIsToldTheEntryScreens() { // RF-155, RF-150
+        Bench bench = new Bench(Settings.ENTRY_SCREENS, List.of(2));
+        bench.controller.channelChanged(ch, info(STACKED, false, false));
+        bench.move(-960, 0);
+        assertEquals(0b10, ch.glowEntry);
+        assertEquals(new Point(1919, 1080 + 500), ch.glowSpots.getLast());
     }
 
     @Test

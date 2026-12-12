@@ -108,6 +108,9 @@ public final class Endpoint {
      */
     public static final int FEATURE_CLIPBOARD_LIMIT = 32;
 
+    /** O brilho no computador remoto acende só nas telas de chegada (RF-155). */
+    public static final int FEATURE_ENTRY_SCREENS = 64;
+
     /** Indicação do bloco avulso: posição disponível. */
     static final int POSITION_AVAILABLE = 1;
 

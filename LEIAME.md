@@ -51,6 +51,9 @@ esquerda, que é o padrão, empurre o ponteiro pela borda esquerda para ir e pel
   o portal; no local, sempre no monitor principal. A altura é proporcional à de saída, ao longo de toda a borda: ir e
   voltar sem subir nem descer retorna ao mesmo ponto. Depois de atravessar, afaste o ponteiro da borda antes de voltar
   por ela. O lado e as telas do computador remoto ficam em **Configurações**, na aba "Tela e portais".
+- **Telas de chegada:** com mais de uma tela no computador remoto, **Telas de chegada no computador remoto** escolhe
+  em quais delas o ponteiro chega, pelo número mostrado no editor. A altura passa a ser proporcional ao longo dessas
+  telas, e a volta continua possível por qualquer tela.
 - **Várias telas no computador remoto:** use **Calibrar telas**.
 - **Brilho na borda:** ao chegar perto do portal, um brilho discreto acende na borda dos dois computadores, mais
   forte onde o ponteiro vai passar, para mostrar com antecedência onde ele vai surgir. O mesmo vale na volta. O brilho
@@ -200,10 +203,11 @@ evitar e a reconexão após uma falha.
 
 ![Aba Conexão das configurações](docs/imagens/pt-BR/configuracoes-conexao.png)
 
-**Tela e portais:** à esquerda, os monitores locais em sua disposição real. Arraste o retângulo "Remoto" para o lado
-onde fica o outro computador; as bordas em laranja são os portais. À direita, reproduza as telas do computador
-remoto, com resolução e tela principal. Abaixo, as regras dos portais: quais bordas e monitores participam, quando
-desarmá-los e restaurá-los, as distâncias que evitam passagens acidentais e o brilho na borda. Com o programa do computador remoto em uso, as
+**Tela e portais:** à esquerda, os monitores locais em sua disposição real e todas as telas do computador remoto,
+numeradas. Arraste o computador remoto para o lado onde ele fica; as bordas em laranja são os portais e, no computador
+remoto, por onde o ponteiro chega. À direita, reproduza as telas do computador
+remoto, com resolução e tela principal. Abaixo, as regras dos portais: quais bordas e monitores participam, as telas
+de chegada, quando desarmá-los e restaurá-los, as distâncias que evitam passagens acidentais e o brilho na borda. Com o programa do computador remoto em uso, as
 telas são informadas por ele.
 
 ![Aba Tela e portais das configurações](docs/imagens/pt-BR/configuracoes-tela-e-portais.png)

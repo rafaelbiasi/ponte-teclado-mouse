@@ -62,6 +62,9 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     /** Borda e cor do brilho já enviadas nesta conexão (RF-150). */
     private volatile Message.GlowStyle glowStyle;
 
+    /** Telas de chegada do último brilho pedido (RF-155). */
+    private volatile int glowEntry;
+
     /** Alcance do brilho de retorno já informado nesta conexão; 0 sem ele (RF-152). */
     private volatile int returnReach;
 
@@ -93,6 +96,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                                 | Endpoint.FEATURE_POSITION
                                 | Endpoint.FEATURE_GLOW
                                 | Endpoint.FEATURE_RETURN_GLOW
+                                | Endpoint.FEATURE_ENTRY_SCREENS
                                 | (clipboard != null
                                         ? Endpoint.FEATURE_CLIPBOARD
                                                 | Endpoint.FEATURE_CLIPBOARD_LIMIT
@@ -361,10 +365,11 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
     }
 
     @Override
-    public void glow(Side facing, Glow.Look look, Point spot, int level) {
+    public void glow(Side facing, Glow.Look look, int entry, Point spot, int level) {
         if ((endpoint.features() & Endpoint.FEATURE_GLOW) == 0) {
             return;
         }
+        glowEntry = entry;
         if (level > 0) {
             sendStyle(facing, look);
         }
@@ -385,8 +390,16 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
         return true;
     }
 
+    /**
+     * As telas de chegada vão junto, se o computador remoto as conhece (RF-112 e RF-155); sem elas,
+     * ele acende a borda de retorno inteira.
+     */
     private void sendStyle(Side facing, Glow.Look look) {
-        Message.GlowStyle style = new Message.GlowStyle(facing, look);
+        int entry =
+                (endpoint.features() & Endpoint.FEATURE_ENTRY_SCREENS) != 0
+                        ? glowEntry & 0xFFFF
+                        : 0;
+        Message.GlowStyle style = new Message.GlowStyle(facing, look, entry);
         if (!style.equals(glowStyle) && endpoint.send(style)) {
             glowStyle = style;
         }
