@@ -171,6 +171,21 @@ public final class Settings {
                     s -> s.isBlank() ? List.of() : List.of(s.split("\\|")),
                     l -> String.join("|", l));
 
+    /**
+     * Telas do computador remoto em que o ponteiro chega, pelos números do editor, contados de 1
+     * (RF-155). Vazio significa todas.
+     */
+    public static final Setting<List<Integer>> ENTRY_SCREENS =
+            new Setting<>(
+                    "remoto.telas.chegada",
+                    PORTALS,
+                    null,
+                    List.of(),
+                    Setting.Kind.ENTRY_SCREENS,
+                    List.of(),
+                    Settings::parseScreenNumbers,
+                    l -> String.join(",", l.stream().map(String::valueOf).toList()));
+
     public static final Setting<Boolean> DISARM_ON_MONITORS =
             Setting.toggle("desarmar.monitores", PORTALS, true);
     public static final Setting<Boolean> RESTORE_ON_SESSION =
@@ -246,7 +261,7 @@ public final class Settings {
     public static final Setting<Language> LANGUAGE =
             Setting.choice("app.idioma", APP, Language.SYSTEM);
 
-    /** Tema das janelas (RF-155): o claro ou o escuro do Windows, até o usuário escolher outro. */
+    /** Tema das janelas (RF-157): o claro ou o escuro do Windows, até o usuário escolher outro. */
     public static final Setting<Theme> THEME = Setting.choice("app.tema", APP, Theme.SYSTEM);
 
     public static final Setting<Role> ROLE = Setting.choice("app.papel", APP, Role.LOCAL);
@@ -310,6 +325,7 @@ public final class Settings {
                     SIDE,
                     PORTAL_SCOPE,
                     MONITORS,
+                    ENTRY_SCREENS,
                     DISARM_ON_MONITORS,
                     RESTORE_ON_SESSION,
                     CORNER,
@@ -387,6 +403,29 @@ public final class Settings {
         if (file != null && Files.exists(file)) {
             load();
         }
+    }
+
+    /** Números de tela de 1 a 16, separados por vírgula; vazio significa todas (RF-155). */
+    private static List<Integer> parseScreenNumbers(String s) {
+        if (s.isBlank()) {
+            return List.of();
+        }
+        try {
+            List<Integer> numbers =
+                    Arrays.stream(s.split("[,;\\s]+"))
+                            .filter(n -> !n.isBlank())
+                            .map(Integer::parseInt)
+                            .distinct()
+                            .sorted()
+                            .toList();
+            if (numbers.stream().allMatch(n -> n >= 1 && n <= ScreenLayout.MAX_SCREENS)) {
+                return numbers;
+            }
+        } catch (NumberFormatException e) {
+            // Explicado abaixo.
+        }
+        throw new IllegalArgumentException(
+                Texts.get("settings.entryScreens.invalid", ScreenLayout.MAX_SCREENS));
     }
 
     private static Setting<Hotkey> hotkey(String key, int vk, boolean required) {

@@ -65,6 +65,17 @@ class SettingsTest {
     }
 
     @Test
+    void entryScreensAreScreenNumbersFrom1To16() { // RF-155
+        Setting<List<Integer>> s = Settings.ENTRY_SCREENS;
+        assertEquals(List.of(), s.parse(""));
+        assertEquals(List.of(1, 3), s.parse("3, 1;3"));
+        assertEquals("1,3", s.format(List.of(1, 3)));
+        for (String invalid : List.of("0", "17", "x", "1,,a")) {
+            assertThrows(IllegalArgumentException.class, () -> s.parse(invalid), invalid);
+        }
+    }
+
+    @Test
     void knownAdapterIsKeptButNotShown() throws IOException { // RF-109
         Path file = dir.resolve("config.properties");
         assertFalse(new Settings(file).get(Settings.ADAPTER_SEEN));

@@ -18,7 +18,7 @@ class ThemeTest {
     }
 
     @Test
-    void theAutomaticThemeFollowsWindowsAndIsTheDefault() { // RF-155
+    void theAutomaticThemeFollowsWindowsAndIsTheDefault() { // RF-157
         assertEquals(Theme.SYSTEM, Settings.THEME.defaultValue);
         assertNull(Theme.SYSTEM.palette());
         assertEquals(Theme.LIGHT, Theme.SYSTEM.resolve(false, false));
@@ -31,7 +31,7 @@ class ThemeTest {
     }
 
     @Test
-    void everyThemeKeepsTheTextReadable() { // RF-155
+    void everyThemeKeepsTheTextReadable() { // RF-157
         List<String> problems = new ArrayList<>();
         for (Theme t : fixed()) {
             Theme.Palette p = t.palette();
@@ -56,7 +56,7 @@ class ThemeTest {
     }
 
     @Test
-    void eachThemeInstallsItsColors() { // RF-155
+    void eachThemeInstallsItsColors() { // RF-157
         for (Theme t : fixed()) {
             Theme.Palette p = t.palette();
             FlatLaf laf = Appearance.lookAndFeel(t);
@@ -71,7 +71,7 @@ class ThemeTest {
     }
 
     @Test
-    void theHighContrastThemeDrawsWhiteOutlines() { // RF-155
+    void theHighContrastThemeDrawsWhiteOutlines() { // RF-157
         UIDefaults d = Appearance.lookAndFeel(Theme.HIGH_CONTRAST).getDefaults();
         assertEquals(0xFFFFFF, rgb(d.getColor("Component.borderColor")));
         assertEquals(2, d.getInt("Component.focusWidth"));

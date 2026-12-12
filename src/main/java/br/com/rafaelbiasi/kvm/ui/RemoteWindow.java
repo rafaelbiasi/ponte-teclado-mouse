@@ -223,7 +223,7 @@ public final class RemoteWindow {
 
     /**
      * Também o tema é escolhido aqui. Ele vale na hora, e só para este computador, como o idioma
-     * (RF-155).
+     * (RF-157).
      */
     private JComboBox<Theme> theme() {
         JComboBox<Theme> box = new JComboBox<>(Theme.values());
@@ -299,7 +299,7 @@ public final class RemoteWindow {
         };
     }
 
-    /** Cor do estado na janela, no tema em uso (RF-155). */
+    /** Cor do estado na janela, no tema em uso (RF-157). */
     private static Color themed(RemoteAgent.State s) {
         Theme.Palette p = Appearance.palette();
         return switch (s) {

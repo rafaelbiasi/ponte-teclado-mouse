@@ -58,7 +58,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
   remoto pelo canal, como copiar e colar e o brilho na borda (RF-154). A janela do computador remoto não ganha
   escolhas desse tipo.
 - Na interface, as cores vêm do tema em uso (`Appearance.palette()` ou as chaves `Kvm.*` do `UIManager`), lidas no
-  desenho ou pelos estilos do FlatLaf, para acompanhar a troca de tema com as janelas abertas (RF-155). Não fixe cores
+  desenho ou pelos estilos do FlatLaf, para acompanhar a troca de tema com as janelas abertas (RF-157). Não fixe cores
   nas janelas; o ícone da bandeja é a exceção.
 - `tmp/` é uma pasta local, fora do Git e do build. Não a altere.
 - O hook `.githooks/pre-commit` (ativado por `git config core.hooksPath .githooks`) confere, em uma cópia do que está

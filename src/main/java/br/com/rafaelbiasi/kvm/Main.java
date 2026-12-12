@@ -77,7 +77,7 @@ public final class Main {
             usage(Texts.get("main.unknownOption", "--" + options.keySet().iterator().next()));
         }
 
-        // O tema vale também para as mensagens anteriores às janelas (RF-155).
+        // O tema vale também para as mensagens anteriores às janelas (RF-157).
         Appearance.apply(settings.get(Settings.THEME));
         if (!acquire(restarted)) {
             if (!SingleInstance.showExisting()) {

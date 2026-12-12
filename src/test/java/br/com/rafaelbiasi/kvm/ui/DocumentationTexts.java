@@ -86,7 +86,7 @@ final class DocumentationTexts {
                 out.addAll(text.lines().map(String::strip).filter(l -> !l.isEmpty()).toList());
             }
         }
-        // A galeria mostra cada tema pelo nome e pelas cores (RF-155).
+        // A galeria mostra cada tema pelo nome e pelas cores (RF-157).
         out.add("");
         out.add("[Temas]");
         for (Theme t : Theme.values()) {

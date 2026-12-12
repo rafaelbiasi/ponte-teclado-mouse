@@ -36,7 +36,7 @@ final class StateIcon {
         return draw(state, armed, size, color(state));
     }
 
-    /** O mesmo desenho, em outra cor, como a do estado no tema em uso (RF-155). */
+    /** O mesmo desenho, em outra cor, como a do estado no tema em uso (RF-157). */
     static BufferedImage draw(ControlState state, boolean armed, int size, Color color) {
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
