@@ -7,6 +7,7 @@ import br.com.rafaelbiasi.kvm.core.Screen;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -38,11 +39,6 @@ import javax.swing.border.TitledBorder;
  * telas são organizadas.
  */
 final class LayoutEditor extends JPanel {
-    private static final Color LOCAL = new Color(0xD1D5DB);
-    private static final Color REMOTE = new Color(0xBFDBFE);
-    private static final Color SELECTED = new Color(0x60A5FA);
-    private static final Color PORTAL = new Color(0xEA580C);
-
     private final Supplier<List<Monitor>> monitors;
     private final Supplier<PortalEdges> portals;
     private final Runnable changed;
@@ -89,7 +85,7 @@ final class LayoutEditor extends JPanel {
             controls.add(b);
         }
         JPanel bottom = new JPanel(new BorderLayout());
-        error.setForeground(StateIcon.RED);
+        error.putClientProperty(FlatClientProperties.STYLE, "foreground: $" + Appearance.DANGER);
         bottom.add(error, BorderLayout.CENTER);
         bottom.add(controls, BorderLayout.EAST);
         add(canvases, BorderLayout.CENTER);
@@ -268,7 +264,6 @@ final class LayoutEditor extends JPanel {
 
         Canvas() {
             setPreferredSize(new Dimension(300, 220));
-            setBackground(Color.WHITE);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         }
 
@@ -291,11 +286,13 @@ final class LayoutEditor extends JPanel {
             int y = py(b.y());
             int w = px(b.right()) - x;
             int h = py(b.bottom()) - y;
+            Theme.Palette p = Appearance.palette();
             g.setColor(fill);
-            g.fillRect(x, y, w, h);
-            g.setColor(Color.DARK_GRAY);
+            g.fillRoundRect(x, y, w, h, 6, 6);
+            g.setColor(p.border());
             g.setStroke(new BasicStroke(1));
-            g.drawRect(x, y, w, h);
+            g.drawRoundRect(x, y, w, h, 6, 6);
+            g.setColor(p.foreground());
             int line = g.getFontMetrics().getHeight();
             int top = y + (h - line * lines.length) / 2 + g.getFontMetrics().getAscent();
             for (String s : lines) {
@@ -309,7 +306,9 @@ final class LayoutEditor extends JPanel {
 
         @Override
         protected void paintComponent(Graphics graphics) {
-            super.paintComponent(graphics);
+            // O fundo vem do tema em uso, para acompanhar a troca de tema (RF-155).
+            graphics.setColor(Appearance.palette().surface());
+            graphics.fillRect(0, 0, getWidth(), getHeight());
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(
@@ -385,9 +384,9 @@ final class LayoutEditor extends JPanel {
                             b.w() + 2 * marginX,
                             b.h() + 2 * marginY));
             for (Monitor m : monitors.get()) {
-                box(g, m.box(), LOCAL, m.shortName());
+                box(g, m.box(), Appearance.palette().canvasLocal(), m.shortName());
             }
-            g.setColor(PORTAL);
+            g.setColor(Appearance.palette().warning());
             g.setStroke(new BasicStroke(4, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
             for (PortalEdges.Edge e : portals.get().edges()) {
                 Box m = e.monitor().box();
@@ -420,7 +419,7 @@ final class LayoutEditor extends JPanel {
                 box(
                         g,
                         new Box(x + o.x() - set.x(), y + o.y() - set.y(), o.w(), o.h()),
-                        REMOTE,
+                        Appearance.palette().canvasRemote(),
                         s.primary() ? Texts.get("layoutEditor.remote") : "");
             }
         }
@@ -514,7 +513,7 @@ final class LayoutEditor extends JPanel {
                     box(
                             g,
                             s.box(),
-                            REMOTE,
+                            Appearance.palette().canvasRemote(),
                             screenName(i, s.primary()),
                             s.box().w() + " × " + s.box().h());
                 }
@@ -544,7 +543,9 @@ final class LayoutEditor extends JPanel {
             box(
                     g,
                     b,
-                    i == selected ? SELECTED : REMOTE,
+                    i == selected
+                            ? Appearance.palette().canvasSelected()
+                            : Appearance.palette().canvasRemote(),
                     screenName(i, screens.get(i).primary()),
                     b.w() + " × " + b.h());
         }

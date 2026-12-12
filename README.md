@@ -119,8 +119,8 @@ in the remote computer's window; the new language applies when the application i
 
 **Erase data and exit**, in **Settings** (or in the remote computer's window), erases everything the application saved
 on the computer and closes it: the settings folder, with the channel identity and the log file, starting with
-Windows, and the library that JNA extracts to the temporary folder. Only the `.jar` remains. When opened again, it
-starts as it did the first time, and pairing must be done again.
+Windows, and the libraries that JNA and FlatLaf extract to the temporary folder. Only the `.jar` remains. When opened
+again, it starts as it did the first time, and pairing must be done again.
 
 With an administrator window in the foreground, Windows does not allow holding back input, and control returns to the
 local computer. To use the remote computer in that situation, run the application as administrator.
@@ -168,20 +168,21 @@ buttons reflect the use.
 
 Opens when the application starts on the local computer and is updated continuously.
 
+- **Header:** the highlighted state (Disconnected, Local, Remote or Failure), with its icon and whether the portals
+  are armed, the last message and a reminder of the emergency shortcut. The portals are armed on connecting;
+  **Disarm portals** turns off crossing through the edge, and **Arm portals** turns it back on, for example after the
+  emergency shortcut. **Release control** returns the keyboard and mouse to the local computer and disarms the
+  portals, at any time.
 - **Connection:** port, baud rate and address of the adapter. **Connect** uses these values; **Locate** looks for the
-  adapter on the available ports. **Release control** returns the keyboard and mouse to the local computer and
-  disarms the portals, at any time.
-- **Safety:** reminds you of the emergency shortcut. The portals are armed on connecting; **Disarm portals** turns
-  off crossing through the edge, and **Arm portals** turns it back on, for example after the emergency shortcut.
-- **Status:** the highlighted state (Disconnected, Local, Remote or Failure) and whether the portals are armed. Below,
-  the local monitor the pointer left from, the screen and the pointer position on the remote computer (exact,
-  estimated or real), the adapter's confirmed and pending commands, the remote keyboard lights, the remote
-  computer's program, the clipboard and the last message.
+  adapter on the available ports.
+- **Status:** the local monitor the pointer left from, the screen and the pointer position on the remote computer
+  (exact, estimated or real), the adapter's confirmed and pending commands, the remote keyboard lights, the remote
+  computer's program and the clipboard. **Send copy** and **Cancel copy** appear next to it when a large copied text
+  is waiting for the request to send it.
+- **Monitors:** next to the status, name, position and size of each monitor of the local computer.
 - **Actions:** send Ctrl+Alt+Del, move the pointer to the center of the remote primary screen, calibrate the remote
-  screens, read and write the adapter's baud rate and open the settings. **Send copy** and **Cancel copy** appear
-  when a large copied text is waiting for the request to send it. Buttons that depend on the adapter are unavailable
-  without a connection.
-- **Monitors:** name, position and size of each monitor of the local computer.
+  screens, read and write the adapter's baud rate and open the settings. Buttons that depend on the adapter are
+  unavailable without a connection.
 - **Log:** events with their time, such as connections, control switches and failures. It never contains what is
   typed.
 
@@ -200,7 +201,7 @@ portals, releases control, sends Ctrl+Alt+Del and exits the application.
 
 ### Settings
 
-Opened with the **Settings** button. Hovering over the **?** next to each item explains it and shows its limits, and
+Opened with the **Settings** button, with the tabs on the left. Hovering over the **?** next to each item explains it and shows its limits, and
 the **Default** button restores its default. **Restore all defaults** applies to every tab, and nothing changes until
 **Save**; **Cancel** discards the changes.
 
@@ -223,7 +224,7 @@ and Scroll Lock, and the four shortcuts.
 ![Mouse, keyboard and shortcuts tab of the settings](docs/imagens/en-US/configuracoes-mouse-teclado-atalhos.png)
 
 **Application:** start with Windows, behavior on minimize and on close, notifications, log size, writing the log to a
-file, the role of this computer and the language.
+file, the language, the theme and the role of this computer.
 
 ![Application tab of the settings](docs/imagens/en-US/configuracoes-aplicacao.png)
 
@@ -237,6 +238,16 @@ sends them to the remote one.
 changed.
 
 ![Advanced tab of the settings](docs/imagens/en-US/configuracoes-avancadas.png)
+
+### Themes
+
+The **Theme** setting, in the Application tab, changes the look of every window, title bar included, at once and
+without reopening. The chosen theme shows up while the settings are open; **Cancel** goes back to the saved one.
+**Automatic**, the default, follows the light or dark mode of Windows, and its high contrast, if turned on. Every theme
+keeps the text readable, with a contrast of at least 4.5:1 (7:1 in high contrast). The tray icon and the edge glow do
+not change with the theme.
+
+![The main window in each theme](docs/imagens/en-US/temas.png)
 
 ### Calibrate screens
 
@@ -258,7 +269,7 @@ Appears when the application runs with `--papel=remoto`. Closing the window does
 - **Clipboard:** the directions of copy and paste in effect, chosen on the local computer, with **Send copy** and
   **Cancel copy**.
 - **Actions:** **Use as local computer** reopens the application in the normal role; **Language** chooses the
-  language, which applies on reopening; **Exit** closes it.
+  language, which applies on reopening; **Theme** chooses the theme of this computer, at once; **Exit** closes it.
 - **Log:** the events on this side.
 
 ## Privacy and security
@@ -295,7 +306,7 @@ In `src/main/java/br/com/rafaelbiasi/kvm`:
 - `clipboard`: copy and paste through the channel, the same in both roles
 - `windows`: routing of the keyboard and mouse, pointer, single instance and recovery helper process
 - `i18n`: languages and texts; the translations are in `src/main/resources/br/com/rafaelbiasi/kvm/i18n`
-- `config` and `ui`: settings and interface
+- `config` and `ui`: settings and interface, with the themes drawn by [FlatLaf](https://www.formdev.com/flatlaf/)
 
 The adapter's protocol is in Annex A of the [specification](docs/especificacao-funcional.md), and the channel's, in
 Annex B. Guidelines for coding agents are in [AGENTS.md](AGENTS.md). Comments and technical documentation are in

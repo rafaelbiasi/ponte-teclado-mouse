@@ -1,6 +1,6 @@
 # Orientações para agentes
 
-Ponte de Teclado e Mouse: alternativa ao Synergy, em Java 21 com Swing e JNA, que leva o teclado e o mouse a um segundo
+Ponte de Teclado e Mouse: alternativa ao Synergy, em Java 21 com Swing (aparência do FlatLaf) e JNA, que leva o teclado e o mouse a um segundo
 computador por meio de um adaptador CH9329. Só funciona no Windows. O uso está em [README.md](README.md), em inglês, e em [LEIAME.md](LEIAME.md), em português.
 
 ## Especificação
@@ -47,7 +47,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 | `remote` | Papel de computador remoto: `RemoteAgent` e `RemoteApplication`, sem dependência do Windows |
 | `clipboard` | `ClipboardSync`: copiar e colar pelo canal, igual nos dois papéis e sem dependência do Windows |
 | `config` | `Settings`: todas as configurações, com padrão, limites e conflitos |
-| `ui` | Janelas e bandeja |
+| `ui` | Janelas e bandeja; `Theme` (paletas dos temas) e `Appearance` (aplica o tema e reúne cartões, títulos e botões de destaque) |
 | `i18n` | `Language` (idiomas e o do sistema) e `Texts` (textos de `textos_<idioma>.properties`, em `src/main/resources`) |
 
 - `core` não usa Windows nem porta serial. Ele fala com o exterior por `LocalDesktop` e `RemoteSink`, simulados nos
@@ -57,6 +57,9 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 - Uma configuração que valha para os dois computadores fica só no computador local, que a informa ao computador
   remoto pelo canal, como copiar e colar e o brilho na borda (RF-154). A janela do computador remoto não ganha
   escolhas desse tipo.
+- Na interface, as cores vêm do tema em uso (`Appearance.palette()` ou as chaves `Kvm.*` do `UIManager`), lidas no
+  desenho ou pelos estilos do FlatLaf, para acompanhar a troca de tema com as janelas abertas (RF-155). Não fixe cores
+  nas janelas; o ícone da bandeja é a exceção.
 - `tmp/` é uma pasta local, fora do Git e do build. Não a altere.
 - O hook `.githooks/pre-commit` (ativado por `git config core.hooksPath .githooks`) confere, em uma cópia do que está
   incluído no commit (`target/pre-commit`), a formatação dos arquivos Java, a compilação e os testes. Se encontrar

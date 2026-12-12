@@ -66,6 +66,7 @@ final class CalibrationDialog {
         buttons.add(cancel);
 
         dialog = new JDialog(owner, Texts.get("calibration.title"), true);
+        dialog.getRootPane().setDefaultButton(next);
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         cancel.addActionListener(e -> dialog.dispose());
         dialog.addWindowListener(

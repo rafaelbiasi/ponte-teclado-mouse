@@ -12,6 +12,7 @@ import br.com.rafaelbiasi.kvm.core.MotionMode;
 import br.com.rafaelbiasi.kvm.core.PortalEdges;
 import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
+import br.com.rafaelbiasi.kvm.ui.Theme;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -143,7 +144,8 @@ class TextsTest {
                         ControlState.class,
                         PortalEdges.Scope.class,
                         LocalChannel.Status.class,
-                        RemoteAgent.State.class);
+                        RemoteAgent.State.class,
+                        Theme.class);
         for (Class<? extends Enum<?>> type : types) {
             assertTrue(Labeled.class.isAssignableFrom(type), type.getName());
             for (Enum<?> e : type.getEnumConstants()) {

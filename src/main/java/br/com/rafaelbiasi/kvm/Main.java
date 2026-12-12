@@ -5,6 +5,7 @@ import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import br.com.rafaelbiasi.kvm.remote.RemoteApplication;
 import br.com.rafaelbiasi.kvm.remote.RemoteProbe;
+import br.com.rafaelbiasi.kvm.ui.Appearance;
 import br.com.rafaelbiasi.kvm.ui.RemoteWindow;
 import br.com.rafaelbiasi.kvm.windows.JavaCommand;
 import br.com.rafaelbiasi.kvm.windows.SingleInstance;
@@ -18,7 +19,6 @@ import java.util.HashMap;
 import java.util.Map;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 
 /**
  * Ponto de entrada da Ponte de Teclado e Mouse. O mesmo arquivo serve aos dois computadores; o
@@ -77,11 +77,8 @@ public final class Main {
             usage(Texts.get("main.unknownOption", "--" + options.keySet().iterator().next()));
         }
 
-        try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-        } catch (Exception e) {
-            // A aparência padrão do Java também serve.
-        }
+        // O tema vale também para as mensagens anteriores às janelas (RF-155).
+        Appearance.apply(settings.get(Settings.THEME));
         if (!acquire(restarted)) {
             if (!SingleInstance.showExisting()) {
                 message(Texts.get("main.alreadyRunning"), JOptionPane.INFORMATION_MESSAGE);

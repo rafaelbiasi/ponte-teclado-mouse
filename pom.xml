@@ -37,6 +37,13 @@
             <version>5.19.1</version>
         </dependency>
 
+        <!-- Aparência moderna e temas da interface (RF-155) -->
+        <dependency>
+            <groupId>com.formdev</groupId>
+            <artifactId>flatlaf</artifactId>
+            <version>3.8</version>
+        </dependency>
+
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -128,6 +135,14 @@
                                         <exclude>META-INF/*.SF</exclude>
                                         <exclude>META-INF/*.DSA</exclude>
                                         <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
+                                    <!-- A aplicação só roda no Windows: as bibliotecas do FlatLaf para outros sistemas ficam fora -->
+                                    <artifact>com.formdev:flatlaf</artifact>
+                                    <excludes>
+                                        <exclude>com/formdev/flatlaf/natives/*.so</exclude>
+                                        <exclude>com/formdev/flatlaf/natives/*.dylib</exclude>
                                     </excludes>
                                 </filter>
                             </filters>
