@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Textos que as imagens de {@code docs/imagens/<idioma>} mostram, sem abrir nenhuma janela: o
@@ -82,6 +84,30 @@ final class DocumentationTexts {
                 // Uma chave aparece como o texto no idioma, uma linha por linha do texto.
                 String text = Texts.has(literal) ? Texts.get(literal) : literal;
                 out.addAll(text.lines().map(String::strip).filter(l -> !l.isEmpty()).toList());
+            }
+        }
+        // A galeria mostra cada tema pelo nome e pelas cores (RF-155).
+        out.add("");
+        out.add("[Temas]");
+        for (Theme t : Theme.values()) {
+            if (t.palette() != null) {
+                Theme.Palette p = t.palette();
+                out.add(
+                        t.label()
+                                + ": "
+                                + Stream.of(
+                                                p.background(),
+                                                p.surface(),
+                                                p.foreground(),
+                                                p.muted(),
+                                                p.accent(),
+                                                p.ok(),
+                                                p.info(),
+                                                p.warning(),
+                                                p.error(),
+                                                p.idle())
+                                        .map(c -> String.format("%06X", c.getRGB() & 0xFFFFFF))
+                                        .collect(Collectors.joining(" ")));
             }
         }
         return out;

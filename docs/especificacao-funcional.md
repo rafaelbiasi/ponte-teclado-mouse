@@ -334,7 +334,7 @@ Só o teclado e o mouse do computador local controlam o computador remoto. Assim
   - na pasta de configurações, as configurações, a identidade do canal e o pareamento, com as cópias guardadas (RF-143), o registro em arquivo (RF-147) e a marca de conexão em uso (RF-82); arquivos de outros nomes são mantidos;
   - a própria pasta, se ficar vazia;
   - o início com o Windows (RF-79), em qualquer papel;
-  - depois do fim do processo, por um processo auxiliar, a biblioteca que o JNA extrai na pasta temporária do usuário, presa enquanto a aplicação roda, e a pasta dela, se ficar vazia. O auxiliar também apaga de novo os arquivos da pasta de configurações, caso algum tenha sido gravado no encerramento.
+  - depois do fim do processo, por um processo auxiliar, as bibliotecas que o JNA e o FlatLaf extraem na pasta temporária do usuário, presas enquanto a aplicação roda, e as pastas delas, se ficarem vazias. O auxiliar também apaga de novo os arquivos da pasta de configurações, caso algum tenha sido gravado no encerramento.
 
   O arquivo da aplicação não é apagado. Como a marca de conexão em uso também é apagada, se o computador remoto não puder ser levado ao estado neutro no encerramento, não há a tentativa seguinte do RF-82.
 - **RF-149.** A interface, as mensagens, o registro e as notificações estão em português do Brasil, inglês dos Estados Unidos e espanhol do México. O padrão ⚙ é seguir o idioma do Windows: português de qualquer país usa o do Brasil, espanhol de qualquer país usa o do México, e qualquer outro idioma usa o inglês. O idioma é escolhido ao abrir a aplicação, antes da primeira janela, e vale até ela ser reaberta: ao trocá-lo, na janela **Configurações** no papel de computador local ou na janela do papel de computador remoto, a aplicação oferece reabrir. Os botões das caixas de diálogo e os números, como o separador decimal, acompanham o idioma; ao ler um número digitado, vírgula e ponto valem como separador decimal. O arquivo de configurações não muda com o idioma, e um texto que falte em uma tradução nunca interrompe a aplicação.
@@ -365,7 +365,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 
 - **RF-110.** O mesmo `.jar` funciona nos dois computadores. O papel, **computador local** (padrão ⚙) ou **computador remoto**, é escolhido nas configurações ou pela linha de comando (`--papel=local` ou `--papel=remoto`), é memorizado e vale ao reabrir a aplicação. Ao mudar o papel nas configurações, a aplicação oferece reabrir.
 - **RF-111.** No papel de computador remoto, a aplicação não captura teclado e mouse, não usa portas seriais e roda como usuário comum. Ela fica na bandeja, e fechar a janela não a encerra. A janela mostra se encontrou o adaptador, se há conexão com o computador local e se o teclado e o mouse dele estão em uso ali, as telas informadas e o registro. Ela mostra a situação de copiar e colar, com **Enviar cópia** e **Cancelar cópia** (RF-134 e RF-136), e permite confirmar o pareamento (RF-142), voltar ao papel de computador local, escolher o idioma (RF-149), encerrar e apagar os dados da aplicação (RF-148).
-- **RF-154.** As configurações do uso conjunto dos dois computadores ficam somente no computador local, que as informa ao computador remoto pelo canal, ao conectar e a cada mudança: copiar e colar (RF-134), com o limite para enviar sem confirmação (RF-136), e o brilho na borda (RF-152). A janela do computador remoto mantém só o que diz respeito a ele mesmo: o papel, o idioma, o pareamento, encerrar e apagar os dados. Uma configuração nova que valha para os dois computadores segue a mesma regra.
+- **RF-154.** As configurações do uso conjunto dos dois computadores ficam somente no computador local, que as informa ao computador remoto pelo canal, ao conectar e a cada mudança: copiar e colar (RF-134), com o limite para enviar sem confirmação (RF-136), e o brilho na borda (RF-152). A janela do computador remoto mantém só o que diz respeito a ele mesmo: o papel, o idioma, o tema (RF-155), o pareamento, encerrar e apagar os dados. Uma configuração nova que valha para os dois computadores segue a mesma regra.
 - **RF-140.** No computador remoto, a aplicação usa o canal do adaptador com exclusividade: enquanto ela o usa, nenhum outro programa lê o que chega nem envia por ele. Se outro programa já o estiver usando, a aplicação não se conecta e informa que o canal está em uso.
 - **RF-112.** Os dois lados se reconhecem sozinhos, em qualquer ordem de início e após reinícios de qualquer um deles, e trocam a versão do protocolo e os recursos que suportam. Um recurso só é usado se os dois lados o suportarem.
 - **RF-113.** Versões incompatíveis desativam o canal, com um aviso nos dois lados. Teclado e mouse continuam funcionando.
@@ -507,6 +507,7 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Arquivos anteriores do registro mantidos | 3 | 0 a 10 |
 | Papel deste computador (vale ao reabrir) | Computador local | Computador local, computador remoto |
 | Idioma (vale ao reabrir) | Automático (idioma do sistema) | Automático, English (US), Español (México), Português (Brasil) (RF-149) |
+| Tema | Automático (claro ou escuro, conforme o Windows) | Automático, claro, escuro, Solarized claro, Solarized escuro, alto contraste, suave (baixo contraste), sépia, OLED (preto absoluto), monocromático, Synthwave (retrô), Cyberpunk, Terminal (verde retrô), Nord, Dracula, Gruvbox (RF-155) |
 
 ### 5.5 Avançadas
 
@@ -546,14 +547,14 @@ A janela principal é atualizada cerca de 10 vezes por segundo ⚙.
 
 | Área | Conteúdo |
 |---|---|
-| **Conexão** | Porta, velocidade, endereço, **Conectar**, **Desconectar**, **Localizar**, **Liberar controle** |
-| **Segurança** | Lembrete do atalho de emergência em vigor e botão **Armar portais**, que passa a **Desarmar portais** com os portais armados (RF-27) |
-| **Situação** | Estado, monitor de origem, tela atual do computador remoto, posição virtual (exata, estimada ou real), comandos confirmados, comandos pendentes, luzes do teclado do computador remoto, situação do programa do computador remoto (RF-115), área de transferência (RF-134) e última mensagem |
-| **Ações** | **Enviar Ctrl+Alt+Del**, **Reposicionar ponteiro**, **Calibrar telas**, **Velocidade do adaptador**, **Configurações**, **Enviar cópia** e **Cancelar cópia** (RF-136) |
-| **Monitores** | Identificação, posição e tamanho de cada monitor local |
+| **Cabeçalho** | O estado em destaque, com o ícone do RF-88 e a situação dos portais, a última mensagem e o lembrete do atalho de emergência em vigor; os botões **Armar portais**, que passa a **Desarmar portais** com os portais armados (RF-27), e **Liberar controle** |
+| **Conexão** | Porta, velocidade, endereço, **Conectar**, **Desconectar** e **Localizar** |
+| **Situação** | Monitor de origem, tela atual do computador remoto, posição virtual (exata, estimada ou real), comandos confirmados, comandos pendentes, luzes do teclado do computador remoto, situação do programa do computador remoto (RF-115) e área de transferência (RF-134), com **Enviar cópia** e **Cancelar cópia** (RF-136) |
+| **Monitores** | Ao lado da situação: identificação, posição e tamanho de cada monitor local |
+| **Ações** | **Enviar Ctrl+Alt+Del**, **Reposicionar ponteiro**, **Calibrar telas**, **Velocidade do adaptador** e **Configurações** |
 | **Registro** | Eventos com horário, do mais antigo ao mais recente, rolando automaticamente |
 
-A janela **Configurações** reúne os itens da seção 5, o editor visual do RF-22 e o botão **Apagar dados e encerrar** (RF-148).
+A janela **Configurações** reúne os itens da seção 5, com as abas à esquerda, uma para cada parte da seção, o editor visual do RF-22 e o botão **Apagar dados e encerrar** (RF-148).
 
 **Disponibilidade dos controles**
 
@@ -576,6 +577,7 @@ A janela **Configurações** reúne os itens da seção 5, o editor visual do RF
 - **RF-91.** O registro inclui conexões, buscas, trocas de controle, emergências, falhas, calibrações, mudanças de monitores e eventos de sessão. Ele **não** inclui o conteúdo digitado.
 - **RF-153.** Em cada troca de controle pelo portal ou pelo atalho, o registro informa o monitor, o ponto de saída e o de chegada, em pixels de cada computador. Na volta, informa também o motivo (pela borda ou pelo atalho) e se o ponto de saída do computador remoto é a posição real (RF-127) ou a estimada. Serve para conferir se ida e volta correspondem (RF-34 e RF-59).
 - **RF-147.** Opcionalmente ⚙, o registro também é gravado em `registro.txt`, na pasta de configurações, com data e hora em cada linha e uma linha em branco entre as execuções. Ao passar do tamanho ⚙, o arquivo passa a `registro.1.txt`, os anteriores avançam (`registro.2.txt`, ...) e os além do número mantido ⚙ são apagados. A gravação acontece em segundo plano e nunca faz a captura esperar (RQ-02): se o disco não acompanhar, as linhas em excesso são descartadas, e o arquivo informa quantas. Se a gravação falhar, um aviso aparece uma vez, e ela fica suspensa até as configurações serem salvas de novo ou a aplicação ser reaberta. Como o registro na memória, o arquivo nunca contém o conteúdo digitado nem o copiado (RF-91, RF-138). No papel de computador remoto, as configurações do arquivo valem ao abrir a aplicação.
+- **RF-155.** As janelas seguem o tema escolhido ⚙ (seção 5.4). **Automático** usa o tema claro ou o escuro, conforme o modo dos aplicativos no Windows, e o alto contraste, se estiver ligado no Windows; o Windows é consultado ao abrir a aplicação e ao salvar as configurações. O tema vale em todas as janelas e caixas de diálogo da aplicação, inclusive na barra de título, e muda na hora, sem reabrir: na janela **Configurações**, o tema escolhido já aparece, e fechá-la sem salvar volta ao gravado. No papel de computador remoto, o tema é escolhido na própria janela, como o idioma, e vale só para aquele computador (RF-154). O ícone da bandeja (RF-88) e o brilho na borda (seção 4.19) não mudam com o tema. Em todo tema, o texto tem contraste de pelo menos 4,5:1 com o fundo (7:1 no alto contraste), e a cor de cada estado, de pelo menos 3:1.
 - **RF-146.** A versão da aplicação aparece no título da janela principal e da janela do computador remoto. O registro começa por ela, acompanhada do commit de origem, quando conhecido, e da indicação de alterações ainda não commitadas no momento do build; a mensagem de versão incompatível do canal também a informa. `--versao` mostra a mesma informação no console e encerra, sem abrir a aplicação.
 
 ## 7. Diagnóstico
@@ -670,7 +672,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-65 | `kvm.jar` gerado por `./mvnw package` em um repositório Git | A aplicação é aberta, ou executada com `--versao` | O título mostra a versão; o registro e o console mostram a versão e o commit |
 | CA-66 | Canal conectado | Blocos com marca de autenticidade inválida chegam sem parar | O canal recomeça com chaves novas duas vezes e, na terceira, fica desativado, com um aviso; teclado e mouse continuam funcionando |
 | CA-67 | Gravar o registro em arquivo ligado, com 16 KB por arquivo e 2 anteriores | A aplicação é usada até gerar muitos eventos e depois encerrada à força | `registro.txt`, `registro.1.txt` e `registro.2.txt` existem, nenhum passa de 16 KB, e o arquivo atual tem os eventos até pouco antes do encerramento |
-| CA-68 | Aplicação usada nos dois papéis, com pareamento, registro em arquivo e início com o Windows ligados | **Apagar dados e encerrar** é confirmado | A aplicação encerra, e não restam a pasta de configurações, a entrada de início com o Windows nem a biblioteca do JNA na pasta temporária; ao abrir de novo, ela começa como na primeira execução e pede o pareamento |
+| CA-68 | Aplicação usada nos dois papéis, com pareamento, registro em arquivo e início com o Windows ligados | **Apagar dados e encerrar** é confirmado | A aplicação encerra, e não restam a pasta de configurações, a entrada de início com o Windows nem as bibliotecas do JNA e do FlatLaf na pasta temporária; ao abrir de novo, ela começa como na primeira execução e pede o pareamento |
 | CA-69 | Windows em inglês e aplicação nunca executada | A aplicação é aberta, Idioma é trocado para Português (Brasil) e ela é reaberta pela oferta | Na primeira abertura, janelas, mensagens e registro estão em inglês; depois de reabrir, em português, com as demais configurações mantidas |
 | CA-70 | Portais armados, computador remoto à esquerda, com o programa do computador remoto | O ponteiro se aproxima da borda esquerda à meia altura, sem cruzar, e depois se afasta | Um brilho azul discreto acende na borda esquerda do computador local e na borda direita do computador remoto, mais forte à meia altura e mais intenso quanto mais perto; ao se afastar, apaga nos dois |
 | CA-71 | Brilho aceso sobre uma janela, inclusive uma em tela cheia que não seja exclusiva | O usuário clica, arrasta e rola junto à borda | A janela de baixo recebe tudo, e o brilho não ganha foco nem aparece na barra de tarefas |
@@ -685,6 +687,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-80 | Programa do computador remoto conectado, copiar e colar desligado | No computador local, só "do computador remoto para o local" é ligado | A janela do computador remoto, sem escolha própria, mostra "Ativa: só envia", e um texto copiado nele chega ao computador local |
 | CA-81 | Copiar e colar permitido nos dois sentidos, com o limite para enviar sem confirmação em 1 KB no computador local | Um texto de 2 KB é copiado no computador remoto | Só é enviado com **Enviar cópia**, na janela do computador remoto |
 | CA-82 | Uma porta Bluetooth sem aparelho ligado, na qual a escrita nunca termina, antes do adaptador na lista | O usuário clica em **Localizar** | A porta é deixada de lado em até 3 segundos, com um aviso no registro, e o adaptador é encontrado; **Desconectar** durante a consulta a essa porta encerra a busca na hora |
+| CA-83 | Tema Automático, com o Windows no modo escuro | O usuário abre as configurações, escolhe Sépia e cancela; depois escolhe Alto contraste e salva | As janelas abrem no tema escuro; Sépia aparece na hora e some ao cancelar; o alto contraste vale em todas as janelas, sem reabrir, e continua ao reabrir a aplicação |
 
 ## 10. Riscos a validar primeiro
 

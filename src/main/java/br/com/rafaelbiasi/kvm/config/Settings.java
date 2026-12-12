@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.config;
 import br.com.rafaelbiasi.kvm.core.*;
 import br.com.rafaelbiasi.kvm.i18n.Language;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import br.com.rafaelbiasi.kvm.ui.Theme;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -245,6 +246,9 @@ public final class Settings {
     public static final Setting<Language> LANGUAGE =
             Setting.choice("app.idioma", APP, Language.SYSTEM);
 
+    /** Tema das janelas (RF-155): o claro ou o escuro do Windows, até o usuário escolher outro. */
+    public static final Setting<Theme> THEME = Setting.choice("app.tema", APP, Theme.SYSTEM);
+
     public static final Setting<Role> ROLE = Setting.choice("app.papel", APP, Role.LOCAL);
 
     public static final Setting<Boolean> CHANNEL_ENABLED =
@@ -339,6 +343,7 @@ public final class Settings {
                     LOG_FILE_SIZE,
                     LOG_FILE_KEEP,
                     LANGUAGE,
+                    THEME,
                     ROLE,
                     CHANNEL_ENABLED,
                     CHANNEL_SPEED,
