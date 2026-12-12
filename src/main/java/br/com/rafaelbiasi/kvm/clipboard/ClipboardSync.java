@@ -9,9 +9,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * Copiar e colar texto entre os dois computadores (RF-134 a RF-138), igual nos dois papéis. Só
- * funciona se cada computador permitir o seu sentido, e só o que for copiado depois disso é
- * enviado.
+ * Copiar e colar texto entre os dois computadores (RF-134 a RF-138), igual nos dois papéis. Os
+ * sentidos permitidos são definidos no computador local, que os informa; o computador remoto os
+ * segue (RF-154). Só o que for copiado depois disso é enviado.
  *
  * <p>A área de transferência é lida e gravada só pela thread {@code area-transferencia}: a do
  * adaptador entrega o que chega e nunca espera por ela. A interface consulta {@link #status} e pede
@@ -46,15 +46,23 @@ public final class ClipboardSync {
 
     private record Incoming(Endpoint from, String text) {}
 
+    private static final Message.ClipboardRules OFF = new Message.ClipboardRules(false, false);
+
     private final Settings settings;
     private final EventLog log;
     private final SystemClipboard clipboard;
+
+    /** No papel de computador remoto: os sentidos são os informados pelo computador local. */
+    private final boolean followsLocal;
+
     private final ConcurrentLinkedQueue<Incoming> inbox = new ConcurrentLinkedQueue<>();
 
     /** Outra ponta, se as duas suportarem a área de transferência. */
     private volatile Endpoint peer;
 
+    /** O que a outra ponta permite; no computador remoto, o que o computador local permite. */
     private volatile Message.ClipboardRules peerRules;
+
     private volatile boolean rulesDue;
     private volatile boolean sendRequested;
     private volatile boolean cancelRequested;
@@ -69,7 +77,7 @@ public final class ClipboardSync {
     private volatile long sendingBytes;
 
     // Usados só pela thread da área de transferência.
-    private Settings.ClipboardMode sentMode;
+    private Message.ClipboardRules sentMode;
     private long lastSequence;
     private boolean started;
     private Endpoint sendingTo;
@@ -77,10 +85,27 @@ public final class ClipboardSync {
     /** Último texto igual nos dois computadores, enviado ou recebido; não volta a ser enviado. */
     private String synced;
 
-    public ClipboardSync(Settings settings, EventLog log, SystemClipboard clipboard) {
+    /** {@code followsLocal}: no papel de computador remoto (RF-154). */
+    public ClipboardSync(
+            Settings settings, EventLog log, SystemClipboard clipboard, boolean followsLocal) {
         this.settings = settings;
         this.log = log;
         this.clipboard = clipboard;
+        this.followsLocal = followsLocal;
+    }
+
+    /**
+     * O que este computador permite. No computador remoto, o espelho do que o computador local
+     * permite: envia o que ele recebe e recebe o que ele envia; nada, antes de ele informar.
+     */
+    private Message.ClipboardRules mode() {
+        if (!followsLocal) {
+            return new Message.ClipboardRules(
+                    settings.get(Settings.CLIPBOARD_TO_REMOTE),
+                    settings.get(Settings.CLIPBOARD_FROM_REMOTE));
+        }
+        Message.ClipboardRules r = peerRules;
+        return r == null ? OFF : new Message.ClipboardRules(r.receives(), r.sends());
     }
 
     public ClipboardSync start() {
@@ -153,17 +178,19 @@ public final class ClipboardSync {
     }
 
     public Status status() {
-        Settings.ClipboardMode mode = settings.get(Settings.CLIPBOARD);
+        Message.ClipboardRules mode = mode();
         Message.ClipboardRules r = peerRules;
         long total = sendingTotal;
         String w = waiting;
         String text;
-        if (mode == Settings.ClipboardMode.OFF) {
+        if (!followsLocal && mode.equals(OFF)) {
             text = Texts.get("clipboard.offHere");
         } else if (peer == null) {
             text = Texts.get("clipboard.noProgram");
         } else if (r == null) {
             text = Texts.get("clipboard.waitingPeer");
+        } else if (mode.equals(OFF)) {
+            text = Texts.get("clipboard.offOnLocal");
         } else if (total > 0) {
             long done = Math.clamp(total - sendingLeft, 0, total);
             text = Texts.get("clipboard.sending", size(sendingBytes), done * 100 / total);
@@ -195,11 +222,14 @@ public final class ClipboardSync {
             started = true;
             lastSequence = clipboard.sequence(); // o que já estava copiado não é enviado
         }
-        Settings.ClipboardMode mode = settings.get(Settings.CLIPBOARD);
+        Message.ClipboardRules mode = mode();
         Endpoint p = peer;
-        if (p != null && (rulesDue || mode != sentMode)) {
+        // O computador remoto só informa depois de saber o que o computador local permite.
+        if (p != null
+                && (rulesDue || !mode.equals(sentMode))
+                && (!followsLocal || peerRules != null)) {
             rulesDue = false;
-            if (p.send(new Message.ClipboardRules(mode.sends(), mode.receives()))) {
+            if (p.send(mode)) {
                 sentMode = mode;
             }
         }
@@ -227,12 +257,12 @@ public final class ClipboardSync {
         progress();
     }
 
-    private boolean allowedToSend(Settings.ClipboardMode mode) {
+    private boolean allowedToSend(Message.ClipboardRules mode) {
         Message.ClipboardRules r = peerRules;
         return mode.sends() && peer != null && r != null && r.receives();
     }
 
-    private void receive(Incoming i, Settings.ClipboardMode mode) {
+    private void receive(Incoming i, Message.ClipboardRules mode) {
         if (i.from() != peer || !mode.receives()) {
             return;
         }
@@ -248,7 +278,7 @@ public final class ClipboardSync {
         }
     }
 
-    private void poll(Settings.ClipboardMode mode) {
+    private void poll(Message.ClipboardRules mode) {
         long seq = clipboard.sequence();
         if (seq == lastSequence) {
             return;

@@ -24,7 +24,7 @@ Em caso de conflito entre requisitos, vale a ordem abaixo.
 
 1. **O usuário nunca perde o controle do computador local.** Diante de qualquer problema, teclado e mouse voltam imediatamente para ele.
 2. **Nada fica preso no computador remoto.** Toda saída do computador remoto solta todas as teclas e botões.
-3. **Entradas separadas.** O que é digitado ou clicado para o computador remoto não produz efeito no computador local, e vice-versa. As exceções são a sincronização do RF-107 e, se o usuário permitir nos dois computadores, copiar e colar texto (RF-134).
+3. **Entradas separadas.** O que é digitado ou clicado para o computador remoto não produz efeito no computador local, e vice-versa. As exceções são a sincronização do RF-107 e, nos sentidos que o usuário permitir no computador local, copiar e colar texto (RF-134).
 4. **Fluidez.** O ponteiro remoto acompanha a mão sem atraso acumulado.
 5. **Transparência.** O usuário sempre consegue ver quem está no controle e por quê.
 
@@ -364,7 +364,8 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 **Papel e conexão**
 
 - **RF-110.** O mesmo `.jar` funciona nos dois computadores. O papel, **computador local** (padrão ⚙) ou **computador remoto**, é escolhido nas configurações ou pela linha de comando (`--papel=local` ou `--papel=remoto`), é memorizado e vale ao reabrir a aplicação. Ao mudar o papel nas configurações, a aplicação oferece reabrir.
-- **RF-111.** No papel de computador remoto, a aplicação não captura teclado e mouse, não usa portas seriais e roda como usuário comum. Ela fica na bandeja, e fechar a janela não a encerra. A janela mostra se encontrou o adaptador, se há conexão com o computador local e se o teclado e o mouse dele estão em uso ali, as telas informadas e o registro. Ela permite escolher copiar e colar, com **Enviar cópia** e **Cancelar cópia** (RF-134 e RF-136), confirmar o pareamento (RF-142), voltar ao papel de computador local, escolher o idioma (RF-149), encerrar e apagar os dados da aplicação (RF-148).
+- **RF-111.** No papel de computador remoto, a aplicação não captura teclado e mouse, não usa portas seriais e roda como usuário comum. Ela fica na bandeja, e fechar a janela não a encerra. A janela mostra se encontrou o adaptador, se há conexão com o computador local e se o teclado e o mouse dele estão em uso ali, as telas informadas e o registro. Ela mostra a situação de copiar e colar, com **Enviar cópia** e **Cancelar cópia** (RF-134 e RF-136), e permite confirmar o pareamento (RF-142), voltar ao papel de computador local, escolher o idioma (RF-149), encerrar e apagar os dados da aplicação (RF-148).
+- **RF-154.** As configurações do uso conjunto dos dois computadores ficam somente no computador local, que as informa ao computador remoto pelo canal, ao conectar e a cada mudança: copiar e colar (RF-134) e o brilho na borda (RF-152). A janela do computador remoto mantém só o que diz respeito a ele mesmo: o papel, o idioma, o pareamento, encerrar e apagar os dados. Uma configuração nova que valha para os dois computadores segue a mesma regra.
 - **RF-140.** No computador remoto, a aplicação usa o canal do adaptador com exclusividade: enquanto ela o usa, nenhum outro programa lê o que chega nem envia por ele. Se outro programa já o estiver usando, a aplicação não se conecta e informa que o canal está em uso.
 - **RF-112.** Os dois lados se reconhecem sozinhos, em qualquer ordem de início e após reinícios de qualquer um deles, e trocam a versão do protocolo e os recursos que suportam. Um recurso só é usado se os dois lados o suportarem.
 - **RF-113.** Versões incompatíveis desativam o canal, com um aviso nos dois lados. Teclado e mouse continuam funcionando.
@@ -411,7 +412,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 
 **Copiar e colar**
 
-- **RF-134.** Copiar e colar texto entre os dois computadores vem desligado ⚙ e precisa ser permitido em cada um deles: enviar e receber, só enviar ou só receber. Um texto só vai de um computador ao outro se o primeiro permitir enviar e o segundo permitir receber. Cada lado informa ao outro o que permite, ao conectar e a cada mudança. Só é enviado o que for copiado com isso em vigor, e o conteúdo só é lido quando poderia ser enviado. No computador remoto, a escolha fica na própria janela.
+- **RF-134.** Copiar e colar texto entre os dois computadores vem desligado ⚙ e é permitido em cada sentido, nas configurações do computador local (RF-154): do computador local para o remoto e do computador remoto para o local. O computador local informa ao remoto o que permite, ao conectar e a cada mudança. O computador remoto o segue, enviando só o que o computador local recebe e recebendo só o que ele envia, e confirma o que passou a valer; antes de ser informado, não envia nem recebe. Só é enviado o que for copiado com isso em vigor, e o conteúdo só é lido quando poderia ser enviado. Com um programa do computador remoto anterior, que tem a própria escolha, um texto só vai de um computador ao outro se o primeiro permitir enviar e o segundo permitir receber. A escolha única gravada por uma versão anterior passa aos dois sentidos.
 - **RF-135.** A primeira versão trata texto. Ele é enviado em segundo plano, abaixo de todas as demais mensagens do canal (RF-118), sem atrasar teclado, mouse ou posicionamento. Durante o controle do computador remoto, valem os blocos do RF-119, no máximo um a cada 20 ms, nos dois sentidos. O texto chega exatamente igual, inclusive acentos, emojis e quebras de linha.
 - **RF-136.** Acima de 64 KB ⚙ depois da compressão (RF-144), o texto só é enviado se o usuário pedir, pelo botão **Enviar cópia**. Enquanto espera o pedido, a janela mostra o tamanho comprimido e o tempo estimado com o mouse parado, a cerca de 6 KB/s; com o mouse em uso, o envio fica de 5 a 9 vezes mais lento. Durante o envio, a janela mostra o progresso, e **Cancelar cópia** o interrompe; o outro computador descarta o que já recebeu. Acima de 4 MB (4.096 KB, antes da compressão), o texto não é enviado. Uma nova cópia, local ou recebida, substitui a que estava em envio ou esperando o pedido.
 - **RF-137.** Conteúdo marcado pelo programa de origem como confidencial, como o de gerenciadores de senhas, não é enviado. No Windows, essa marca é a presença dos formatos `ExcludeClipboardContentFromMonitorProcessing` ou `Clipboard Viewer Ignore`, ou `CanIncludeInClipboardHistory` ou `CanUploadToCloudClipboard` com valor zero.
@@ -531,7 +532,8 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Tempo para perceber a ausência do programa | 3 s | 1 a 30 s |
 | Tempo sem a posição real até usar a estimada | 300 ms | 100 a 3.000 ms |
 | Tamanho máximo dos blocos durante o controle | 16 bytes | 16 a 63 bytes |
-| Copiar e colar com o outro computador | Desligado | Desligado, enviar e receber, só enviar, só receber |
+| Copiar e colar do computador local para o remoto | Desligado | Ligado, desligado (RF-134) |
+| Copiar e colar do computador remoto para o local | Desligado | Ligado, desligado (RF-134) |
 | Enviar sem pedir confirmação até (comprimido) | 64 KB | 1 a 4.096 KB |
 
 ### 5.7 O que não é configurável
@@ -653,8 +655,8 @@ Salvo indicação, valem as configurações padrão.
 | CA-50 | Controle no computador remoto, posição real em uso | O mouse ou touchpad do próprio computador remoto move o ponteiro, e o usuário segue com o mouse local | O ponteiro continua de onde estava, sem salto |
 | CA-51 | Ponteiro na segunda tela, posição real em uso | O computador remoto é bloqueado | Teclado e mouse continuam funcionando |
 | CA-52 | Duas telas, posição real em uso | Uma janela é arrastada de uma à outra e de volta | Não é solta no caminho |
-| CA-53 | Copiar e colar permitido nos dois sentidos, nos dois computadores | Um texto com acentos e emojis é copiado em um e colado no outro | O texto é idêntico, nos dois sentidos |
-| CA-54 | Copiar e colar desligado em um dos computadores | Um texto é copiado no outro | Nada é enviado |
+| CA-53 | Copiar e colar permitido nos dois sentidos, no computador local | Um texto com acentos e emojis é copiado em um e colado no outro | O texto é idêntico, nos dois sentidos |
+| CA-54 | Copiar e colar permitido só do computador local para o remoto | Um texto é copiado no computador remoto | Nada é enviado, e o conteúdo nem é lido |
 | CA-55 | Copiar e colar permitido nos dois sentidos | Um texto de 200 KB é copiado | Só é enviado com **Enviar cópia**, com progresso, e **Cancelar cópia** o interrompe sem nada chegar ao outro computador |
 | CA-56 | Copiar e colar permitido nos dois sentidos | Uma senha é copiada de um gerenciador de senhas | Nada é enviado, e o registro informa o motivo |
 | CA-57 | Controle no computador local | Um programa gera teclas e cliques, ou segura uma tecla enquanto o usuário atravessa o portal | Agem só no computador local, sem acionar atalhos nem portais, e nada fica preso |
@@ -680,6 +682,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-77 | Com o programa do computador remoto, que estava com o ponteiro em outro ponto | O ponteiro cruza o portal e clica logo em seguida | O clique acontece no ponto de chegada, e nenhum movimento do início se perde |
 | CA-78 | Cor, concentração e espessura do brilho trocadas no computador local | O ponteiro se aproxima do portal sem parar e depois volta do computador remoto | Desde a primeira aproximação, o brilho aparece igual nos dois computadores, também na volta |
 | CA-79 | Monitor local a 100% e tela principal do computador remoto a 125% | O ponteiro se aproxima do portal | O brilho tem a mesma espessura e a mesma concentração visíveis nos dois computadores |
+| CA-80 | Programa do computador remoto conectado, copiar e colar desligado | No computador local, só "do computador remoto para o local" é ligado | A janela do computador remoto, sem escolha própria, mostra "Ativa: só envia", e um texto copiado nele chega ao computador local |
 
 ## 10. Riscos a validar primeiro
 
@@ -905,7 +908,7 @@ Formato próprio da aplicação, versão `02`, carregado nos dados do comando `0
 | `03` | Telas | Remoto → local | Confiável | Até 16 telas: posição, tamanho, escala, principal, nome e monitor |
 | `04` | Configurações | Remoto → local | Confiável | Sistema, velocidade do ponteiro (1 a 20), aceleração, "Facilitar o movimento do cursor entre telas", sessão bloqueada, posicionamento exato no conjunto das telas (RF-105) |
 | `05` | Posição | Remoto → local | Bloco `7` | X, Y, último pedido de posicionamento atendido e se a posição está disponível |
-| `06` | Área de transferência: permissões | Nos dois | Confiável | Se este computador permite enviar e receber (RF-134) |
+| `06` | Área de transferência: permissões | Nos dois | Confiável | Se este computador permite enviar e receber. O computador local informa o que permite; o computador remoto, o que passou a valer: o contrário do que o local permite, já que envia o que ele recebe e recebe o que ele envia. Um programa do computador remoto anterior informa a própria escolha (RF-134 e RF-154) |
 | `07` | Área de transferência: texto | Nos dois | Menor prioridade | Texto em UTF-8 válido, até 4 MB (RF-135 e RF-136) |
 | `08` | Brilho: borda e cor | Local → remoto | Confiável | Borda do computador remoto voltada para o computador local (`00` esquerda, `01` direita, `02` acima, `03` abaixo), cor em 3 bytes, concentração, de 0 a 100, e espessura, de 2 a 200 pixels (RF-150 e RF-152) |
 | `09` | Brilho: ponto | Local → remoto | Bloco `7`, com o bit 1 | X, Y e intensidade, de 1 a 255; 0 apaga (RF-150) |
@@ -969,19 +972,20 @@ Preparação: o adaptador a 115200 e, no computador remoto, a aplicação aberta
 
 **Resultado** em 09/12/2026, a 115200, com duas telas no computador remoto: chegada na tela voltada para o portal (RF-127), CA-49 a CA-52 e reposicionamento atendidos, segundo o usuário.
 
-### C.5 Copiar e colar (CA-53 a CA-56)
+### C.5 Copiar e colar (CA-53 a CA-56 e CA-80)
 
-Preparação: o programa do computador remoto conectado. No computador local, em **Configurações → Programa remoto**, escolher "Copiar e colar com o outro computador". No computador remoto, a mesma escolha fica na janela da aplicação. A linha "Área de transferência" da Situação mostra o resultado combinado dos dois lados.
+Preparação: o programa do computador remoto conectado. No computador local, em **Configurações → Programa remoto**, ligar "Copiar e colar do computador local para o remoto" e "Copiar e colar do computador remoto para o local". O computador remoto segue essa escolha e não tem a sua (RF-154). A linha "Área de transferência" mostra, nas duas janelas, os sentidos em vigor.
 
 | Critério | Como fazer | Esperado |
 |---|---|---|
-| CA-53 | Com "Enviar e receber" nos dois, copiar no Bloco de Notas de um computador um texto com acentos, emojis e várias linhas, e colar no outro. Repetir no sentido contrário | Texto idêntico. O registro mostra só o tamanho |
-| CA-54 | Desligar em um dos computadores e copiar um texto no outro | Nada chega. A Situação mostra "Desligada no outro computador" |
+| CA-53 | Com os dois sentidos ligados, copiar no Bloco de Notas de um computador um texto com acentos, emojis e várias linhas, e colar no outro. Repetir no sentido contrário | Texto idêntico. O registro mostra só o tamanho |
+| CA-54 | Deixar ligado só "do computador local para o remoto" e copiar um texto no computador remoto | Nada chega. A Situação mostra "Ativa: só envia" no computador local e "Ativa: só recebe" no remoto |
+| CA-80 | Deixar ligado só "do computador remoto para o local" e copiar um texto no computador remoto | O texto chega. A janela do computador remoto mostra "Ativa: só envia" e não oferece escolha |
 | CA-55 | Copiar um texto de cerca de 200 KB | Só é enviado com **Enviar cópia**. A Situação mostra o progresso, e **Cancelar cópia** interrompe o envio sem nada chegar |
 | CA-56 | Copiar uma senha de um gerenciador de senhas, como o KeePass ou o 1Password | Nada é enviado, e o registro informa que o conteúdo é confidencial |
 | Fluidez (RF-135) | Copiar um texto de cerca de 50 KB e passar logo ao computador remoto, movendo o mouse sem parar | O ponteiro não perde fluidez: a linha "Movimentos enviados" continua abaixo de 10 ms |
 
-**Resultado** em 10/12/2026: CA-53 a CA-56 e a fluidez com texto em envio atendidos, segundo o usuário. A gravação na área de transferência foi conferida nos dois computadores.
+**Resultado** em 10/12/2026: CA-53 a CA-56 e a fluidez com texto em envio atendidos, segundo o usuário. A gravação na área de transferência foi conferida nos dois computadores. Esses resultados são anteriores à escolha dos sentidos somente no computador local (RF-154), que ainda não foi validada no equipamento, assim como o CA-80.
 
 ### C.6 Brilho na borda (CA-70 a CA-73, CA-78 e CA-79)
 
