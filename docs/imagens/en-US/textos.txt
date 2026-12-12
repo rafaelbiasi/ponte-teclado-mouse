@@ -56,6 +56,7 @@ Write the log to a file
 Size of each log file
 Previous log files kept
 Language (applies on reopening)
+Theme
 Role of this computer (applies on reopening)
 
 [Configurações: Remote program]
@@ -91,18 +92,20 @@ Adapter baud rate
 Send copy
 Cancel copy
 COM100
+monospaced
+h2
+foreground: $
 Release control
 Settings
+Disarm portals
 Connection
 Port
 Baud rate
 Address
-Disarm portals
-Safety
-Status
 Actions
-Monitors
 Log
+Status
+Monitors
 Source monitor
 Commands
 Remote screen
@@ -110,7 +113,6 @@ Remote keyboard
 Virtual position
 Remote program
 Clipboard
-Last message
 Control released; portals disarmed.
 More than one adapter was found. Which one should be used?
 Could not query the adapter's baud rate.
@@ -131,6 +133,7 @@ Unknown
 %d confirmed, %d pending
 Unknown
 Num %s, Caps %s, Scroll %s
+Label.foreground
 Off
 No connection
 Pairing: waiting for confirmation on the remote computer
@@ -142,6 +145,8 @@ off
 %s %s (remote computer)
 Send copy
 Cancel copy
+h2
+monospaced
 This computer does not send keyboard and mouse; it receives them through the adapter.
 Use as local computer
 Reopen the application in the local computer role?
@@ -149,7 +154,7 @@ In that role, it captures keyboard and mouse and uses the adapter's serial port.
 Exit
 Erase data and exit
 Language
-Status
+Theme
 Screens reported to the local computer
 Clipboard
 Actions
@@ -167,12 +172,14 @@ Control on the local computer.
 
 [SettingsDialog]
 Settings
+leading
 Restore all defaults
 Erase data and exit
 Save
 Cancel
 ScrollBar.width
 Default
+foreground: $
 Restore the default of: %s
 Limits: %s
 Help
@@ -213,7 +220,25 @@ Make primary
 Position: drag the remote computer to one of the sides
 Screens: reproduce the remote computer's arrangement
 Selected screen
+foreground: $
 Screens: reported by the remote computer, automatically
 Remote
 Screen %d, primary
 Screen %d
+
+[Temas]
+Light: EEF1F5 FFFFFF 1F2937 5B6472 2563EB 15803D 1D4ED8 B45309 B91C1C 6B7280
+Dark: 1B1D21 25282D E3E5E8 A2A8B1 4D8DF7 4ADE80 6AA8FF FBBF24 F87171 9CA3AF
+Solarized light: EEE8D5 FDF6E3 3E5158 526870 268BD2 5F7000 1E6FA8 9A5A00 C0281F 657B83
+Solarized dark: 002B36 073642 B4C0C0 93A1A1 268BD2 A3B517 4FA6E6 D9A520 F57A73 8A9A9C
+High contrast: 000000 000000 FFFFFF F0F0F0 FFD700 4CFF4C 5CCBFF FFD700 FF7070 D8D8D8
+Soft (low contrast): E3E6EA ECEEF1 4C5360 5C6370 6D88AE 3F7A52 45699A 8A6326 A4473F 6B717C
+Sepia: EADFC8 F6EEDC 43342A 6B5845 9A5B2E 4D7326 3B6585 985A14 A3362A 76675A
+OLED (pure black): 000000 0A0A0A E8E8E8 A0A0A0 3B82F6 4ADE80 60A5FA FBBF24 F87171 909090
+Monochrome: EBEBEB FAFAFA 111111 4D4D4D 2B2B2B 1A1A1A 1A1A1A 3A3A3A 000000 5E5E5E
+Synthwave (retro): 1A1028 241736 F4ECFF BBA9DA FF3EA5 3CF5C6 36D7FF FFD166 FF6B95 A291C4
+Cyberpunk: 08080F 11111B F2F2F2 A3ABBF FCEE0A 39FF14 00E5FF FCEE0A FF3B7B 9097A8
+Terminal (retro green): 030803 081208 3DFF6E 26C24E 3DFF6E 3DFF6E 7DFFD0 FFB000 FF5F5F 2A9E46
+Nord: 2E3440 3B4252 ECEFF4 C2C9D6 88C0D0 A3BE8C 90A8C8 EBCB8B EC9AA0 AAB2C0
+Dracula: 21222C 282A36 F8F8F2 B9BCD0 BD93F9 50FA7B 8BE9FD FFB86C FF6E6E A3A7C2
+Gruvbox: 1D2021 282828 EBDBB2 BDAE93 FABD2F B8BB26 83A598 FABD2F FB6550 A89984
