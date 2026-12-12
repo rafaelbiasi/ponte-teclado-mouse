@@ -93,7 +93,10 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                                 | Endpoint.FEATURE_POSITION
                                 | Endpoint.FEATURE_GLOW
                                 | Endpoint.FEATURE_RETURN_GLOW
-                                | (clipboard != null ? Endpoint.FEATURE_CLIPBOARD : 0),
+                                | (clipboard != null
+                                        ? Endpoint.FEATURE_CLIPBOARD
+                                                | Endpoint.FEATURE_CLIPBOARD_LIMIT
+                                        : 0),
                         absenceNanos,
                         pairing,
                         new Endpoint.Listener() {

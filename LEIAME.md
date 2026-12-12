@@ -89,8 +89,9 @@ mantém como `canal.chave.invalida` e pede o pareamento de novo.
 **Copiar e colar** vem desligado. Para usá-lo, ligue cada sentido no computador local, em **Configurações → Programa
 remoto**: do computador local para o remoto e do computador remoto para o local. O computador remoto segue essa escolha
 e não tem uma própria. Só texto é enviado, e só o que for copiado depois disso. O texto é comprimido; se ainda passar de
-64 KB, o envio espera o botão **Enviar cópia**, que mostra o tempo estimado (cerca de 6 KB/s com o mouse parado). Acima
-de 4 MB, o envio não acontece. Senhas copiadas de gerenciadores de senhas não são enviadas.
+64 KB (limite definido no computador local, para os dois computadores), o envio espera o botão **Enviar cópia**, que
+mostra o tempo estimado (cerca de 6 KB/s com o mouse parado). Acima de 4 MB, o envio não acontece. Senhas copiadas de
+gerenciadores de senhas não são enviadas.
 
 Antes do primeiro uso, valide o canal do adaptador, com a Ponte fechada no computador local, executando nos dois
 computadores, ao mesmo tempo, em um console:

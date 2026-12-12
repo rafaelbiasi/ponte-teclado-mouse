@@ -97,8 +97,9 @@ pairing again.
 **Copy and paste** is off by default. To use it, turn on each direction on the local computer, in **Settings → Remote
 program**: from the local computer to the remote one, and from the remote computer to the local one. The remote computer
 follows that choice and has none of its own. Only text is sent, and only what is copied after that. The text is
-compressed; if it is still over 64 KB, sending waits for the **Send copy** button, which shows the estimated time (about
-6 KB/s with the mouse still). Above 4 MB, nothing is sent. Passwords copied from password managers are not sent.
+compressed; if it is still over 64 KB (a limit set on the local computer, for both computers), sending waits for the
+**Send copy** button, which shows the estimated time (about 6 KB/s with the mouse still). Above 4 MB, nothing is sent.
+Passwords copied from password managers are not sent.
 
 Before the first use, validate the adapter's channel, with the Bridge closed on the local computer, by running on both
 computers at the same time, in a console:
