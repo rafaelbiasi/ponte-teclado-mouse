@@ -19,6 +19,7 @@ Empurrão adicional para voltar, fora da tela principal
 Lado do computador remoto
 Bordas que funcionam como portal
 Monitores participantes
+Telas de chegada no computador remoto
 Desarmar portais quando os monitores mudarem
 Restaurar portais quando a sessão voltar
 Extremidades excluídas do portal
@@ -195,6 +196,9 @@ Alt+
 Shift+
 Todos
 Monitores participantes: escolha ao menos um ou marque Todos.
+Todas
+Tela %d
+Telas de chegada: escolha ao menos uma ou marque Todas.
 As alterações valem agora, mas não puderam ser gravadas: %s
 Para que o ponteiro seja preciso em todas as telas, desligue no Windows do computador remoto:
 •  "Aumentar a precisão do ponteiro"
@@ -215,5 +219,6 @@ Telas: reproduza a disposição do computador remoto
 Tela selecionada
 Telas: informadas pelo computador remoto, automaticamente
 Remoto
-Tela %d, principal
 Tela %d
+principal
+Tela %d, principal

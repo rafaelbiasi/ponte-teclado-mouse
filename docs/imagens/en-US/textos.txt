@@ -19,6 +19,7 @@ Extra push to return, outside the primary screen
 Side of the remote computer
 Edges that work as a portal
 Participating monitors
+Arrival screens on the remote computer
 Disarm portals when the monitors change
 Restore portals when the session returns
 Ends excluded from the portal
@@ -195,6 +196,9 @@ Alt+
 Shift+
 All
 Participating monitors: choose at least one or check All.
+All
+Screen %d
+Arrival screens: choose at least one or check All.
 The changes apply now, but could not be saved: %s
 For the pointer to be precise on every screen, turn off in Windows on the remote computer:
 •  "Enhance pointer precision"
@@ -215,5 +219,6 @@ Screens: reproduce the remote computer's arrangement
 Selected screen
 Screens: reported by the remote computer, automatically
 Remote
-Screen %d, primary
 Screen %d
+primary
+Screen %d, primary
