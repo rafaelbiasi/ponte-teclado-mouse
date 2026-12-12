@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Situação** | Etapas 0 a 3 e 5 concluídas, validadas com o computador remoto e passadas à especificação (seção 4.18 e Anexos A.9 e C). Etapa 4 adiada, a pedido. Etapas 6 e 7 propostas |
+| **Situação** | Etapas 0 a 3 e 5 concluídas, validadas com o computador remoto e passadas à especificação (seção 4.18 e Anexos A.9 e C). Etapa 6 implementada e passada à especificação (RF-158 a RF-163), aguardando a validação com o computador remoto (Anexo C.9). Etapa 4 adiada, a pedido. Etapa 7 proposta |
 | **Data** | 10/12/2026 |
 | **Base** | [Especificação funcional](especificacao-funcional.md), que continua valendo até cada etapa ser implementada |
 
@@ -64,14 +64,11 @@ Com o mouse em uso, o envio ao computador remoto fica de 5 a 9 vezes mais lento.
 
 ## 3. Requisitos propostos
 
-Os códigos `EV` são provisórios. Ao implementar, cada requisito entra na especificação com o próximo `RF` livre. Os EV-01 a EV-27, já implementados, estão na especificação; a correspondência está na seção 6.
+Os códigos `EV` são provisórios. Ao implementar, cada requisito entra na especificação com o próximo `RF` livre. Os EV-01 a EV-31, já implementados, estão na especificação; a correspondência está na seção 6.
 
 ### 3.1 Envio de arquivos pequenos
 
-- **EV-28.** O envio vem **desligado** ⚙, precisa ser permitido nos dois computadores e é sempre iniciado pelo usuário.
-- **EV-29.** Antes de começar, a aplicação mostra tamanho e tempo estimado. Acima de 1 MB ⚙, pede confirmação.
-- **EV-30.** Os arquivos chegam a uma única pasta ⚙. Nomes recebidos não podem apontar para fora dela, um arquivo existente nunca é substituído, e nada é aberto ou executado.
-- **EV-31.** A transferência pode ser cancelada, continua após uma queda do canal e só é concluída se o conteúdo conferir. Arquivos incompletos não ficam com o nome final.
+Implementado: EV-28 a EV-31 passaram à especificação como RF-158 a RF-161, com o limite de confirmação de 256 KB, o mesmo de copiar e colar, no lugar de 1 MB. A implementação acrescentou a prioridade da área de transferência sobre os arquivos (RF-162) e a área **Transferências** das janelas (RF-163).
 
 ### 3.2 Janela de vídeo
 
@@ -137,7 +134,7 @@ Cada etapa é útil sozinha e só começa depois de a anterior ser validada com 
 | 3 | Posição real | RF-127 a RF-131 | Concluída (Anexo C.4) |
 | 4 | Janela de vídeo | EV-32 a EV-40 | Adiada. Concluída com CE-11 a CE-14 |
 | 5 | Copiar e colar texto | RF-134 a RF-138 | Concluída (Anexo C.5) |
-| 6 | Envio de arquivos pequenos | EV-28 a EV-31 | Proposta. Concluída com CE-17 e CE-18 |
+| 6 | Envio de arquivos pequenos | RF-158 a RF-163 | Implementada (especificação, Anexo C.9). Concluída com CA-87 e CA-88, ainda não validados com o computador remoto |
 | 7 | Computador remoto com Linux | Seção 5 | Proposta. Recursos definidos após a validação |
 
 A parte da etapa 4 para computador remoto com uma só tela não depende das anteriores e pode ser antecipada.
@@ -148,8 +145,10 @@ Números usados antes de as etapas concluídas entrarem na especificação, que 
 |---|---|
 | EV-01 a EV-22 | RF-110 a RF-131, na mesma ordem |
 | EV-23 a EV-27 | RF-134 a RF-138, na mesma ordem |
+| EV-28 a EV-31 | RF-158 a RF-161, na mesma ordem |
 | CE-01 a CE-10 | CA-43 a CA-52, na mesma ordem |
 | CE-15 e CE-16 | CA-53 e CA-54 |
+| CE-17 e CE-18 | CA-87 e CA-88 |
 | Programa mínimo da etapa 0 | RF-132 (`--teste-canal`) |
 | Medida da fluidez, para o CE-04 | RF-133 |
 | Princípios 1 a 4 | Seção 1.1, depois dos princípios gerais |
@@ -165,8 +164,6 @@ Números usados antes de as etapas concluídas entrarem na especificação, que 
 | CE-12 | Vídeo mostra a segunda tela | O ponteiro percorre os quatro cantos do vídeo | O do computador remoto atinge os mesmos cantos, só nessa tela |
 | CE-13 | Janela de vídeo ativa | O usuário digita `Q` e dá um clique duplo | Só o computador remoto reage |
 | CE-14 | Outra janela cobre parte do vídeo | O usuário clica nela | Só o computador local reage |
-| CE-17 | Arquivo de 500 KB em transferência | O cabo é removido e religado | A transferência continua, e o arquivo chega idêntico |
-| CE-18 | Nome recebido com `..\` ou igual a um arquivo existente | O arquivo chega | Fica dentro da pasta, sem substituir nada |
 
 ## 8. Riscos
 
@@ -174,7 +171,7 @@ Os riscos das etapas concluídas foram afastados por elas ou passaram à especif
 
 | # | Risco | Como tratar |
 |---|---|---|
-| 1 | Cada computador pode ter regras próprias de compartilhamento | Confirmar com o responsável antes de ligar o envio de arquivos. Ele vem desligado e precisa ser permitido nos dois lados (EV-28) |
+| 1 | Cada computador pode ter regras próprias de compartilhamento | Confirmar com o responsável antes de ligar o envio de arquivos. Ele vem desligado e precisa ser permitido nos dois lados (RF-158) |
 | 2 | Atraso da captura HDMI na janela de vídeo, ainda não medido | Medir antes da etapa 4. O ponteiro local ajuda a apontar, mas não a arrastar ou digitar |
 | 3 | Linux sem o canal, ou com limites do Wayland | Seção 5 |
 

@@ -93,9 +93,21 @@ mantém como `canal.chave.invalida` e pede o pareamento de novo.
 **Copiar e colar** vem desligado. Para usá-lo, ligue cada sentido no computador local, em **Configurações → Programa
 remoto**: do computador local para o remoto e do computador remoto para o local. O computador remoto segue essa escolha
 e não tem uma própria. Só texto é enviado, e só o que for copiado depois disso. O texto é comprimido; se ainda passar de
-64 KB (limite definido no computador local, para os dois computadores), o envio espera o botão **Enviar cópia**, que
-mostra o tempo estimado (cerca de 6 KB/s com o mouse parado). Acima de 4 MB, o envio não acontece. Senhas copiadas de
-gerenciadores de senhas não são enviadas.
+256 KB (limite definido no computador local, para os dois computadores e também para os arquivos), o envio espera o
+botão **Enviar cópia**, que avisa que o envio será lento e mostra o tamanho e o tempo estimado (cerca de 7 KB/s com o
+mouse parado, de 5 a 9 vezes mais lento com o mouse em uso) antes de pedir a confirmação. Acima de 4 MB, o envio não
+acontece. Senhas copiadas de gerenciadores de senhas não são enviadas. Uma nova cópia substitui a que estava em envio.
+
+**Enviar arquivos** vem desligado e precisa ser permitido nos dois computadores, pois cada um pode ter regras próprias de
+compartilhamento: no computador local, em **Configurações → Programa remoto**, e no computador remoto, na janela dele.
+Cada um escolhe se envia, se recebe e a pasta única dos arquivos recebidos (por padrão, Downloads). Use **Enviar
+arquivo...** na área **Transferências** para escolher um arquivo, de até 64 MB. Acima de 256 KB comprimido, a aplicação
+avisa que o envio será lento, com o tamanho e o tempo estimado, e pede confirmação. Vai um arquivo por vez, comprimido
+e cifrado como o texto copiado, e ele fica em pausa enquanto um texto copiado é enviado, continuando sozinho depois.
+Enquanto chega, o arquivo tem um nome temporário (`~ponte-....parcial`) na pasta; só ganha o nome depois de conferido,
+nunca substitui um arquivo existente (vira `nome (1).ext`) e nunca é aberto. Se o cabo ou o canal cair, o envio continua
+de onde parou quando o canal voltar. **Cancelar arquivo**, em qualquer um dos computadores, o interrompe e apaga o que
+já tinha chegado.
 
 Antes do primeiro uso, valide o canal do adaptador, com a Ponte fechada no computador local, executando nos dois
 computadores, ao mesmo tempo, em um console:
@@ -172,9 +184,11 @@ Abre ao iniciar a aplicação no computador local e é atualizada continuamente.
   adaptador nas portas disponíveis.
 - **Situação:** o monitor local de onde o ponteiro saiu, o monitor e a posição do ponteiro no computador remoto (exata,
   estimada ou real), os comandos confirmados e pendentes do adaptador, as luzes do teclado remoto, o programa do
-  computador remoto e a área de transferência. **Enviar cópia** e **Cancelar cópia** aparecem ao lado dela quando um
-  texto grande copiado espera o pedido de envio.
+  computador remoto.
 - **Monitores:** ao lado da situação, nome, posição e tamanho de cada monitor do computador local.
+- **Transferências:** copiar e colar e arquivos, cada um com a sua situação, barra de progresso e botão de cancelar:
+  **Enviar cópia** aparece quando um texto grande copiado espera a confirmação, e **Enviar arquivo...** escolhe um
+  arquivo a enviar.
 - **Ações:** enviar Ctrl+Alt+Del, levar o ponteiro ao centro do monitor principal remoto, calibrar os monitores remotos,
   ler e gravar a velocidade do adaptador e abrir as configurações. Os botões que dependem do adaptador ficam
   indisponíveis sem conexão.
@@ -225,9 +239,11 @@ gravação do registro em arquivo, o idioma, o tema e o papel deste computador.
 
 ![Aba Aplicação das configurações](docs/imagens/pt-BR/configuracoes-aplicacao.png)
 
-**Programa remoto:** uso do programa do computador remoto, velocidade do ponteiro com a posição real e os dois
-sentidos de copiar e colar, desligados por padrão. As configurações que valem para os dois computadores ficam só aqui,
-e o computador local as informa ao remoto.
+**Programa remoto:** uso do programa do computador remoto, velocidade do ponteiro com a posição real, os dois
+sentidos de copiar e colar, desligados por padrão, o limite acima do qual o texto copiado e os arquivos pedem
+confirmação, e enviar e receber arquivos neste computador, com a pasta dos recebidos. As configurações que valem para
+os dois computadores ficam só aqui, e o computador local as informa ao remoto; as escolhas dos arquivos são de cada
+computador.
 
 ![Aba Programa remoto das configurações](docs/imagens/pt-BR/configuracoes-programa-remoto.png)
 
@@ -263,8 +279,9 @@ Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela 
   "Versão incompatível com a do computador local" ou "Desativado por dados com marca inválida", com o motivo
   quando há um problema.
 - **Monitores informados ao computador local:** posição, tamanho e escala de cada monitor deste computador.
-- **Área de transferência:** os sentidos de copiar e colar em vigor, escolhidos no computador local, com **Enviar
-  cópia** e **Cancelar cópia**.
+- **Transferências:** copiar e colar, nos sentidos escolhidos no computador local, e arquivos, com as barras de
+  progresso, **Enviar cópia**, **Cancelar cópia**, **Enviar arquivo...** e **Cancelar arquivo**. Abaixo, se este
+  computador envia e recebe arquivos e a pasta dos recebidos, que são escolhas dele.
 - **Ações:** **Usar como computador local** reabre a aplicação no papel normal; **Idioma** escolhe o idioma, que vale
   ao reabrir; **Tema** escolhe o tema deste computador, na hora; **Encerrar** a fecha.
 - **Registro:** os eventos deste lado.
@@ -276,6 +293,9 @@ Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela 
   conteúdo.
 - **Copiar e colar** só funciona nos sentidos permitidos no computador local. O texto vai pelo cabo do adaptador, e
   o registro mostra só o tamanho, nunca o conteúdo.
+- **Arquivos** só são enviados quando você os escolhe, e só chegam se o outro computador permitir recebê-los. Chegam
+  somente à pasta escolhida: nomes recebidos não apontam para fora dela, nenhum arquivo é substituído e nada é aberto
+  ou executado. O registro mostra o nome e o tamanho, nunca o conteúdo.
 - **O canal entre os computadores é cifrado e autenticado** (ChaCha20-Poly1305), com chaves novas a cada conexão, e
   só funciona entre computadores pareados. A identidade de cada um fica em `canal.chave`, protegida pelo Windows para
   o usuário.
@@ -302,6 +322,7 @@ Em `src/main/java/br/com/rafaelbiasi/kvm`:
 - `channel`: canal de dados com o programa do computador remoto (formato, confirmação e reenvio)
 - `remote`: o papel de computador remoto, sem dependência do Windows
 - `clipboard`: copiar e colar pelo canal, igual nos dois papéis
+- `files`: envio de arquivos pelo canal, igual nos dois papéis e sem dependência do Windows
 - `windows`: direcionamento do teclado e do mouse, ponteiro, execução única e processo auxiliar de recuperação
 - `config` e `ui`: configurações e interface, com os temas desenhados pelo [FlatLaf](https://www.formdev.com/flatlaf/)
 

@@ -46,6 +46,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 | `channel` | Canal com o programa do computador remoto: `Segment` e `Message` (formato), `Endpoint` (apresentação e cifra), `ReliableStream` (fragmentos, confirmação e reenvio), `Handshake` (troca de chaves), `Pairing` (identidade e pareamento), `SessionKeys` (cifra), `LocalChannel` (lado local) |
 | `remote` | Papel de computador remoto: `RemoteAgent` e `RemoteApplication`, sem dependência do Windows |
 | `clipboard` | `ClipboardSync`: copiar e colar pelo canal, igual nos dois papéis e sem dependência do Windows |
+| `files` | `FileTransfer` (envio e recebimento, com a retomada) e `FileNames` (nomes recebidos): arquivos pelo canal, iguais nos dois papéis e sem dependência do Windows |
 | `config` | `Settings`: todas as configurações, com padrão, limites e conflitos |
 | `ui` | Janelas e bandeja; `Theme` (paletas dos temas) e `Appearance` (aplica o tema e reúne cartões, títulos e botões de destaque) |
 | `i18n` | `Language` (idiomas e o do sistema) e `Texts` (textos de `textos_<idioma>.properties`, em `src/main/resources`) |
@@ -56,7 +57,8 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
   sozinha. A exceção é `ADAPTER_SEEN`, gravada pela própria aplicação (RF-109).
 - Uma configuração que valha para os dois computadores fica só no computador local, que a informa ao computador
   remoto pelo canal, como copiar e colar e o brilho na borda (RF-154). A janela do computador remoto não ganha
-  escolhas desse tipo.
+  escolhas desse tipo. A exceção são as escolhas dos arquivos (enviar, receber e a pasta), que são de cada computador
+  (RF-158).
 - Na interface, as cores vêm do tema em uso (`Appearance.palette()` ou as chaves `Kvm.*` do `UIManager`), lidas no
   desenho ou pelos estilos do FlatLaf, para acompanhar a troca de tema com as janelas abertas (RF-157). Não fixe cores
   nas janelas; o ícone da bandeja é a exceção.
@@ -77,6 +79,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 | `canal`, `canal-leitura` | Somente no papel de computador remoto: envio e leitura do canal pelo HID do adaptador |
 | `registro` | Nos dois papéis: grava o registro em arquivo, se ativado. Ninguém espera por ela |
 | `area-transferencia` | Nos dois papéis: lê e grava a área de transferência. As threads do canal só entregam o que chega e nunca esperam por ela |
+| `arquivos` | Nos dois papéis: lê e grava os arquivos enviados e recebidos. As threads do canal só entregam o que chega e nunca esperam por ela |
 | `brilho` | Nos dois papéis: desenha o brilho na borda; no computador remoto, só depois do primeiro pedido. Desenha só o pedido mais recente, e ninguém espera por ela |
 | EDT | Interface |
 
