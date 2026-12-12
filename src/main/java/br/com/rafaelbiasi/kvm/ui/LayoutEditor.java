@@ -8,6 +8,7 @@ import br.com.rafaelbiasi.kvm.core.Screen;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -57,23 +58,29 @@ final class LayoutEditor extends JPanel {
         void toggleEntry(int number);
     }
 
-    private static final Color LOCAL = new Color(0xD1D5DB);
-    private static final Color REMOTE = new Color(0xBFDBFE);
-    private static final Color SELECTED = new Color(0x60A5FA);
-    private static final Color PORTAL = new Color(0xEA580C);
+    // As cores vêm do tema em uso, lidas a cada desenho, para acompanhar a troca de tema
+    // (RF-157).
+
+    /** Borda de saída: os portais. */
+    private static Color exitColor() {
+        return Appearance.palette().warning();
+    }
 
     /** Borda por onde o ponteiro chega ao computador remoto (RF-155). */
-    private static final Color ARRIVAL = new Color(0x16A34A);
+    private static Color arrivalColor() {
+        return Appearance.palette().ok();
+    }
 
     /** Monitor fora da escolha de saída ou de chegada. */
-    private static final Color LEFT_OUT = new Color(0xF3F4F6);
+    private static Color leftOutFill() {
+        Theme.Palette p = Appearance.palette();
+        return Theme.Palette.mix(p.surface(), p.foreground(), 0.04);
+    }
 
-    private static final Color LEFT_OUT_TEXT = new Color(0x9CA3AF);
-
-    /** Faixa da saída até a chegada: as cores das duas bordas, translúcidas. */
-    private static final Color BAND_EXIT = new Color(0xEA, 0x58, 0x0C, 0x30);
-
-    private static final Color BAND_ARRIVAL = new Color(0x16, 0xA3, 0x4A, 0x30);
+    /** A cor, translúcida, para a faixa da saída até a chegada. */
+    private static Color band(Color c) {
+        return new Color(c.getRed(), c.getGreen(), c.getBlue(), 0x30);
+    }
 
     /** Margem em volta do desenho, em fração do maior lado do conteúdo. */
     private static final double MARGIN = 0.06;
@@ -136,7 +143,7 @@ final class LayoutEditor extends JPanel {
             controls.add(b);
         }
         JPanel bottom = new JPanel(new BorderLayout());
-        error.setForeground(StateIcon.RED);
+        error.putClientProperty(FlatClientProperties.STYLE, "foreground: $" + Appearance.DANGER);
         bottom.add(error, BorderLayout.CENTER);
         bottom.add(controls, BorderLayout.EAST);
         add(canvases, BorderLayout.CENTER);
@@ -367,7 +374,6 @@ final class LayoutEditor extends JPanel {
 
         Canvas() {
             setPreferredSize(new Dimension(300, 220));
-            setBackground(Color.WHITE);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         }
 
@@ -410,9 +416,10 @@ final class LayoutEditor extends JPanel {
             int y = py(b.y());
             int w = px(b.right()) - x;
             int h = py(b.bottom()) - y;
-            g.setColor(leftOut ? LEFT_OUT : fill);
-            g.fillRect(x, y, w, h);
-            g.setColor(leftOut ? LEFT_OUT_TEXT : Color.DARK_GRAY);
+            Theme.Palette p = Appearance.palette();
+            g.setColor(leftOut ? leftOutFill() : fill);
+            g.fillRoundRect(x, y, w, h, 6, 6);
+            g.setColor(leftOut ? p.muted() : p.border());
             g.setStroke(
                     leftOut
                             ? new BasicStroke(
@@ -423,7 +430,8 @@ final class LayoutEditor extends JPanel {
                                     new float[] {4, 3},
                                     0)
                             : new BasicStroke(1));
-            g.drawRect(x, y, w, h);
+            g.drawRoundRect(x, y, w, h, 6, 6);
+            g.setColor(leftOut ? p.muted() : p.foreground());
             int line = g.getFontMetrics().getHeight();
             int top = y + (h - line * lines.length) / 2 + g.getFontMetrics().getAscent();
             for (String s : lines) {
@@ -437,7 +445,9 @@ final class LayoutEditor extends JPanel {
 
         @Override
         protected void paintComponent(Graphics graphics) {
-            super.paintComponent(graphics);
+            // O fundo vem do tema em uso, para acompanhar a troca de tema (RF-157).
+            graphics.setColor(Appearance.palette().surface());
+            graphics.fillRect(0, 0, getWidth(), getHeight());
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(
@@ -612,7 +622,7 @@ final class LayoutEditor extends JPanel {
             for (boolean leftOut : new boolean[] {true, false}) {
                 for (Monitor m : monitors.get()) {
                     if (choices.exit(m.id()) != leftOut) {
-                        box(g, m.box(), LOCAL, leftOut, m.shortName());
+                        box(g, m.box(), Appearance.palette().canvasLocal(), leftOut, m.shortName());
                     }
                 }
                 for (int i = 0; i < remote.size(); i++) {
@@ -626,7 +636,7 @@ final class LayoutEditor extends JPanel {
             }
 
             g.setStroke(new BasicStroke(4, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
-            g.setColor(PORTAL);
+            g.setColor(exitColor());
             for (PortalEdges.Edge e : exits) {
                 int ex = px(exitLine(e));
                 int ey = py(exitLine(e));
@@ -637,7 +647,7 @@ final class LayoutEditor extends JPanel {
                 }
             }
             // Trechos por onde o ponteiro chega (RF-155).
-            g.setColor(ARRIVAL);
+            g.setColor(arrivalColor());
             for (Glow.Strip strip : arrivals) {
                 int line = arrivalLine(strip, dx, dy);
                 int shift = side.horizontal() ? dy : dx;
@@ -664,7 +674,7 @@ final class LayoutEditor extends JPanel {
                                         Texts.get("layoutEditor.primaryLine")
                                     }
                                     : new String[] {Texts.get("layoutEditor.screen", i + 1)};
-            box(g, drawnRemote.get(i), REMOTE, leftOut, lines);
+            box(g, drawnRemote.get(i), Appearance.palette().canvasRemote(), leftOut, lines);
         }
 
         /** Coordenada da borda do monitor local voltada para o computador remoto. */
@@ -742,7 +752,9 @@ final class LayoutEditor extends JPanel {
                             side.horizontal()
                                     ? new java.awt.Point(px(in), 0)
                                     : new java.awt.Point(0, py(in));
-                    g.setPaint(new java.awt.GradientPaint(o, BAND_EXIT, i, BAND_ARRIVAL));
+                    g.setPaint(
+                            new java.awt.GradientPaint(
+                                    o, band(exitColor()), i, band(arrivalColor())));
                     g.fillPolygon(p);
                 }
             }
@@ -757,20 +769,20 @@ final class LayoutEditor extends JPanel {
             int x = 8;
             for (Object[] item :
                     new Object[][] {
-                        {PORTAL, Texts.get("layoutEditor.legendExit")},
-                        {ARRIVAL, Texts.get("layoutEditor.legendEntry")}
+                        {exitColor(), Texts.get("layoutEditor.legendExit")},
+                        {arrivalColor(), Texts.get("layoutEditor.legendEntry")}
                     }) {
                 int middle = top + line / 2;
                 g.setColor((Color) item[0]);
                 g.setStroke(new BasicStroke(4, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
                 g.drawLine(x, middle, x + 14, middle);
-                g.setColor(Color.DARK_GRAY);
+                g.setColor(Appearance.palette().foreground());
                 g.drawString((String) item[1], x + 20, top + metrics.getAscent());
                 x += 20 + metrics.stringWidth((String) item[1]) + 16;
             }
             String hint = Texts.get("layoutEditor.legendClick");
             if (metrics.stringWidth(hint) < getWidth() - 16) {
-                g.setColor(Color.GRAY);
+                g.setColor(Appearance.palette().muted());
                 g.drawString(hint, 8, top + line + metrics.getAscent());
             }
         }
@@ -857,7 +869,7 @@ final class LayoutEditor extends JPanel {
                     box(
                             g,
                             s.box(),
-                            REMOTE,
+                            Appearance.palette().canvasRemote(),
                             screenName(i, s.primary()),
                             s.box().w() + " × " + s.box().h());
                 }
@@ -885,7 +897,9 @@ final class LayoutEditor extends JPanel {
             box(
                     g,
                     b,
-                    i == selected ? SELECTED : REMOTE,
+                    i == selected
+                            ? Appearance.palette().canvasSelected()
+                            : Appearance.palette().canvasRemote(),
                     screenName(i, screens.get(i).primary()),
                     b.w() + " × " + b.h());
         }

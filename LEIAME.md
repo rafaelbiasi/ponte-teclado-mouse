@@ -5,7 +5,7 @@
 Um só teclado e um só mouse para dois computadores na mesma mesa. Basta empurrar o ponteiro pela borda da tela para
 passar de um ao outro, como no Synergy, sem o botão de alternância de um KVM comum.
 
-![O ponteiro passa de um computador ao outro pela borda da tela, e um texto é digitado em cada um](docs/imagens/demonstracao.gif)
+![O ponteiro passa de um computador ao outro pela borda da tela, um texto é digitado em cada um, copiado de um e colado no outro](docs/imagens/demonstracao.gif)
 
 A ideia é ganhar produtividade unindo um programa a um dispositivo físico:
 
@@ -115,8 +115,8 @@ janela do computador remoto; o novo idioma vale ao reabrir a aplicação, que se
 
 **Apagar dados e encerrar**, em **Configurações** (ou na janela do computador remoto), apaga tudo o que a aplicação
 gravou no computador e a encerra: a pasta de configurações, com a identidade do canal e o registro em arquivo, o
-início com o Windows e a biblioteca que o JNA extrai na pasta temporária. Só o `.jar` fica. Ao abrir de novo, ela
-começa como na primeira vez, e o pareamento precisa ser refeito.
+início com o Windows e as bibliotecas que o JNA e o FlatLaf extraem na pasta temporária. Só o `.jar` fica. Ao abrir
+de novo, ela começa como na primeira vez, e o pareamento precisa ser refeito.
 
 Com uma janela de administrador em primeiro plano, o Windows não permite reter as entradas, e o controle volta
 ao computador local. Para usar o computador remoto nessa situação, execute a aplicação como administrador.
@@ -164,20 +164,20 @@ refletir o uso.
 
 Abre ao iniciar a aplicação no computador local e é atualizada continuamente.
 
+- **Cabeçalho:** o estado em destaque (Desconectado, Local, Remoto ou Falha), com o ícone dele e se os portais estão
+  armados, a última mensagem e o lembrete do atalho de emergência. Os portais são armados ao conectar; **Desarmar
+  portais** desliga a passagem pela borda, e **Armar portais** a religa, por exemplo depois do atalho de emergência.
+  **Liberar controle** devolve o teclado e o mouse ao computador local e desarma os portais, a qualquer momento.
 - **Conexão:** porta, velocidade e endereço do adaptador. **Conectar** usa esses valores; **Localizar** procura o
-  adaptador nas portas disponíveis. **Liberar controle** devolve o teclado e o mouse ao computador local e desarma os
-  portais, a qualquer momento.
-- **Segurança:** lembra o atalho de emergência. Os portais são armados ao conectar; **Desarmar portais** desliga a
-  passagem pela borda, e **Armar portais** a religa, por exemplo depois do atalho de emergência.
-- **Situação:** o estado em destaque (Desconectado, Local, Remoto ou Falha) e se os portais estão armados. Abaixo, o
-  monitor local de onde o ponteiro saiu, o monitor e a posição do ponteiro no computador remoto (exata, estimada ou
-  real), os comandos confirmados e pendentes do adaptador, as luzes do teclado remoto, o programa do computador
-  remoto, a área de transferência e a última mensagem.
+  adaptador nas portas disponíveis.
+- **Situação:** o monitor local de onde o ponteiro saiu, o monitor e a posição do ponteiro no computador remoto (exata,
+  estimada ou real), os comandos confirmados e pendentes do adaptador, as luzes do teclado remoto, o programa do
+  computador remoto e a área de transferência. **Enviar cópia** e **Cancelar cópia** aparecem ao lado dela quando um
+  texto grande copiado espera o pedido de envio.
+- **Monitores:** ao lado da situação, nome, posição e tamanho de cada monitor do computador local.
 - **Ações:** enviar Ctrl+Alt+Del, levar o ponteiro ao centro do monitor principal remoto, calibrar os monitores remotos,
-  ler e gravar a velocidade do adaptador e abrir as configurações. **Enviar cópia** e **Cancelar cópia** aparecem
-  quando um texto grande copiado espera o pedido de envio. Os botões que dependem do adaptador ficam
+  ler e gravar a velocidade do adaptador e abrir as configurações. Os botões que dependem do adaptador ficam
   indisponíveis sem conexão.
-- **Monitores:** nome, posição e tamanho de cada monitor do computador local.
 - **Registro:** os eventos com horário, como conexões, trocas de controle e falhas. Nunca contém o que é digitado.
 
 ### Ícone da bandeja
@@ -195,7 +195,7 @@ libera o controle, envia Ctrl+Alt+Del e encerra a aplicação.
 
 ### Configurações
 
-Aberta pelo botão **Configurações**. Passar o mouse sobre o **?** ao lado de cada item explica o item e mostra seus
+Aberta pelo botão **Configurações**, com as abas à esquerda. Passar o mouse sobre o **?** ao lado de cada item explica o item e mostra seus
 limites, e o botão **Padrão** restaura o padrão dele. **Restaurar todos os padrões** vale para todas as abas, e nada
 muda até **Salvar**; **Cancelar** descarta as alterações.
 
@@ -221,7 +221,7 @@ Num, Caps e Scroll Lock e os quatro atalhos.
 ![Aba Mouse, teclado e atalhos das configurações](docs/imagens/pt-BR/configuracoes-mouse-teclado-atalhos.png)
 
 **Aplicação:** iniciar com o Windows, comportamento ao minimizar e ao fechar, notificações, tamanho do registro,
-gravação do registro em arquivo, o papel deste computador e o idioma.
+gravação do registro em arquivo, o idioma, o tema e o papel deste computador.
 
 ![Aba Aplicação das configurações](docs/imagens/pt-BR/configuracoes-aplicacao.png)
 
@@ -235,6 +235,16 @@ e o computador local as informa ao remoto.
 precisam ser alterados.
 
 ![Aba Avançadas das configurações](docs/imagens/pt-BR/configuracoes-avancadas.png)
+
+### Temas
+
+A configuração **Tema**, na aba Aplicação, muda a aparência de todas as janelas, inclusive a barra de título, na hora
+e sem reabrir. O tema escolhido já aparece com as configurações abertas; **Cancelar** volta ao gravado.
+**Automático**, o padrão, segue o modo claro ou escuro do Windows, e o alto contraste, se estiver ligado nele. Todo
+tema mantém o texto legível, com contraste de pelo menos 4,5:1 (7:1 no alto contraste). O ícone da bandeja e o
+brilho na borda não mudam com o tema.
+
+![A janela principal em cada tema](docs/imagens/pt-BR/temas.png)
 
 ### Calibrar monitores
 
@@ -256,7 +266,7 @@ Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela 
 - **Área de transferência:** os sentidos de copiar e colar em vigor, escolhidos no computador local, com **Enviar
   cópia** e **Cancelar cópia**.
 - **Ações:** **Usar como computador local** reabre a aplicação no papel normal; **Idioma** escolhe o idioma, que vale
-  ao reabrir; **Encerrar** a fecha.
+  ao reabrir; **Tema** escolhe o tema deste computador, na hora; **Encerrar** a fecha.
 - **Registro:** os eventos deste lado.
 
 ## Privacidade e segurança
@@ -293,7 +303,7 @@ Em `src/main/java/br/com/rafaelbiasi/kvm`:
 - `remote`: o papel de computador remoto, sem dependência do Windows
 - `clipboard`: copiar e colar pelo canal, igual nos dois papéis
 - `windows`: direcionamento do teclado e do mouse, ponteiro, execução única e processo auxiliar de recuperação
-- `config` e `ui`: configurações e interface
+- `config` e `ui`: configurações e interface, com os temas desenhados pelo [FlatLaf](https://www.formdev.com/flatlaf/)
 
 O protocolo do adaptador está no Anexo A da [especificação](docs/especificacao-funcional.md), e o do canal, no
 Anexo B. Orientações para agentes de código estão em [AGENTS.md](AGENTS.md).

@@ -24,14 +24,19 @@ import com.sun.jna.platform.win32.WinDef;
 import com.sun.jna.platform.win32.WinGDI;
 import com.sun.jna.platform.win32.WinNT;
 import com.sun.jna.platform.win32.WinUser;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +45,6 @@ import javax.swing.JDialog;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
@@ -93,7 +97,8 @@ class DocumentationImages {
                             + "; o registro das janelas vai mostrá-la assim. Commite antes, se não"
                             + " quiser isso nas imagens.");
         }
-        UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        // Sempre o tema claro, qualquer que seja o modo do Windows; a galeria mostra os demais.
+        Appearance.apply(Theme.LIGHT);
         output = images;
         Files.createDirectories(output);
         icons();
@@ -120,6 +125,7 @@ class DocumentationImages {
         for (Map.Entry<String, String> tab : TABS.entrySet()) {
             save(settings(main, app, Texts.get("group." + tab.getKey())), tab.getValue());
         }
+        save(gallery(main), "temas");
         RemoteWindow window = onEdt(() -> new RemoteWindow(remoteApplication(remote), false));
         save(capture(window.frame()), "tela-computador-remoto");
         SwingUtilities.invokeAndWait(() -> {
@@ -188,6 +194,68 @@ class DocumentationImages {
         } finally {
             SwingUtilities.invokeAndWait(dialog::dispose);
         }
+    }
+
+    /** Colunas da galeria de temas. */
+    private static final int GALLERY_COLUMNS = 3;
+
+    /** Largura de cada janela na galeria. */
+    private static final int GALLERY_WIDTH = 420;
+
+    /** A janela principal em cada tema, reduzida, com o nome do tema embaixo (RF-157). */
+    private BufferedImage gallery(MainWindow main) throws Exception {
+        List<Theme> themes = Arrays.stream(Theme.values()).filter(t -> t != Theme.SYSTEM).toList();
+        List<BufferedImage> shots = new ArrayList<>();
+        try {
+            for (Theme t : themes) {
+                SwingUtilities.invokeAndWait(() -> Appearance.apply(t));
+                shots.add(shrink(capture(main.frame()), GALLERY_WIDTH));
+            }
+        } finally {
+            SwingUtilities.invokeAndWait(() -> Appearance.apply(Theme.LIGHT));
+        }
+        int gap = 16;
+        int label = 30;
+        int cellW = GALLERY_WIDTH;
+        int cellH = shots.stream().mapToInt(BufferedImage::getHeight).max().orElse(0) + label;
+        int rows = (shots.size() + GALLERY_COLUMNS - 1) / GALLERY_COLUMNS;
+        BufferedImage out =
+                new BufferedImage(
+                        gap + GALLERY_COLUMNS * (cellW + gap),
+                        gap + rows * (cellH + gap),
+                        BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = out.createGraphics();
+        g.setRenderingHint(
+                RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setColor(new Color(0xF6F8FA));
+        g.fillRect(0, 0, out.getWidth(), out.getHeight());
+        g.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        g.setColor(new Color(0x1F2328));
+        for (int i = 0; i < shots.size(); i++) {
+            int x = gap + (i % GALLERY_COLUMNS) * (cellW + gap);
+            int y = gap + (i / GALLERY_COLUMNS) * (cellH + gap);
+            g.drawImage(shots.get(i), x, y, null);
+            g.drawString(themes.get(i).label(), x, y + shots.get(i).getHeight() + 21);
+        }
+        g.dispose();
+        return out;
+    }
+
+    /** Reduz em etapas de metade, para o texto não ficar serrilhado. */
+    private static BufferedImage shrink(BufferedImage image, int width) {
+        BufferedImage current = image;
+        while (current.getWidth() > width) {
+            int w = Math.max(width, current.getWidth() / 2);
+            int h = (int) Math.round((double) current.getHeight() * w / current.getWidth());
+            BufferedImage next = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = next.createGraphics();
+            g.setRenderingHint(
+                    RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(current, 0, 0, w, h, null);
+            g.dispose();
+            current = next;
+        }
+        return current;
     }
 
     private static <T extends Component> T find(Container in, Class<T> type) {
