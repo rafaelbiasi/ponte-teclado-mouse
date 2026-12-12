@@ -13,8 +13,12 @@ class EdgeGlowWindowTest {
 
     /** Opacidade do pixel a {@code depth} pixels da borda, na coordenada {@code along}. */
     private static int alpha(Glow.Look look, int along, int depth) {
-        int t = look.thickness();
-        int[] p = EdgeGlowWindow.pixels(GLOW, STRIP, look, t, 1000);
+        return alpha(look, 1, along, depth);
+    }
+
+    private static int alpha(Glow.Look look, double scale, int along, int depth) {
+        int t = EdgeGlowWindow.thickness(look, scale);
+        int[] p = EdgeGlowWindow.pixels(GLOW, STRIP, look, scale, t, 1000);
         return p[along * t + depth] >>> 24;
     }
 
@@ -44,8 +48,19 @@ class EdgeGlowWindowTest {
     void thicknessSetsHowFarFromTheEdgeTheGlowReaches() { // RF-152
         Glow.Look thin = new Glow.Look(0xFFFFFF, 75, 4);
         Glow.Look thick = new Glow.Look(0xFFFFFF, 75, 60);
-        assertEquals(4 * 1000, EdgeGlowWindow.pixels(GLOW, STRIP, thin, 4, 1000).length);
+        assertEquals(4 * 1000, EdgeGlowWindow.pixels(GLOW, STRIP, thin, 1, 4, 1000).length);
         assertTrue(alpha(thick, 500, 30) > 40, "ainda visível a 30 px da borda");
         assertEquals(alpha(thin, 500, 0), alpha(thick, 500, 0), "junto à borda, igual");
+    }
+
+    @Test
+    void glowFollowsTheScaleOfTheScreen() { // RF-152
+        Glow.Look look = new Glow.Look(0xFFFFFF, 100, 12);
+        assertEquals(15, EdgeGlowWindow.thickness(look, 1.25), "12 pixels a 125%");
+        assertEquals(12, EdgeGlowWindow.thickness(look, 1));
+        assertTrue(
+                alpha(look, 1.25, 540, 0) > alpha(look, 1, 540, 0),
+                "o raio da concentração também cresce");
+        assertEquals(alpha(look, 1.25, 500, 0), alpha(look, 1, 500, 0), "no ponto, igual");
     }
 }

@@ -127,21 +127,30 @@ public final class EdgeGlowWindow {
     }
 
     /**
-     * Pixels de um trecho, com a espessura da aparência, em ARGB pré-multiplicado, linha a linha:
-     * mais forte junto à borda e no ponto de passagem, tanto mais concentrado nele quanto maior a
-     * concentração (RF-152).
+     * Espessura em pixels físicos numa tela com a escala {@code scale} (1 para 100%): a aparência é
+     * medida a 100%, para ter o mesmo tamanho visível em todas as telas (RF-152).
      */
-    static int[] pixels(Glow glow, Glow.Strip strip, Glow.Look look, int width, int height) {
+    static int thickness(Glow.Look look, double scale) {
+        return Math.max(1, (int) Math.round(look.thickness() * scale));
+    }
+
+    /**
+     * Pixels de um trecho, em ARGB pré-multiplicado, linha a linha: mais forte junto à borda e no
+     * ponto de passagem, tanto mais concentrado nele quanto maior a concentração. Espessura e raio
+     * seguem a escala da tela (RF-152).
+     */
+    static int[] pixels(
+            Glow glow, Glow.Strip strip, Glow.Look look, double scale, int width, int height) {
         Side side = glow.side();
         int length = strip.to() - strip.from();
-        double radius = look.radius();
+        double radius = look.radius() * scale;
         double base = look.base();
         double[] along = new double[length];
         for (int i = 0; i < length; i++) {
             double d = (strip.from() + i - glow.spot()) / radius;
             along[i] = glow.strength() * (base + (PEAK - base) * Math.exp(-d * d));
         }
-        int thickness = look.thickness();
+        int thickness = thickness(look, scale);
         double[] depth = new double[thickness];
         for (int k = 0; k < thickness; k++) {
             double t = 1 - k / (double) thickness;
@@ -185,7 +194,13 @@ public final class EdgeGlowWindow {
         boolean draw(Glow glow, Glow.Strip strip, Glow.Look look) {
             Side side = glow.side();
             int length = strip.to() - strip.from();
-            int thickness = look.thickness();
+            int middle = (strip.from() + strip.to()) / 2;
+            double scale =
+                    (side.horizontal()
+                                    ? MonitorScale.at(strip.line(), middle)
+                                    : MonitorScale.at(middle, strip.line()))
+                            / 100.0;
+            int thickness = thickness(look, scale);
             int w = side.horizontal() ? thickness : length;
             int h = side.horizontal() ? length : thickness;
             int x =
@@ -203,7 +218,7 @@ public final class EdgeGlowWindow {
             if (!prepare(w, h)) {
                 return false;
             }
-            int[] p = pixels(glow, strip, look, w, h);
+            int[] p = pixels(glow, strip, look, scale, w, h);
             bits.write(0, p, 0, p.length);
             WinUser.BLENDFUNCTION blend = new WinUser.BLENDFUNCTION();
             blend.BlendOp = WinUser.AC_SRC_OVER;
