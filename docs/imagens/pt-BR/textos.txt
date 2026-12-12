@@ -4,98 +4,91 @@
 Título: Ponte de Teclado e Mouse 1.0.0
 
 [Configurações: Conexão]
-Porta | Padrão: COM3. Limites: portas disponíveis
-Velocidade | Padrão: 115200. Limites: valor da lista ou outro número positivo
-Endereço do adaptador | Padrão: 0. Limites: 0 a 254
-Conectar ao iniciar | Padrão: Ligado
-Localizar o adaptador automaticamente | Padrão: Ligado
-Portas excluídas da busca | Padrão: Nenhuma. Limites: portas separadas por vírgula
-Reconectar automaticamente | Padrão: Ligado
-Intervalo entre reconexões | Padrão: 5. Limites: 1 a 300 s
+Porta
+Velocidade
+Endereço do adaptador
+Conectar ao iniciar
+Localizar o adaptador automaticamente
+Portas excluídas da busca
+Reconectar automaticamente
+Intervalo entre reconexões
 
 [Configurações: Tela e portais]
-Padrão: uma tela de 1920 × 1080. Limites: 1 a 16 telas, de 320 × 200 a 15360 × 8640
-Alcance do posicionamento exato | Padrão: Tela principal
-Empurrão adicional para voltar, fora da tela principal | Padrão: 50. Limites: 0 a 1000 px
-Lado do computador remoto | Padrão: Esquerda
-Bordas que funcionam como portal | Padrão: Todas
-Monitores participantes | Padrão: Todos. Limites: todos ou seleção
-Confirmar mapeamento ao conectar | Padrão: Ligado
-Armar portais ao conectar | Padrão: Ligado
-Desarmar portais quando os monitores mudarem | Padrão: Ligado
-Restaurar portais quando a sessão voltar | Padrão: Ligado
-Extremidades excluídas do portal | Padrão: 8. Limites: 0 a 200 px
-Afastamento para o portal ficar pronto | Padrão: 32. Limites: 2 a 500 px
-Distância do ponteiro à borda no retorno | Padrão: 12. Limites: 1 a 499 px
-Brilho na borda ao se aproximar dela | Padrão: Ligado
-Cor do brilho | Padrão: #3AA0FF. Limites: cor no formato #RRGGBB
-Concentração do brilho em volta do ponteiro | Padrão: 75. Limites: 0 a 100 % (0: difuso; 100: só em volta do ponteiro)
-Espessura do brilho, a partir da borda | Padrão: 12. Limites: 2 a 200 px
-Distância da borda para acender o brilho | Padrão: 64. Limites: 8 a 1000 px
+Alcance do posicionamento exato
+Empurrão adicional para voltar, fora da tela principal
+Lado do computador remoto
+Bordas que funcionam como portal
+Monitores participantes
+Desarmar portais quando os monitores mudarem
+Restaurar portais quando a sessão voltar
+Extremidades excluídas do portal
+Afastamento para o portal ficar pronto
+Distância do ponteiro à borda no retorno
+Brilho na borda ao se aproximar dela
+Cor do brilho
+Concentração do brilho em volta do ponteiro
+Espessura do brilho, a partir da borda
+Distância da borda para acender o brilho
 
 [Configurações: Mouse, teclado e atalhos]
-Sensibilidade do ponteiro remoto | Padrão: 1,0. Limites: 0,1 a 10,0
-Passos da roda por passo físico | Padrão: 1. Limites: 1 a 10
-Sentido da roda | Padrão: Normal
-Botões laterais | Padrão: Ação equivalente
-Roda horizontal | Padrão: Ação equivalente
-Movimento de fontes de posição | Padrão: Automático
-Destino das teclas multimídia | Padrão: Computador remoto
-Sincronizar Num, Caps e Scroll Lock | Padrão: Ligado
-Atalho de emergência | Padrão: Ctrl + Alt + Shift + F12. Limites: combinação válida
-Atalho para alternar controle | Padrão: Ctrl + Alt + Shift + F11. Limites: combinação válida ou nenhum
-Atalho para enviar Ctrl+Alt+Del | Padrão: Ctrl + Alt + Shift + F10. Limites: combinação válida ou nenhum
-Atalho para reposicionar o ponteiro | Padrão: Ctrl + Alt + Shift + F9. Limites: combinação válida ou nenhum
+Sensibilidade do ponteiro remoto
+Passos da roda por passo físico
+Sentido da roda
+Botões laterais
+Roda horizontal
+Movimento de fontes de posição
+Destino das teclas multimídia
+Sincronizar Num, Caps e Scroll Lock
+Atalho de emergência
+Atalho para alternar controle
+Atalho para enviar Ctrl+Alt+Del
+Atalho para reposicionar o ponteiro
 
 [Configurações: Aplicação]
-Iniciar com o Windows | Padrão: Desligado
-Iniciar minimizada na bandeja | Padrão: Desligado
-Ao minimizar | Padrão: Ir para a bandeja
-Ao fechar a janela | Padrão: Encerrar
-Notificações do Windows | Padrão: Somente falhas
-Atualizações da janela por segundo | Padrão: 10. Limites: 1 a 60
-Tamanho do registro | Padrão: 24000. Limites: 1000 a 1000000 caracteres
-Gravar o registro em arquivo | Padrão: Desligado
-Tamanho de cada arquivo do registro | Padrão: 1024. Limites: 16 a 102400 KB
-Arquivos anteriores do registro mantidos | Padrão: 3. Limites: 0 a 10
-Idioma (vale ao reabrir) | Padrão: Automático (idioma do sistema)
-Papel deste computador (vale ao reabrir) | Padrão: Computador local
+Iniciar com o Windows
+Iniciar minimizada na bandeja
+Ao minimizar
+Ao fechar a janela
+Notificações do Windows
+Atualizações da janela por segundo
+Tamanho do registro
+Gravar o registro em arquivo
+Tamanho de cada arquivo do registro
+Arquivos anteriores do registro mantidos
+Idioma (vale ao reabrir)
+Papel deste computador (vale ao reabrir)
 
 [Configurações: Programa remoto]
-Usar o programa do computador remoto, se houver | Padrão: Ligado
-Velocidade do ponteiro com a posição real | Padrão: Do computador remoto
-Tempo para perceber a ausência do programa | Padrão: 3. Limites: 1 a 30 s
-Tempo sem a posição real até usar a estimada | Padrão: 300. Limites: 100 a 3000 ms
-Tamanho máximo dos blocos durante o controle | Padrão: 16. Limites: 16 a 63 bytes
-Copiar e colar com o outro computador | Padrão: Desligado
-Enviar sem pedir confirmação até (comprimido) | Padrão: 64. Limites: 1 a 4096 KB
+Usar o programa do computador remoto, se houver
+Velocidade do ponteiro com a posição real
+Tempo para perceber a ausência do programa
+Tempo sem a posição real até usar a estimada
+Tamanho máximo dos blocos durante o controle
+Copiar e colar com o outro computador
+Enviar sem pedir confirmação até (comprimido)
 
 [Configurações: Avançadas]
-Duração máxima da tentativa de conexão | Padrão: 5. Limites: 1 a 30 s
-Espera pela resposta do adaptador | Padrão: 500. Limites: 100 a 2000 ms
-Intervalo da verificação de saúde | Padrão: 250. Limites: 100 a 5000 ms
-Máximo de comandos acumulados | Padrão: 128. Limites: 16 a 1024
-Tempo sem reação da captura | Padrão: 1,5. Limites: 0,5 a 5,0 s
-Espera pelo início da captura | Padrão: 10. Limites: 1 a 60 s
-Espera pelo adaptador ao encerrar | Padrão: 3. Limites: 0 a 10 s
-Deslocamento máximo por mensagem | Padrão: 127. Limites: 1 a 127 unidades
-Envio dos botões do mouse | Padrão: Automático
-Deslocamento do teste híbrido | Padrão: 64. Limites: 1 a 127 unidades
-Direção do teste híbrido | Padrão: Abaixo
+Duração máxima da tentativa de conexão
+Espera pela resposta do adaptador
+Intervalo da verificação de saúde
+Máximo de comandos acumulados
+Tempo sem reação da captura
+Espera pelo início da captura
+Espera pelo adaptador ao encerrar
+Deslocamento máximo por mensagem
+Envio dos botões do mouse
 
 [MainWindow]
 Conectar
 Desconectar
 Localizar
-Mapeamento confirmado
-Ativar portais automáticos
+Armar portais
 Enviar Ctrl+Alt+Del
 Reposicionar ponteiro
 Calibrar telas
 Velocidade do adaptador
 Enviar cópia
 Cancelar cópia
-Enviar teste
 COM100
 Liberar controle
 Configurações
@@ -103,11 +96,10 @@ Conexão
 Porta
 Velocidade
 Endereço
+Desarmar portais
 Segurança
 Situação
 Ações
-A confirmação do adaptador indica comando aceito; observe o efeito no computador remoto.
-Diagnóstico
 Monitores
 Registro
 Monitor de origem
@@ -179,13 +171,19 @@ Restaurar todos os padrões
 Apagar dados e encerrar
 Salvar
 Cancelar
+ScrollBar.width
 Padrão
 Restaurar o padrão de: %s
-Padrão: uma tela de 1920 × 1080. Limites: %s
-Todos
-Nenhuma
-Padrão: %s
-Padrão: %s. Limites: %s
+Limites: %s
+Ajuda
+&amp;
+&lt;
+&gt;
+<br>
+<html><div style='width:320px'>
+</div></html>
+<html>
+</html>
 Ligado
 Escolher a cor
 Ctrl
@@ -195,6 +193,7 @@ Nenhum
 Ctrl+
 Alt+
 Shift+
+Todos
 Monitores participantes: escolha ao menos um ou marque Todos.
 As alterações valem agora, mas não puderam ser gravadas: %s
 Para que o ponteiro seja preciso em todas as telas, desligue no Windows do computador remoto:
