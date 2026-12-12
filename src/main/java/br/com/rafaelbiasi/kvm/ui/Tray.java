@@ -81,7 +81,7 @@ final class Tray {
                         + Texts.get(
                                 armed ? "mainWindow.portalsArmed" : "mainWindow.portalsDisarmed"));
         connect.setLabel(Texts.get(idle ? "mainWindow.connect" : "mainWindow.disconnect"));
-        arm.setLabel(Texts.get(armed ? "tray.disarm" : "tray.arm"));
+        arm.setLabel(Texts.get(armed ? "mainWindow.disarm" : "mainWindow.arm"));
         arm.setEnabled(healthy);
         ctrlAltDel.setEnabled(healthy);
     }

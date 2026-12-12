@@ -57,7 +57,7 @@ to come back.
   along the whole edge: going and coming back without moving up or down returns to the same point. After crossing,
   move the pointer away from the edge before going back through it. The side and the screens of the remote computer
   are in **Settings**, on the "Screen and portals" tab.
-- **Multiple screens on the remote computer:** disarm the portals and use **Calibrate screens**.
+- **Multiple screens on the remote computer:** use **Calibrate screens**.
 - **Edge glow:** when the pointer gets close to the portal, a subtle glow lights up on the edge of both computers,
   stronger where the pointer will cross, to show in advance where it will appear. The same happens on the way back.
   The glow stays above the windows but does not take clicks. On the remote computer, it requires the remote
@@ -169,9 +169,8 @@ Opens when the application starts on the local computer and is updated continuou
 - **Connection:** port, baud rate and address of the adapter. **Connect** uses these values; **Locate** looks for the
   adapter on the available ports. **Release control** returns the keyboard and mouse to the local computer and
   disarms the portals, at any time.
-- **Safety:** reminds you of the emergency shortcut. **Mapping confirmed** means that the remote pointer reaches the
-  corners of the screen; without it, the portals cannot be armed. **Enable automatic portals** arms or disarms
-  crossing through the edge.
+- **Safety:** reminds you of the emergency shortcut. The portals are armed on connecting; **Disarm portals** turns
+  off crossing through the edge, and **Arm portals** turns it back on, for example after the emergency shortcut.
 - **Status:** the highlighted state (Disconnected, Local, Remote or Failure) and whether the portals are armed. Below,
   the local monitor the pointer left from, the screen and the pointer position on the remote computer (exact,
   estimated or real), the adapter's confirmed and pending commands, the remote keyboard lights, the remote
@@ -180,8 +179,6 @@ Opens when the application starts on the local computer and is updated continuou
   screens, read and write the adapter's baud rate and open the settings. **Send copy** and **Cancel copy** appear
   when a large copied text is waiting for the request to send it. Buttons that depend on the adapter are unavailable
   without a connection.
-- **Diagnostics:** tests that check the adapter and the screen mapping without handing over control, such as moving
-  the pointer to each corner, typing "a" or clicking. The result must be observed on the remote computer.
 - **Monitors:** name, position and size of each monitor of the local computer.
 - **Log:** events with their time, such as connections, control switches and failures. It never contains what is
   typed.
@@ -201,8 +198,9 @@ portals, releases control, sends Ctrl+Alt+Del and exits the application.
 
 ### Settings
 
-Opened with the **Settings** button. Each item shows its default and limits, and the **Default** button restores it.
-**Restore all defaults** applies to every tab, and nothing changes until **Save**.
+Opened with the **Settings** button. Hovering over the **?** next to each item explains it and shows its limits, and
+the **Default** button restores its default. **Restore all defaults** applies to every tab, and nothing changes until
+**Save**; **Cancel** discards the changes.
 
 **Connection:** port, baud rate and address used on startup, the automatic search for the adapter, the ports it
 should avoid and reconnection after a failure.
@@ -212,7 +210,7 @@ should avoid and reconnection after a failure.
 **Screen and portals:** on the left, the local monitors in their real arrangement. Drag the "Remote" rectangle to the
 side where the other computer is; the orange edges are the portals. On the right, reproduce the remote computer's
 screens, with resolution and primary screen. Below, the portal rules: which edges and monitors take part, when to
-arm and disarm, the distances that prevent accidental crossings and the edge glow. With the remote computer's program in use, the
+disarm and restore them, the distances that prevent accidental crossings and the edge glow. With the remote computer's program in use, the
 screens are reported by it.
 
 ![Screen and portals tab of the settings](docs/imagens/en-US/configuracoes-tela-e-portais.png)
@@ -232,8 +230,8 @@ copy and paste, off by default.
 
 ![Remote program tab of the settings](docs/imagens/en-US/configuracoes-programa-remoto.png)
 
-**Advanced:** timeouts, limits of the send queue and parameters of the diagnostic tests. In general, they do not need
-to be changed.
+**Advanced:** timeouts, limits of the send queue and how mouse buttons are sent. In general, they do not need to be
+changed.
 
 ![Advanced tab of the settings](docs/imagens/en-US/configuracoes-avancadas.png)
 
@@ -242,7 +240,7 @@ to be changed.
 With more than one screen on the remote computer and without its program, the **Calibrate screens** button opens a
 wizard. For each screen, the application moves the pointer from one edge to the opposite one, and the user adjusts the
 displacement until it touches that edge. At the end, the pointer tours the screens for checking. It is only available
-with the adapter connected and the portals disarmed.
+with the adapter connected and control on the local computer; while the wizard is open, the portals do not work.
 
 ### Remote computer window
 

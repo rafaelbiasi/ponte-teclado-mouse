@@ -186,10 +186,6 @@ public final class Settings {
                     s -> s.isBlank() ? List.of() : List.of(s.split("\\|")),
                     l -> String.join("|", l));
 
-    public static final Setting<Boolean> CONFIRM_MAPPING =
-            Setting.toggle("mapeamento.ao.conectar", PORTALS, true);
-    public static final Setting<Boolean> ARM_ON_CONNECT =
-            Setting.toggle("armar.ao.conectar", PORTALS, true);
     public static final Setting<Boolean> DISARM_ON_MONITORS =
             Setting.toggle("desarmar.monitores", PORTALS, true);
     public static final Setting<Boolean> RESTORE_ON_SESSION =
@@ -300,18 +296,6 @@ public final class Settings {
             Setting.integer("avancado.deslocamento", ADVANCED, "units", 127, 1, 127);
     public static final Setting<ButtonMode> BUTTON_MODE =
             Setting.choice("avancado.botoes", ADVANCED, ButtonMode.AUTO);
-    public static final Setting<Integer> TEST_UNITS =
-            Setting.integer("avancado.teste.unidades", ADVANCED, "units", 64, 1, 127);
-    public static final Setting<Side> TEST_DIRECTION =
-            new Setting<>(
-                    "avancado.teste.direcao",
-                    ADVANCED,
-                    null,
-                    Side.DOWN,
-                    Setting.Kind.CHOICE,
-                    List.of(Side.values()),
-                    Side::valueOf,
-                    Enum::name);
 
     public static final List<Setting<?>> ALL =
             List.of(
@@ -329,8 +313,6 @@ public final class Settings {
                     SIDE,
                     PORTAL_SCOPE,
                     MONITORS,
-                    CONFIRM_MAPPING,
-                    ARM_ON_CONNECT,
                     DISARM_ON_MONITORS,
                     RESTORE_ON_SESSION,
                     CORNER,
@@ -380,9 +362,7 @@ public final class Settings {
                     CAPTURE_START,
                     EXIT_TIMEOUT,
                     MAX_RELATIVE,
-                    BUTTON_MODE,
-                    TEST_UNITS,
-                    TEST_DIRECTION);
+                    BUTTON_MODE);
 
     /**
      * Um adaptador já respondeu neste computador (RF-109). Gravado pela aplicação, não aparece na

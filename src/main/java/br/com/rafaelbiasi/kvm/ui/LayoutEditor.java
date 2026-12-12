@@ -10,12 +10,14 @@ import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -82,9 +84,10 @@ final class LayoutEditor extends JPanel {
         controls.add(width);
         controls.add(new JLabel("×"));
         controls.add(height);
-        controls.add(primary);
-        controls.add(remove);
-        controls.add(add);
+        for (JButton b : List.of(primary, remove, add)) {
+            compact(b);
+            controls.add(b);
+        }
         JPanel bottom = new JPanel(new BorderLayout());
         error.setForeground(StateIcon.RED);
         bottom.add(error, BorderLayout.CENTER);
@@ -103,6 +106,21 @@ final class LayoutEditor extends JPanel {
             screensChanged();
         });
         screensChanged();
+    }
+
+    /** Margem interna menor que a do Windows, para a linha de controles caber na janela. */
+    static void compact(JButton b) {
+        b.setMargin(new Insets(2, 6, 2, 6));
+    }
+
+    /**
+     * Acrescenta itens ao fim da linha de controles das telas, que some com as telas informadas.
+     */
+    void controls(Component... items) {
+        controls.add(javax.swing.Box.createHorizontalStrut(12));
+        for (Component c : items) {
+            controls.add(c);
+        }
     }
 
     private static JPanel titled(String title, JPanel content) {
@@ -249,7 +267,7 @@ final class LayoutEditor extends JPanel {
         double offsetY;
 
         Canvas() {
-            setPreferredSize(new Dimension(380, 260));
+            setPreferredSize(new Dimension(300, 220));
             setBackground(Color.WHITE);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         }
