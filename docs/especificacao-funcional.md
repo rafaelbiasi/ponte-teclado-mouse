@@ -131,7 +131,7 @@ stateDiagram-v2
 - **RF-09.** Se o adaptador não responder com os parâmetros atuais, a aplicação o procura nas demais portas ⚙. O usuário também pode iniciar a busca pelo botão **Localizar**.
 - **RF-10.** Em cada porta, a busca usa o endereço configurado e tenta primeiro a velocidade configurada, depois as demais velocidades da lista.
 - **RF-11.** A busca envia apenas consultas de situação, ignora portas em uso e respeita a lista de portas excluídas ⚙, para não interferir em outros equipamentos. Também na conexão, um equipamento que não responde só recebe a consulta de situação.
-- **RF-12.** A busca mostra o progresso e pode ser cancelada. Se encontrar um adaptador, conecta e memoriza os parâmetros. Se encontrar mais de um, o usuário escolhe; sem escolha, não há conexão.
+- **RF-12.** A busca mostra o progresso e pode ser cancelada, também durante a consulta a uma porta. Uma porta que leva mais de 3 segundos para abrir ou para uma consulta, como uma porta Bluetooth sem aparelho ligado, é deixada de lado, com um aviso no registro, e a busca segue para a próxima. Se encontrar um adaptador, conecta e memoriza os parâmetros. Se encontrar mais de um, o usuário escolhe; sem escolha, não há conexão.
 
 ### 4.3 Reconexão automática
 
@@ -684,6 +684,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-79 | Monitor local a 100% e tela principal do computador remoto a 125% | O ponteiro se aproxima do portal | O brilho tem a mesma espessura e a mesma concentração visíveis nos dois computadores |
 | CA-80 | Programa do computador remoto conectado, copiar e colar desligado | No computador local, só "do computador remoto para o local" é ligado | A janela do computador remoto, sem escolha própria, mostra "Ativa: só envia", e um texto copiado nele chega ao computador local |
 | CA-81 | Copiar e colar permitido nos dois sentidos, com o limite para enviar sem confirmação em 1 KB no computador local | Um texto de 2 KB é copiado no computador remoto | Só é enviado com **Enviar cópia**, na janela do computador remoto |
+| CA-82 | Uma porta Bluetooth sem aparelho ligado, na qual a escrita nunca termina, antes do adaptador na lista | O usuário clica em **Localizar** | A porta é deixada de lado em até 3 segundos, com um aviso no registro, e o adaptador é encontrado; **Desconectar** durante a consulta a essa porta encerra a busca na hora |
 
 ## 10. Riscos a validar primeiro
 

@@ -9,10 +9,13 @@ import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Controller;
 import br.com.rafaelbiasi.kvm.core.LocalDesktop;
 import br.com.rafaelbiasi.kvm.core.Report;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
+import java.io.InterruptedIOException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
@@ -39,13 +42,14 @@ class ConnectionManagerTest {
     private final Controller controller = new Controller(desktop, settings, log);
     private final AdapterLinkTest.Fake fake = new AdapterLinkTest.Fake();
     private final AtomicInteger opened = new AtomicInteger();
+    private final Stuck stuck = new Stuck();
     private volatile List<String> ports = List.of("COM3");
     private volatile Runnable beforeTask = () -> {};
     private ConnectionManager manager;
 
     @BeforeEach
     void start() throws Exception {
-        settings.set(Settings.AUTO_LOCATE, false); // a busca usaria as portas reais
+        settings.set(Settings.AUTO_LOCATE, false); // a busca prolongaria os testes
         settings.set(Settings.RECONNECT_SECONDS, 1);
         settings.set(Settings.REPLY_TIMEOUT, 100);
         ConnectionManager.Capture capture =
@@ -69,6 +73,9 @@ class ConnectionManagerTest {
                         options -> null,
                         () -> ports,
                         (port, baud) -> {
+                            if (port.equals(Stuck.PORT)) {
+                                return stuck;
+                            }
                             opened.incrementAndGet();
                             return fake;
                         });
@@ -76,7 +83,47 @@ class ConnectionManagerTest {
 
     @AfterEach
     void stop() {
+        stuck.release.countDown();
         manager.shutdown();
+    }
+
+    /** Porta Bluetooth de entrada sem aparelho ligado: abre, mas a escrita nunca termina. */
+    private static final class Stuck implements Transport {
+        static final String PORT = "COM10";
+        final CountDownLatch release = new CountDownLatch(1);
+        final CountDownLatch writing = new CountDownLatch(1);
+
+        @Override
+        public void open() {}
+
+        @Override
+        public void setBaud(int baud) {}
+
+        @Override
+        public void write(byte[] data) throws InterruptedIOException {
+            writing.countDown();
+            try {
+                release.await();
+            } catch (InterruptedException e) {
+                throw new InterruptedIOException();
+            }
+        }
+
+        @Override
+        public int read(byte[] buffer, int timeoutMillis) {
+            return 0;
+        }
+
+        @Override
+        public int poll(byte[] buffer) {
+            return 0;
+        }
+
+        @Override
+        public void discardInput() {}
+
+        @Override
+        public void close() {}
     }
 
     private static void await(BooleanSupplier condition) throws InterruptedException {
@@ -157,5 +204,35 @@ class ConnectionManagerTest {
                 message.endsWith(
                         "A conexão foi interrompida ou o adaptador não respondeu a tempo."),
                 message);
+    }
+
+    @Test
+    void searchSkipsAPortThatNeverAnswers() throws Exception { // RF-12, CA-82
+        ports = List.of("COM3", Stuck.PORT);
+        manager.locate(new ConnectionManager.Parameters(Stuck.PORT, 115200, 0));
+        assertTrue(stuck.writing.await(2, TimeUnit.SECONDS));
+        long limit =
+                System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(AdapterFinder.STEP_MILLIS + 3000);
+        while (controller.state() != ControlState.LOCAL && System.nanoTime() < limit) {
+            Thread.sleep(20);
+        }
+        assertEquals(ControlState.LOCAL, controller.state());
+        assertEquals("COM3", manager.target().port());
+        assertTrue(log.text().contains(Texts.get("finder.stalled", Stuck.PORT)), log.text());
+    }
+
+    @Test
+    void disconnectCancelsASearchStuckOnAPort() throws Exception { // RF-12, CA-82
+        ports = List.of(Stuck.PORT);
+        manager.locate(new ConnectionManager.Parameters(Stuck.PORT, 115200, 0));
+        assertTrue(stuck.writing.await(2, TimeUnit.SECONDS));
+        long start = System.nanoTime();
+        manager.disconnect();
+        await(() -> manager.phase() == Phase.IDLE);
+        assertTrue(
+                System.nanoTime() - start
+                        < TimeUnit.MILLISECONDS.toNanos(AdapterFinder.STEP_MILLIS),
+                "o cancelamento esperou pela porta");
+        assertEquals("", manager.progress());
     }
 }

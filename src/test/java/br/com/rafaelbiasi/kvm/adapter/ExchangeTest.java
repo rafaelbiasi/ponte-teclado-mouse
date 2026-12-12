@@ -25,6 +25,9 @@ class ExchangeTest {
         public void open() {}
 
         @Override
+        public void setBaud(int baud) {}
+
+        @Override
         public void write(byte[] data) {
             written.add(data);
             byte[] r = replies.poll();

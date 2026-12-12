@@ -43,6 +43,9 @@ class AdapterLinkTest {
         @Override
         public void open() {}
 
+        @Override
+        public void setBaud(int baud) {}
+
         /** Bytes vindos do adaptador sem pedido, como os dados do canal. */
         synchronized void inject(byte[] bytes) {
             incoming.writeBytes(bytes);
