@@ -557,7 +557,14 @@ public final class ConnectionManager {
         Parameters wanted = target;
         log.info(Texts.get("connection.searching"));
         List<AdapterFinder.Found> found =
-                AdapterFinder.search(wanted, settings, () -> t.cancelled, s -> progress = s);
+                AdapterFinder.search(
+                        wanted,
+                        settings,
+                        searchedPorts,
+                        transports,
+                        log,
+                        () -> t.cancelled,
+                        s -> progress = s);
         progress = "";
         if (t.cancelled) {
             return;

@@ -10,15 +10,25 @@ import java.util.List;
 
 /** Porta serial com 8 bits de dados, sem paridade, 1 bit de parada e sem controle de fluxo. */
 public final class SerialTransport implements Transport {
+    /**
+     * Sem prazo, a escrita em uma porta Bluetooth de entrada sem aparelho ligado nunca termina, e a
+     * busca pararia nela (RF-12). Um quadro leva menos de 0,1 s mesmo a 9600.
+     */
+    private static final int WRITE_TIMEOUT_MILLIS = 1000;
+
+    private static final int TIMEOUTS =
+            SerialPort.TIMEOUT_READ_SEMI_BLOCKING | SerialPort.TIMEOUT_WRITE_BLOCKING;
+
     private final SerialPort port;
     private final String name;
-    private int timeout = -1;
+    private int timeout = 50;
 
     public SerialTransport(String name, int baud) {
         this.name = name;
         port = SerialPort.getCommPort(name);
         setBaud(baud);
         port.setFlowControl(SerialPort.FLOW_CONTROL_DISABLED);
+        port.setComPortTimeouts(TIMEOUTS, timeout, WRITE_TIMEOUT_MILLIS);
     }
 
     /** Portas existentes, em ordem numérica. Lê o registro do Windows, sem abrir nenhuma. */
@@ -37,6 +47,7 @@ public final class SerialTransport implements Transport {
         }
     }
 
+    @Override
     public void setBaud(int baud) {
         port.setComPortParameters(baud, 8, SerialPort.ONE_STOP_BIT, SerialPort.NO_PARITY);
     }
@@ -61,7 +72,7 @@ public final class SerialTransport implements Transport {
     public int read(byte[] buffer, int timeoutMillis) throws IOException {
         if (timeoutMillis != timeout) {
             timeout = timeoutMillis;
-            port.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, timeoutMillis, 0);
+            port.setComPortTimeouts(TIMEOUTS, timeoutMillis, WRITE_TIMEOUT_MILLIS);
         }
         int n = port.readBytes(buffer, buffer.length);
         if (n < 0) {

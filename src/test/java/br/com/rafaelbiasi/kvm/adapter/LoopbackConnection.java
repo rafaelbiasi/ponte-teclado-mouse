@@ -130,6 +130,11 @@ public final class LoopbackConnection {
         }
 
         @Override
+        public void setBaud(int baud) {
+            inner.setBaud(baud);
+        }
+
+        @Override
         public void write(byte[] data) throws IOException {
             present();
             String reason = FrameGuard.check(data, cancelled);
