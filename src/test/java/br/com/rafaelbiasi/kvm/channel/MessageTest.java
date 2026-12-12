@@ -34,6 +34,10 @@ class MessageTest {
                         new Message.GlowStyle(
                                 br.com.rafaelbiasi.kvm.core.Side.UP,
                                 new br.com.rafaelbiasi.kvm.core.Glow.Look(0xABCDEF, 100, 200)),
+                        new Message.GlowStyle(
+                                br.com.rafaelbiasi.kvm.core.Side.LEFT,
+                                new br.com.rafaelbiasi.kvm.core.Glow.Look(0x3AA0FF, 75, 12),
+                                0xFFFF),
                         new Message.GlowSpot(-5, 1079, 200),
                         new Message.ReturnGlow(1000),
                         new Message.ReturnGlow(0),
@@ -63,6 +67,22 @@ class MessageTest {
                 }) {
             assertThrows(IllegalArgumentException.class, () -> Message.decode(invalid));
         }
+    }
+
+    @Test
+    void entryScreensGoWithTheGlowLookOnlyWhenChosen() { // RF-155, RF-112, RF-121
+        br.com.rafaelbiasi.kvm.core.Glow.Look look =
+                new br.com.rafaelbiasi.kvm.core.Glow.Look(0x3AA0FF, 75, 12);
+        byte[] before =
+                Message.encode(new Message.GlowStyle(br.com.rafaelbiasi.kvm.core.Side.LEFT, look));
+        assertEquals(7, before.length, "sem as telas, igual ao formato anterior");
+        byte[] withEntry = Arrays.copyOf(before, 9);
+        withEntry[8] = 0b101;
+        assertEquals(
+                new Message.GlowStyle(br.com.rafaelbiasi.kvm.core.Side.LEFT, look, 0b101),
+                Message.decode(withEntry));
+        byte[] zero = Arrays.copyOf(before, 9);
+        assertThrows(IllegalArgumentException.class, () -> Message.decode(zero));
     }
 
     @Test

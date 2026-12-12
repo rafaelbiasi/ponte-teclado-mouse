@@ -58,6 +58,9 @@ to come back.
   along the whole edge: going and coming back without moving up or down returns to the same point. After crossing,
   move the pointer away from the edge before going back through it. The side and the screens of the remote computer
   are in **Settings**, on the "Screen and portals" tab.
+- **Arrival screens:** with more than one screen on the remote computer, **Arrival screens on the remote computer**
+  chooses on which of them the pointer arrives, by the number shown in the editor. The height is then proportional
+  along those screens, and you can still come back through any screen.
 - **Multiple screens on the remote computer:** use **Calibrate screens**.
 - **Edge glow:** when the pointer gets close to the portal, a subtle glow lights up on the edge of both computers,
   stronger where the pointer will cross, to show in advance where it will appear. The same happens on the way back.
@@ -209,10 +212,11 @@ should avoid and reconnection after a failure.
 
 ![Connection tab of the settings](docs/imagens/en-US/configuracoes-conexao.png)
 
-**Screen and portals:** on the left, the local monitors in their real arrangement. Drag the "Remote" rectangle to the
-side where the other computer is; the orange edges are the portals. On the right, reproduce the remote computer's
-screens, with resolution and primary screen. Below, the portal rules: which edges and monitors take part, when to
-disarm and restore them, the distances that prevent accidental crossings and the edge glow. With the remote computer's program in use, the
+**Screen and portals:** on the left, the local monitors in their real arrangement and all the remote computer's
+screens, numbered. Drag the remote computer to the side where it is; the orange edges are the portals and, on the
+remote computer, where the pointer arrives. On the right, reproduce the remote computer's
+screens, with resolution and primary screen. Below, the portal rules: which edges and monitors take part, the arrival
+screens, when to disarm and restore them, the distances that prevent accidental crossings and the edge glow. With the remote computer's program in use, the
 screens are reported by it.
 
 ![Screen and portals tab of the settings](docs/imagens/en-US/configuracoes-tela-e-portais.png)
