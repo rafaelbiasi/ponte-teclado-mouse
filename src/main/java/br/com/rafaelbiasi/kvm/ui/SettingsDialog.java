@@ -20,6 +20,7 @@ import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -28,6 +29,7 @@ import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -40,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
@@ -83,6 +86,20 @@ final class SettingsDialog {
     /** Telas informadas pelo programa do computador remoto em uso (RF-125). */
     private final boolean automatic;
 
+    /** Com as telas informadas pelo computador remoto, o que servia para estimá-las (RF-125). */
+    private static final Set<Setting<?>> ESTIMATE =
+            Set.of(Settings.ABSOLUTE_REACH, Settings.EXTRA_PUSH);
+
+    /** Opções avançadas à vista (RF-164). */
+    private final JCheckBox showAdvanced = new JCheckBox();
+
+    private final JTabbedPane tabs = new JTabbedPane(JTabbedPane.LEFT);
+
+    /** Cada aba, pelo nome, com as configurações dela; some se nenhuma estiver à vista. */
+    private final Map<String, Tab> groups = new LinkedHashMap<>();
+
+    private record Tab(JComponent pane, List<Setting<?>> settings) {}
+
     /** Um tema foi mostrado sem ser salvo ainda. */
     private boolean previewed;
 
@@ -94,24 +111,25 @@ final class SettingsDialog {
                         app.controller::monitors, this::previewPortals, picks, this::sideDragged);
 
         // As abas à esquerda, como uma lista de categorias.
-        JTabbedPane tabs = new JTabbedPane(JTabbedPane.LEFT);
         tabs.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_ALIGNMENT, "leading");
         tabs.putClientProperty(FlatClientProperties.TABBED_PANE_MINIMUM_TAB_WIDTH, 170);
         tabs.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_HEIGHT, 36);
-        Map<String, JPanel> groups = new LinkedHashMap<>();
+        Map<String, JPanel> panels = new LinkedHashMap<>();
+        Map<String, List<Setting<?>>> members = new LinkedHashMap<>();
         for (Setting<?> s : Settings.ALL) {
-            JPanel panel = groups.computeIfAbsent(s.group(), k -> new JPanel(new GridBagLayout()));
+            JPanel panel = panels.computeIfAbsent(s.group(), k -> new JPanel(new GridBagLayout()));
+            members.computeIfAbsent(s.group(), k -> new ArrayList<>()).add(s);
             editors.put(s, editor(s));
             addRow(panel, s);
         }
-        groups.forEach((name, panel) -> {
+        panels.forEach((name, panel) -> {
             JPanel top = new JPanel(new BorderLayout());
             top.add(panel, BorderLayout.NORTH);
             top.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
             JScrollPane scroll = new JScrollPane(top);
             scroll.setBorder(BorderFactory.createEmptyBorder());
             scroll.getVerticalScrollBar().setUnitIncrement(16);
-            tabs.addTab(name, scroll);
+            groups.put(name, new Tab(scroll, List.copyOf(members.get(name))));
         });
         // Com a mesma cor nos dois computadores, a do computador remoto fica sem efeito (RF-152);
         // a ajuda continua à mão.
@@ -121,9 +139,13 @@ final class SettingsDialog {
                         .filter(c -> !(c instanceof JLabel l && l.getIcon() == HELP_ICON))
                         .forEach(c -> c.setEnabled(!sameColor.isSelected())));
 
+        // Restaura também as opções avançadas escondidas (RF-164).
         JButton restore = new JButton(Texts.get("settingsDialog.restoreAll"));
-        restore.addActionListener(
-                e -> Settings.ALL.forEach(s -> editors.get(s).write().accept(s.defaultValue)));
+        restore.addActionListener(e -> {
+            Settings.ALL.forEach(s -> editors.get(s).write().accept(s.defaultValue));
+            showRows();
+        });
+        showAdvanced.setToolTipText(Texts.get("settingsDialog.showAdvancedTip"));
         JButton erase = Appearance.danger(new JButton(Texts.get("settingsDialog.erase")));
         erase.addActionListener(e -> {
             if (EraseConfirmation.ask(dialog, app.directory())) {
@@ -139,6 +161,7 @@ final class SettingsDialog {
         right.add(save);
         right.add(cancel);
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        left.add(showAdvanced);
         left.add(restore);
         left.add(erase);
         JPanel buttons = new JPanel(new BorderLayout());
@@ -168,16 +191,99 @@ final class SettingsDialog {
         automatic = remote != null && remote.layout() != null;
         if (automatic) {
             layout.automatic(remote.layout());
-            for (Setting<?> s : List.of(Settings.ABSOLUTE_REACH, Settings.EXTRA_PUSH)) {
-                rows.get(s).forEach(c -> c.setVisible(false));
-            }
         }
-        // Na largura do conteúdo, com espaço para a barra de rolagem das abas mais altas.
+        // Na largura do conteúdo, com espaço para a barra de rolagem das abas mais altas. O tamanho
+        // é o de tudo à vista, para não mudar ao mostrar as opções avançadas.
+        showAdvanced.setSelected(true);
+        showRows();
         dialog.pack();
         dialog.setSize(
                 dialog.getWidth() + UIManager.getInt("ScrollBar.width"),
                 Math.min(dialog.getHeight(), 700));
         dialog.setLocationRelativeTo(owner);
+        showAdvanced.setSelected(app.settings.get(Settings.SHOW_ADVANCED));
+        showRows();
+        showAdvanced.addItemListener(e -> {
+            showRows();
+            // A escolha é da janela, e não um item dela: vale mesmo ao cancelar (RF-164).
+            try {
+                app.settings.set(Settings.SHOW_ADVANCED, showAdvanced.isSelected());
+            } catch (IOException ex) {
+                // Só a escolha da janela; a próxima gravação das configurações a inclui.
+            }
+        });
+    }
+
+    /**
+     * A linha aparece: as avançadas só com elas à vista (RF-164), e sem o que o RF-125 dispensa.
+     */
+    private boolean visible(Setting<?> s) {
+        return !(automatic && ESTIMATE.contains(s)) && (showAdvanced.isSelected() || !s.advanced);
+    }
+
+    /** Mostra as linhas e as abas conforme a escolha das opções avançadas (RF-164). */
+    private void showRows() {
+        Component selected = tabs.getSelectedComponent();
+        rows.forEach((s, row) -> {
+            boolean shown = visible(s);
+            row.forEach(c -> c.setVisible(shown));
+        });
+        tabs.removeAll();
+        groups.forEach((name, tab) -> {
+            if (tab.settings().stream().anyMatch(this::visible)) {
+                tabs.addTab(name, tab.pane());
+            }
+        });
+        if (selected != null && tabs.indexOfComponent(selected) >= 0) {
+            tabs.setSelectedComponent(selected);
+        }
+        // Escondidas e fora do padrão continuam valendo; o rodapé diz quantas são.
+        Map<Setting<?>, Object> editing = new HashMap<>();
+        for (Setting<?> s : Settings.ALL) {
+            if (s.advanced && !(automatic && ESTIMATE.contains(s))) {
+                try {
+                    editing.put(s, editors.get(s).read().get());
+                } catch (IllegalArgumentException e) {
+                    editing.put(s, e); // inválido: diferente do padrão
+                }
+            }
+        }
+        int changed = changedAdvanced(editing);
+        showAdvanced.setText(
+                showAdvanced.isSelected() || changed == 0
+                        ? Texts.get("settingsDialog.showAdvanced")
+                        : Texts.get("settingsDialog.showAdvancedChanged", changed));
+        tabs.revalidate();
+        tabs.repaint();
+    }
+
+    /** Quantas opções avançadas estão fora do padrão nos valores dados (RF-164). */
+    static int changedAdvanced(Map<Setting<?>, ?> values) {
+        return (int)
+                values.entrySet().stream()
+                        .filter(e -> e.getKey().advanced)
+                        .filter(e -> !Objects.equals(e.getValue(), e.getKey().defaultValue))
+                        .count();
+    }
+
+    /**
+     * Leva o usuário até a configuração, mostrando as opções avançadas se ela for uma delas: um
+     * valor recusado nunca fica escondido (RF-164).
+     */
+    private void reveal(Setting<?> s) {
+        if (s.advanced && !showAdvanced.isSelected()) {
+            showAdvanced.setSelected(true);
+        }
+        JComponent c = editors.get(s).component();
+        for (Tab tab : groups.values()) {
+            if (tab.settings().contains(s) && tabs.indexOfComponent(tab.pane()) >= 0) {
+                tabs.setSelectedComponent(tab.pane());
+            }
+        }
+        SwingUtilities.invokeLater(() -> {
+            c.scrollRectToVisible(new Rectangle(c.getSize()));
+            c.requestFocusInWindow();
+        });
     }
 
     /** A janela, para as imagens da documentação ({@code DocumentationImages}). */
@@ -212,6 +318,12 @@ final class SettingsDialog {
             rows.put(s, List.of(component));
             return;
         }
+        // A faixa ocupa a altura da linha, colada à margem; nos itens comuns, fica vazia.
+        GridBagConstraints edge = (GridBagConstraints) c.clone();
+        edge.insets = new Insets(2, 0, 2, 0);
+        edge.fill = GridBagConstraints.VERTICAL;
+        JComponent stripe = stripe(s.advanced);
+        panel.add(stripe, edge);
         JLabel label = new JLabel(s.label());
         panel.add(label, c);
         panel.add(component, c);
@@ -220,17 +332,49 @@ final class SettingsDialog {
         // O espaço que sobra fica depois do botão, à direita.
         c.weightx = 1;
         panel.add(reset, c);
-        rows.put(s, List.of(label, component, help, reset));
+        rows.put(s, List.of(stripe, label, component, help, reset));
+    }
+
+    /** Largura da faixa dos itens avançados. */
+    private static final int STRIPE_WIDTH = 3;
+
+    /**
+     * Faixa à esquerda de um item avançado, na cor de destaque do tema em uso (RF-157 e RF-164);
+     * vazia nos demais, para manter os itens alinhados.
+     */
+    private static JComponent stripe(boolean advanced) {
+        JComponent stripe =
+                new JComponent() {
+                    @Override
+                    protected void paintComponent(Graphics g) {
+                        if (!advanced) {
+                            return;
+                        }
+                        Graphics2D g2 = (Graphics2D) g.create();
+                        g2.setRenderingHint(
+                                RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                        g2.setColor(Appearance.palette().accent());
+                        g2.fillRoundRect(0, 0, getWidth(), getHeight(), getWidth(), getWidth());
+                        g2.dispose();
+                    }
+                };
+        Dimension size = new Dimension(STRIPE_WIDTH, 1);
+        stripe.setPreferredSize(size);
+        stripe.setMinimumSize(size);
+        return stripe;
     }
 
     /**
      * Ajuda sobre a configuração e, se ela tiver, os limites (RF-85). Ligar e desligar e as opções
-     * de uma lista já estão à vista no próprio campo.
+     * de uma lista já estão à vista no próprio campo. A de um item avançado o informa, além da
+     * faixa, que só se vê pela cor (RF-164).
      */
     static String helpText(Setting<?> s) {
-        return s.kind == Setting.Kind.TOGGLE || s.kind == Setting.Kind.CHOICE
-                ? s.help()
-                : s.help() + "\n\n" + Texts.get("settingsDialog.limits", s.limits());
+        String help =
+                s.kind == Setting.Kind.TOGGLE || s.kind == Setting.Kind.CHOICE
+                        ? s.help()
+                        : s.help() + "\n\n" + Texts.get("settingsDialog.limits", s.limits());
+        return s.advanced ? help + "\n\n" + Texts.get("settingsDialog.advancedHelp") : help;
     }
 
     /** Ícone de interrogação; a ajuda aparece ao passar o mouse sobre ele. */
@@ -721,15 +865,19 @@ final class SettingsDialog {
 
     private void save() {
         Map<Setting<?>, Object> values = new HashMap<>();
-        try {
-            editors.forEach((s, editor) -> values.put(s, editor.read().get()));
-        } catch (IllegalArgumentException e) {
-            warn(e.getMessage());
-            return;
+        for (Map.Entry<Setting<?>, Editor> e : editors.entrySet()) {
+            try {
+                values.put(e.getKey(), e.getValue().read().get());
+            } catch (IllegalArgumentException ex) {
+                reveal(e.getKey());
+                warn(ex.getMessage());
+                return;
+            }
         }
-        String conflict = Settings.conflict(values, app.controller.monitors());
+        Settings.Conflict conflict = Settings.conflicting(values, app.controller.monitors());
         if (conflict != null) {
-            warn(conflict);
+            reveal(conflict.settings().getFirst());
+            warn(conflict.message());
             return;
         }
         ScreenLayout before = app.settings.get(Settings.SCREENS);

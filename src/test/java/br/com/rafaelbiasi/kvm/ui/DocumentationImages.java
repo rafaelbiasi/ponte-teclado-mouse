@@ -144,9 +144,14 @@ class DocumentationImages {
         save(StateIcon.draw(ControlState.FAILED, false, 64), "icone-falha");
     }
 
-    /** Sem conectar ao iniciar e sem a captura: só o construtor, sem {@code start}. */
+    /**
+     * Sem conectar ao iniciar e sem a captura: só o construtor, sem {@code start}. As opções
+     * avançadas à vista, para as imagens mostrarem todas as abas e todos os itens (RF-164).
+     */
     private Application localApplication(Path local) throws IOException {
-        Files.writeString(local.resolve("configuracoes.properties"), "conectar.ao.iniciar=false\n");
+        Files.writeString(
+                local.resolve("configuracoes.properties"),
+                "conectar.ao.iniciar=false\njanela.avancadas=true\n");
         Application app = new Application(local);
         app.controller.monitorsChanged(monitors());
         return app;
