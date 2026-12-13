@@ -101,7 +101,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
   tratá-lo como resposta inválida, que derrubaria a conexão.
 - **Canal:** nunca é falha (RF-121). O canal é atendido pela thread `adaptador` entre os comandos, e o `Controller`
   recebe as informações dele pela thread de captura, por `input.post`. Mensagens grandes, como o texto da área de
-  transferência, vão por `Endpoint.sendBulk`, que só usa o canal quando nada mais tem a enviar (RF-135).
+  transferência, vão por `Endpoint.bulk()`, que só usa o canal quando nada mais tem a enviar (RF-135).
 - **Blocos do canal seguidos:** o CH9329 responde `86` a um bloco do canal e mesmo assim o perde, se o próximo chegar
   antes dessa resposta ou se o outro sentido estiver muito ocupado (Anexo A.9). Por isso, um bloco só vai depois da
   resposta do anterior, e as confirmações dos dados de menor prioridade são acumuladas fora do controle.
