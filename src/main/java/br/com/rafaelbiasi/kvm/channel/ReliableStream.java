@@ -27,6 +27,16 @@ final class ReliableStream {
      */
     static final int WINDOW = 8;
 
+    /**
+     * Com as confirmações acumuladas, uma a cada tantos fragmentos recebidos em ordem, ou no fim da
+     * mensagem, ou no prazo. Cada confirmação ocupa o outro sentido do adaptador, que perde blocos
+     * com os dois sentidos em uso (Anexo A.9).
+     */
+    static final int ACK_EVERY = 4;
+
+    /** Prazo das confirmações acumuladas, bem abaixo do reenvio fora do controle. */
+    static final long ACK_DELAY_NANOS = 30_000_000L;
+
     /** Marca, tipo, número e verificação. */
     static final int OVERHEAD = Segment.OVERHEAD + 1;
 
@@ -57,6 +67,12 @@ final class ReliableStream {
     private boolean assemblyBroken;
     private boolean ackDue;
 
+    // Confirmações acumuladas: prazo (0, imediatas), recebidos desde a última e desde quando.
+    private long ackDelay;
+    private int sinceAck;
+    private boolean ackNow;
+    private long ackFrom;
+
     ReliableStream(int dataKind, int maxMessage) {
         this.dataKind = dataKind;
         this.maxMessage = maxMessage;
@@ -72,6 +88,11 @@ final class ReliableStream {
         retransmitNanos = nanos;
     }
 
+    /** Confirmações acumuladas, com o prazo; 0 as faz imediatas. */
+    void delayAcks(long nanos) {
+        ackDelay = nanos;
+    }
+
     /** Volta ao início, numa sessão nova. */
     void reset() {
         outgoing.clear();
@@ -84,10 +105,16 @@ final class ReliableStream {
         assembly.reset();
         assemblyBroken = false;
         ackDue = false;
+        sinceAck = 0;
+        ackNow = false;
     }
 
     boolean pending() {
-        return ackDue
+        return pending(ackFrom + ackDelay);
+    }
+
+    boolean pending(long now) {
+        return ackDue(now)
                 || resendIndex < unacked.size()
                 || unacked.size() < WINDOW && (!outgoing.isEmpty() || abortDue);
     }
@@ -97,9 +124,14 @@ final class ReliableStream {
         return outgoing.isEmpty() && unacked.isEmpty() && !abortDue;
     }
 
-    /** Há confirmação a enviar. */
+    /** Há confirmação a enviar, já ou no prazo das acumuladas. */
     boolean ackDue() {
         return ackDue;
+    }
+
+    /** Há confirmação a enviar agora. */
+    boolean ackDue(long now) {
+        return ackDue && (ackDelay == 0 || ackNow || now - ackFrom >= ackDelay);
     }
 
     /** Bytes de mensagens ainda não confirmados pela outra ponta. */
@@ -123,10 +155,17 @@ final class ReliableStream {
 
     /** Número do próximo fragmento esperado, se houver confirmação a enviar; senão, -1. */
     int ack() {
-        if (!ackDue) {
+        return ack(ackFrom + ackDelay);
+    }
+
+    /** Como {@link #ack()}, respeitando as confirmações acumuladas. */
+    int ack(long now) {
+        if (!ackDue(now)) {
             return -1;
         }
         ackDue = false;
+        sinceAck = 0;
+        ackNow = false;
         return expected;
     }
 
@@ -179,12 +218,20 @@ final class ReliableStream {
 
     /** Falso se o fragmento completar uma mensagem grande demais. */
     boolean receive(Segment s, List<byte[]> completed) {
+        return receive(s, completed, ackFrom);
+    }
+
+    boolean receive(Segment s, List<byte[]> completed, long now) {
         byte[] body = s.body();
+        if (!ackDue) {
+            ackFrom = now;
+        }
         ackDue = true;
         if ((body[0] & 0xFF) != expected) {
             return true; // repetido ou fora de ordem: a confirmação informa o esperado
         }
         expected = expected + 1 & 0xFF;
+        ackNow |= ++sinceAck >= ACK_EVERY || (s.flags() & (Segment.LAST | Segment.ABORT)) != 0;
         if ((s.flags() & Segment.ABORT) != 0) {
             assembly.reset();
             assemblyBroken = false;

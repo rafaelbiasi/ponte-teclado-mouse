@@ -21,6 +21,9 @@ class EndpointFileTest {
     /** Tipos dos blocos enviados pelo computador local, na ordem. */
     private final List<Integer> sent = new ArrayList<>();
 
+    /** Tipos dos blocos enviados pelo computador remoto, na ordem. */
+    private final List<Integer> answered = new ArrayList<>();
+
     /** Um bloco por ms em cada sentido. */
     private void run(long millis) {
         for (long i = 0; i < millis; i++) {
@@ -35,9 +38,7 @@ class EndpointFileTest {
         if (s == null) {
             return;
         }
-        if (record) {
-            sent.add(Segment.decode(s).kind());
-        }
+        (record ? sent : answered).add(Segment.decode(s).kind());
         if (random.nextDouble() < loss) {
             return;
         }
@@ -80,8 +81,7 @@ class EndpointFileTest {
         local.endpoint.sendFile(packed(p));
         run(100);
         assertTrue(sent.contains(Segment.FILE), "o arquivo começou");
-        long fileLeft = local.endpoint.fileUnconfirmed();
-        assertTrue(fileLeft > 0);
+        assertTrue(local.endpoint.fileUnconfirmed() > 0);
 
         Message.ClipboardText text = new Message.ClipboardText(TestText.noise(3_000, 2));
         local.endpoint.sendBulk(text);
@@ -96,7 +96,6 @@ class EndpointFileTest {
         assertFalse(
                 sent.subList(0, lastBulk).contains(Segment.FILE),
                 "uma só transmissão de dados por vez: o arquivo espera o texto");
-        assertEquals(fileLeft, local.endpoint.fileUnconfirmed(), "nada do arquivo andou");
         assertEquals(List.of(text), remote.messages);
 
         run(10_000);
@@ -154,5 +153,29 @@ class EndpointFileTest {
         run(1_000);
         long blocks = sent.stream().filter(k -> k == Segment.FILE).count();
         assertTrue(blocks <= 51 && blocks >= 45, blocks + " blocos em 1 s");
+    }
+
+    @Test
+    void fileAcksAreGroupedOutsideControlOnly() { // Anexo A.9 e B
+        run(1500);
+        local.endpoint.sendFile(packed(part(0, Message.FILE_CHUNK, 8)));
+        answered.clear();
+        run(3_000);
+        long fragments = sent.stream().filter(k -> k == Segment.FILE).count();
+        long acks = answered.stream().filter(k -> k == Segment.SEALED_FILE_ACK).count();
+        assertTrue(fragments > 200, fragments + " fragmentos");
+        assertTrue(acks * 3 < fragments, acks + " confirmações para " + fragments + " fragmentos");
+
+        local.endpoint.control(true);
+        remote.endpoint.control(true);
+        local.max = 16;
+        local.endpoint.sendFile(packed(part(0, 2_000, 9)));
+        sent.clear();
+        answered.clear();
+        run(1_000);
+        fragments = sent.stream().filter(k -> k == Segment.FILE).count();
+        acks = answered.stream().filter(k -> k == Segment.SEALED_FILE_ACK).count();
+        assertTrue(fragments > 20, fragments + " fragmentos durante o controle");
+        assertEquals(fragments, acks, "durante o controle, uma confirmação para cada um");
     }
 }

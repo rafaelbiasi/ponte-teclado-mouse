@@ -193,6 +193,11 @@ public final class Endpoint {
     private final ReliableStream file =
             new ReliableStream(Segment.FILE, Message.MAX_FILE_MESSAGE + 1 + ENVELOPE_OVERHEAD);
 
+    {
+        bulk.delayAcks(ReliableStream.ACK_DELAY_NANOS); // até o controle começar (control)
+        file.delayAcks(ReliableStream.ACK_DELAY_NANOS);
+    }
+
     /** Intervalo mínimo entre blocos da sequência de menor prioridade. */
     private long bulkInterval;
 
@@ -428,6 +433,11 @@ public final class Endpoint {
         main.retransmitAfter(retransmit);
         bulk.retransmitAfter(retransmit);
         file.retransmitAfter(retransmit);
+        // Fora do controle, as confirmações dos dados de menor prioridade são acumuladas: cada uma
+        // ocupa o outro sentido do adaptador. Durante ele, o reenvio é rápido demais para isso.
+        long ackDelay = active ? 0 : ReliableStream.ACK_DELAY_NANOS;
+        bulk.delayAcks(ackDelay);
+        file.delayAcks(ackDelay);
     }
 
     /** Posição avulsa: substitui a anterior ainda não enviada. Falso sem conexão. */
@@ -453,11 +463,13 @@ public final class Endpoint {
         return state != State.BLOCKED && now >= nextHello
                 || linked
                         && (main.pending()
-                                || file.ackDue()
+                                || bulk.ackDue(now)
+                                || file.ackDue(now)
                                 || state == State.CONNECTED
                                         && (position != null
                                                 || glow != null
-                                                || (bulk.pending() || file.pending() && bulk.idle())
+                                                || (bulk.pending(now)
+                                                                || file.pending(now) && bulk.idle())
                                                         && now - lastBulkSent >= bulkInterval));
     }
 
@@ -496,12 +508,12 @@ public final class Endpoint {
                             || state == State.CONNECTED && position != null
                             || main.pending();
             if (!lowAckSent || !other) {
-                ack = bulk.ack();
+                ack = bulk.ack(now);
                 if (ack >= 0) {
                     lowAckSent = true;
                     return ack(Segment.BULK_ACK, Segment.SEALED_BULK_ACK, ack);
                 }
-                ack = keys == null ? -1 : file.ack();
+                ack = keys == null ? -1 : file.ack(now);
                 if (ack >= 0) {
                     lowAckSent = true;
                     return sealedShort(Segment.SEALED_FILE_ACK, 0, new byte[] {(byte) ack});
@@ -618,7 +630,7 @@ public final class Endpoint {
                 yield valid;
             }
             case Segment.BULK -> {
-                boolean valid = bulk.receive(s, completed);
+                boolean valid = bulk.receive(s, completed, now);
                 for (byte[] m : completed) {
                     valid &= open(SessionKeys.BULK, m, events);
                 }
@@ -628,7 +640,7 @@ public final class Endpoint {
                 if (keys == null) {
                     yield true; // como os blocos com marca, antes das chaves
                 }
-                boolean valid = file.receive(s, completed);
+                boolean valid = file.receive(s, completed, now);
                 for (byte[] m : completed) {
                     valid &= open(SessionKeys.FILE, m, events);
                 }
