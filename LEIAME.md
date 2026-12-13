@@ -98,9 +98,10 @@ botão **Enviar cópia**, que avisa que o envio será lento e mostra o tamanho e
 mouse parado, de 5 a 9 vezes mais lento com o mouse em uso) antes de pedir a confirmação. Acima de 4 MB, o envio não
 acontece. Senhas copiadas de gerenciadores de senhas não são enviadas. Uma nova cópia substitui a que estava em envio.
 
-**Enviar arquivos** vem desligado e precisa ser permitido nos dois computadores, pois cada um pode ter regras próprias de
-compartilhamento: no computador local, em **Configurações → Programa remoto**, e no computador remoto, na janela dele.
-Cada um escolhe se envia, se recebe e a pasta única dos arquivos recebidos (por padrão, Downloads). Use **Enviar
+**Enviar arquivos** vem desligado. Como em copiar e colar, ligue cada sentido no computador local, em **Configurações →
+Programa remoto**: do computador local para o remoto e do computador remoto para o local. O computador remoto segue essa
+escolha e não tem uma própria. Cada computador escolhe a pasta única dos arquivos que recebe (por padrão, Downloads): o
+local nas **Configurações**, o remoto na janela dele. Use **Enviar
 arquivo...** na área **Transferências** para escolher um arquivo, de até 64 MB. Acima de 256 KB comprimido, a aplicação
 avisa que o envio será lento, com o tamanho e o tempo estimado, e pede confirmação. Vai um arquivo por vez, comprimido
 e cifrado como o texto copiado, e ele fica em pausa enquanto um texto copiado é enviado, continuando sozinho depois.
@@ -240,10 +241,10 @@ gravação do registro em arquivo, o idioma, o tema e o papel deste computador.
 ![Aba Aplicação das configurações](docs/imagens/pt-BR/configuracoes-aplicacao.png)
 
 **Programa remoto:** uso do programa do computador remoto, velocidade do ponteiro com a posição real, os dois
-sentidos de copiar e colar, desligados por padrão, o limite acima do qual o texto copiado e os arquivos pedem
-confirmação, e enviar e receber arquivos neste computador, com a pasta dos recebidos. As configurações que valem para
-os dois computadores ficam só aqui, e o computador local as informa ao remoto; as escolhas dos arquivos são de cada
-computador.
+sentidos de copiar e colar e os dois sentidos do envio de arquivos, desligados por padrão, o limite acima do qual o
+texto copiado e os arquivos pedem confirmação, e a pasta dos arquivos recebidos neste computador. As configurações que
+valem para os dois computadores ficam só aqui, e o computador local as informa ao remoto; cada computador tem a sua
+pasta.
 
 ![Aba Programa remoto das configurações](docs/imagens/pt-BR/configuracoes-programa-remoto.png)
 
@@ -279,9 +280,9 @@ Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela 
   "Versão incompatível com a do computador local" ou "Desativado por dados com marca inválida", com o motivo
   quando há um problema.
 - **Monitores informados ao computador local:** posição, tamanho e escala de cada monitor deste computador.
-- **Transferências:** copiar e colar, nos sentidos escolhidos no computador local, e arquivos, com as barras de
-  progresso, **Enviar cópia**, **Cancelar cópia**, **Enviar arquivo...** e **Cancelar arquivo**. Abaixo, se este
-  computador envia e recebe arquivos e a pasta dos recebidos, que são escolhas dele.
+- **Transferências:** copiar e colar e arquivos, nos sentidos escolhidos no computador local, com as barras de
+  progresso, **Enviar cópia**, **Cancelar cópia**, **Enviar arquivo...** e **Cancelar arquivo**. Abaixo, a pasta dos
+  arquivos recebidos neste computador, que é escolha dele.
 - **Ações:** **Usar como computador local** reabre a aplicação no papel normal; **Idioma** escolhe o idioma, que vale
   ao reabrir; **Tema** escolhe o tema deste computador, na hora; **Encerrar** a fecha.
 - **Registro:** os eventos deste lado.
@@ -293,7 +294,7 @@ Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela 
   conteúdo.
 - **Copiar e colar** só funciona nos sentidos permitidos no computador local. O texto vai pelo cabo do adaptador, e
   o registro mostra só o tamanho, nunca o conteúdo.
-- **Arquivos** só são enviados quando você os escolhe, e só chegam se o outro computador permitir recebê-los. Chegam
+- **Arquivos** só são enviados quando você os escolhe, e só nos sentidos permitidos no computador local. Chegam
   somente à pasta escolhida: nomes recebidos não apontam para fora dela, nenhum arquivo é substituído e nada é aberto
   ou executado. O registro mostra o nome e o tamanho, nunca o conteúdo.
 - **O canal entre os computadores é cifrado e autenticado** (ChaCha20-Poly1305), com chaves novas a cada conexão, e

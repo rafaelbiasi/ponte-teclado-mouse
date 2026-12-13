@@ -137,8 +137,15 @@ public final class FileTransfer {
     /** Muda a cada conexão, também da mesma ponta, para reoferecer o arquivo (RF-161). */
     private volatile int generation;
 
-    /** O que a outra ponta permite. */
+    /** O que a outra ponta permite, nesta conexão. */
     private volatile Message.FileRules peerRules;
+
+    /**
+     * No computador remoto, a última escolha recebida do computador local. Fica de uma conexão para
+     * outra: esquecê-la numa queda do cabo cancelaria o que estava a caminho, em vez de retomá-lo
+     * (RF-161). O computador local confere a própria escolha antes de enviar ou de aceitar.
+     */
+    private volatile Message.FileRules localRules;
 
     private volatile Prepared requested;
     private volatile boolean cancelRequested;
@@ -220,6 +227,9 @@ public final class FileTransfer {
         }
         if (m instanceof Message.FileRules r) {
             peerRules = r;
+            if (followsLocal) {
+                localRules = r;
+            }
         } else {
             inbox.add(new Incoming(e, generation, m));
         }
@@ -290,14 +300,21 @@ public final class FileTransfer {
     // ---------------------------------------------------------------- regras
 
     /**
-     * O que este computador permite; do computador local vai também o limite de confirmação, igual
-     * para os dois (RF-159).
+     * O que este computador permite. O computador local escolhe os dois sentidos e informa também o
+     * limite de confirmação, igual para os dois (RF-158 e RF-159). O computador remoto segue essa
+     * escolha: envia o que o local recebe e recebe o que o local envia; sem ela, nada.
      */
     private Message.FileRules mode() {
+        if (followsLocal) {
+            Message.FileRules r = localRules;
+            return r == null
+                    ? new Message.FileRules(false, false)
+                    : new Message.FileRules(r.receives(), r.sends());
+        }
         return new Message.FileRules(
-                settings.get(Settings.FILES_SEND),
-                settings.get(Settings.FILES_RECEIVE),
-                followsLocal ? 0 : settings.get(Settings.TRANSFER_CONFIRM));
+                settings.get(Settings.FILES_TO_REMOTE),
+                settings.get(Settings.FILES_FROM_REMOTE),
+                settings.get(Settings.TRANSFER_CONFIRM));
     }
 
     private long confirmBytes() {
@@ -730,12 +747,15 @@ public final class FileTransfer {
         }
         String text;
         boolean canSend = false;
-        if (!mode.sends() && !mode.receives()) {
+        boolean off = !mode.sends() && !mode.receives();
+        if (off && !followsLocal) {
             text = Texts.get("files.offHere");
         } else if (p == null) {
             text = Texts.get("files.noProgram");
         } else if (r == null) {
             text = Texts.get("files.waitingPeer");
+        } else if (off) {
+            text = Texts.get("files.offOnLocal");
         } else {
             boolean out = mode.sends() && r.receives();
             boolean back = mode.receives() && r.sends();
@@ -743,11 +763,7 @@ public final class FileTransfer {
             text =
                     out && back
                             ? Texts.get("files.both")
-                            : out
-                                    ? Texts.get("files.sendOnly")
-                                    : back
-                                            ? Texts.get("files.receiveOnly")
-                                            : Texts.get("files.rulesMismatch");
+                            : out ? Texts.get("files.sendOnly") : Texts.get("files.receiveOnly");
         }
         String l = last;
         return new Status(l == null ? text : Texts.get("files.last", text, l), -1, canSend, false);

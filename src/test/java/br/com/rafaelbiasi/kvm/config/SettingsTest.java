@@ -119,8 +119,8 @@ class SettingsTest {
     @Test
     void filesAreOffByDefaultAndTheFolderMustBeAbsolute() { // RF-158, RF-160
         Settings s = new Settings(null);
-        assertFalse(s.get(Settings.FILES_SEND));
-        assertFalse(s.get(Settings.FILES_RECEIVE));
+        assertFalse(s.get(Settings.FILES_TO_REMOTE));
+        assertFalse(s.get(Settings.FILES_FROM_REMOTE));
         assertEquals("", s.get(Settings.FILES_FOLDER));
         assertEquals("", Settings.FILES_FOLDER.parse("  "));
         assertThrows(IllegalArgumentException.class, () -> Settings.FILES_FOLDER.parse("relativa"));
