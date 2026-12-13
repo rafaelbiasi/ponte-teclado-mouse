@@ -69,8 +69,8 @@ Tamanho máximo dos blocos durante o controle
 Copiar e colar do computador local para o remoto
 Copiar e colar do computador remoto para o local
 Avisar e pedir confirmação acima de (comprimido; cópia e arquivos)
-Permitir enviar arquivos deste computador
-Permitir receber arquivos neste computador
+Enviar arquivos do computador local para o remoto
+Enviar arquivos do computador remoto para o local
 Pasta dos arquivos recebidos
 
 [Configurações: Avançadas]
@@ -241,7 +241,6 @@ Cancelar arquivo
 Área de transferência
 Arquivos
 Pasta:
-A configuração não pôde ser gravada: %s
 Arquivo a enviar ao outro computador
 Não foi possível enviar %s: %s
 Arquivo %s, de %s
