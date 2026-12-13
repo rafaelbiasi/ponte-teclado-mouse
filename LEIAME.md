@@ -14,9 +14,9 @@ A ideia é ganhar produtividade unindo um programa a um dispositivo físico:
 
 No computador remoto, a instalação não é necessária. Opcionalmente, a mesma aplicação pode ser executada nele, no
 papel de computador remoto: os dois lados conversam pelo próprio adaptador, e os monitores e a posição real do ponteiro
-passam a ser informadas automaticamente. Também é possível copiar e colar texto entre os dois computadores, nos
-sentidos permitidos no computador local. Outros recursos estão [em estudo](docs/evolucao-comunicacao-bidirecional.md).
-O comportamento atual está na [especificação funcional](docs/especificacao-funcional.md).
+passam a ser informadas automaticamente. Também é possível copiar e colar texto e enviar arquivos pequenos entre os
+dois computadores, nos sentidos permitidos no computador local. O comportamento atual está na
+[especificação funcional](docs/especificacao-funcional.md).
 
 ## Adaptador
 
