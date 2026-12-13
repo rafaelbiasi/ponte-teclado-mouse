@@ -37,6 +37,17 @@ class AdapterLinkTest {
         /** Dados enviados ao computador remoto pelo canal. */
         final List<byte[]> channelSent = new CopyOnWriteArrayList<>();
 
+        /**
+         * As respostas dos blocos do canal ficam retidas e só chegam, em ordem, antes da resposta
+         * do próximo comando de outro tipo.
+         */
+        volatile boolean holdChannel;
+
+        /** Quantas das próximas respostas de blocos do canal se perdem. */
+        volatile int dropChannel;
+
+        private byte[] held = {};
+
         private byte[] lateReply = {};
         private final java.io.ByteArrayOutputStream incoming = new java.io.ByteArrayOutputStream();
 
@@ -78,9 +89,17 @@ class AdapterLinkTest {
             if (lightsChange) {
                 reply = join(Ch9329.frame(0, 0x81, new byte[] {0x38, 1, 5, 0, 0, 0, 0, 0}), reply);
             }
-            if (command == late) {
+            if (command == Ch9329.CHANNEL_SEND && dropChannel > 0) {
+                dropChannel--;
+            } else if (command == Ch9329.CHANNEL_SEND && holdChannel) {
+                held = join(held, reply);
+            } else if (command == late) {
                 late = -1;
                 lateReply = reply;
+            } else if (command != Ch9329.CHANNEL_SEND && held.length > 0) {
+                inject(join(held, join(lateReply, reply)));
+                held = new byte[0];
+                lateReply = new byte[0];
             } else {
                 inject(join(lateReply, reply));
                 lateReply = new byte[0];
@@ -445,6 +464,72 @@ class AdapterLinkTest {
         assertEquals(1, fake.channelSent.size());
         assertArrayEquals(new byte[] {9, 8, 7}, fake.channelSent.getFirst());
         assertTrue(channelLink.healthy());
+    }
+
+    @Test
+    void channelKeepsTwoBlocksOnTheWayWithoutWaitingForEachReply() throws Exception { // Anexo A.9
+        connectWithChannel();
+        fake.holdChannel = true;
+        for (int i = 0; i < 5; i++) {
+            channel.toSend.add(new byte[] {(byte) i});
+        }
+        Thread.sleep(100);
+        assertEquals(
+                AdapterLink.CHANNEL_DEPTH, fake.channelSent.size(), "dois a caminho, não mais");
+        // Sem as respostas no prazo, o adaptador é conferido e responde: não é falha.
+        Thread.sleep(1_500);
+        assertEquals(5, fake.channelSent.size());
+        for (int i = 0; i < 5; i++) {
+            assertArrayEquals(new byte[] {(byte) i}, fake.channelSent.get(i));
+        }
+        assertTrue(channelLink.healthy());
+        assertFalse(failure.isDone(), () -> failure.getNow(""));
+    }
+
+    @Test
+    void lostChannelReplyIsNotAFailureWhileTheAdapterAnswers() throws Exception { // RF-121
+        connectWithChannel();
+        fake.dropChannel = 1;
+        for (int i = 0; i < 6; i++) {
+            channel.toSend.add(new byte[] {(byte) i});
+        }
+        Thread.sleep(800);
+        assertEquals(6, fake.channelSent.size());
+        channelLink.send(List.of(new Report.Keyboard(0, List.of(4)), Report.Keyboard.NEUTRAL));
+        drainLink(channelLink);
+        assertTrue(channelLink.healthy());
+        assertFalse(failure.isDone(), () -> failure.getNow(""));
+    }
+
+    @Test
+    void repliesOfChannelBlocksComeBeforeTheKeyboardOnes() throws Exception { // RF-118, A.4
+        connectWithChannel();
+        fake.holdChannel = true;
+        for (int i = 0; i < 3; i++) {
+            channel.toSend.add(new byte[] {(byte) i});
+        }
+        long before = channelLink.confirmed();
+        List<Report> keys = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            keys.add(new Report.Keyboard(0, List.of(4 + i % 2)));
+        }
+        channelLink.send(keys);
+        drainLink(channelLink);
+        assertEquals(before + 20, channelLink.confirmed(), "cada tecla com a própria resposta");
+        assertTrue(fake.channelSent.size() >= 1);
+        assertTrue(channelLink.healthy());
+        assertFalse(failure.isDone(), () -> failure.getNow(""));
+    }
+
+    @Test
+    void silentAdapterDuringTheChannelIsAFailure() throws Exception { // RF-73
+        connectWithChannel();
+        fake.silent = true;
+        for (int i = 0; i < 4; i++) {
+            channel.toSend.add(new byte[] {(byte) i});
+        }
+        assertNotNull(failure.get(3, TimeUnit.SECONDS));
+        assertFalse(channelLink.healthy());
     }
 
     @Test

@@ -61,6 +61,13 @@ public final class AdapterLink implements RemoteSink {
      */
     private static final long CHANNEL_SHARE_NANOS = 50_000_000L;
 
+    /**
+     * Blocos do canal enviados sem esperar a resposta, sem teclado e mouse na fila: um no fio e
+     * outro logo atrás, para que a porta não fique parada entre a resposta de um e o envio do
+     * seguinte (Anexo A.9). Com teclado e mouse na fila, um só.
+     */
+    static final int CHANNEL_DEPTH = 2;
+
     private final Transport transport;
     private final Options options;
     private final List<Report> initial;
@@ -394,29 +401,45 @@ public final class AdapterLink implements RemoteSink {
     }
 
     /**
-     * Lê o que chegou e envia um bloco do canal. Teclado e mouse vêm antes (RF-118): com a fila
-     * ocupada, o canal só envia depois de um intervalo.
+     * Lê o que chegou e envia blocos do canal, sem esperar cada resposta. Teclado e mouse vêm antes
+     * (RF-118): com a fila ocupada, o canal só envia um bloco depois de um intervalo.
      */
     private void serviceChannel(DataChannel c, boolean idle) throws IOException {
         exchange.pump();
+        if (refused(c)) {
+            return;
+        }
         long now = System.nanoTime();
         if (!idle && now - lastChannelSend < CHANNEL_SHARE_NANOS) {
             return;
         }
-        byte[] segment = c.outgoing(now);
-        if (segment == null) {
-            return;
-        }
-        lastChannelSend = now;
-        try {
-            exchange.call(Ch9329.CHANNEL_SEND, segment);
-        } catch (AdapterException e) {
-            if (e.cause != AdapterException.Cause.REFUSED) {
-                throw e; // o adaptador deixou de responder: falha como qualquer outro comando
+        int depth = idle ? CHANNEL_DEPTH : 1;
+        while (exchange.posted() < depth) {
+            byte[] segment = c.outgoing(now);
+            if (segment == null) {
+                return;
             }
-            channel = null;
-            c.refused(e.getMessage());
+            lastChannelSend = now;
+            exchange.post(Ch9329.CHANNEL_SEND, segment);
+            now = System.nanoTime();
         }
+        if (idle && !exchange.awaitPosted()) {
+            // Sem a resposta no prazo, o adaptador é conferido: calado, é falha como qualquer
+            // outro comando sem resposta; senão, a resposta se perdeu e o canal reenvia o bloco.
+            checkHealth();
+        }
+        refused(c);
+    }
+
+    /** O adaptador recusou um bloco: o canal deixa de ser usado nesta conexão (RF-121). */
+    private boolean refused(DataChannel c) {
+        AdapterException e = exchange.takePostRefusal();
+        if (e == null) {
+            return false;
+        }
+        channel = null;
+        c.refused(e.getMessage());
+        return true;
     }
 
     /**

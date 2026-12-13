@@ -159,7 +159,7 @@ class EndpointTest {
     @Test
     void bulkDoesNotDelayOtherMessages() { // RF-118
         run(1500);
-        Message.ClipboardText big = new Message.ClipboardText(TestText.noise(60_000, 1));
+        Message.ClipboardText big = new Message.ClipboardText(TestText.noise(120_000, 1));
         local.endpoint.sendBulk(big);
         run(50);
         local.endpoint.send(new Message.Place(9, 1, 2));
@@ -173,10 +173,10 @@ class EndpointTest {
     @Test
     void cancelledBulkIsDiscardedByThePeer() { // RF-136
         run(1500);
-        local.endpoint.sendBulk(new Message.ClipboardText(TestText.noise(10_000, 2)));
+        local.endpoint.sendBulk(new Message.ClipboardText(TestText.noise(20_000, 2)));
         run(30);
         long before = local.endpoint.bulkUnconfirmed();
-        assertTrue(before > 0 && before < 10_000, "metade do caminho: " + before);
+        assertTrue(before > 0 && before < 20_000, "metade do caminho: " + before);
         local.endpoint.cancelBulk();
         local.endpoint.sendBulk(text(50, 'b'));
         run(1000);
