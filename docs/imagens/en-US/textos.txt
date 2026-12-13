@@ -26,7 +26,9 @@ Ends excluded from the portal
 Distance for the portal to become ready
 Pointer distance from the edge on return
 Glow on the edge when approaching it
-Glow color
+Glow color on the local computer
+Same color on both computers
+Glow color on the remote computer
 Glow concentration around the pointer
 Glow thickness, from the edge
 Distance from the edge to light the glow
