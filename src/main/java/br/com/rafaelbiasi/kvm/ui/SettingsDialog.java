@@ -573,7 +573,7 @@ final class SettingsDialog {
             } catch (IllegalArgumentException ex) {
                 current = null; // o texto em edição é inválido: o quadro começa vazio
             }
-            JigglePath drawn = JigglePad.ask(dialog, current);
+            JigglePath drawn = JigglePad.ask(dialog, current, padLayout());
             if (drawn != null) {
                 field.setText(drawn.format());
             }
@@ -583,6 +583,22 @@ final class SettingsDialog {
         panel.add(draw);
         return new Editor(
                 panel, () -> s.parse(field.getText()), v -> field.setText(s.formatObject(v)));
+    }
+
+    /**
+     * Monitores do computador remoto para a folha de desenho: os informados pelo programa dele ou,
+     * sem ele, os da aba Monitores e portais, mesmo ainda não salvos.
+     */
+    private ScreenLayout padLayout() {
+        RemoteInfo remote = app.controller.remoteInfo();
+        if (automatic && remote != null && remote.layout() != null) {
+            return remote.layout();
+        }
+        try {
+            return layout.layoutValue();
+        } catch (IllegalArgumentException e) {
+            return app.settings.get(Settings.SCREENS);
+        }
     }
 
     /** Botão com a cor e o código dela; o clique abre a escolha de cor do Java. */

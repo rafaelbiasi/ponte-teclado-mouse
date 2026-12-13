@@ -77,11 +77,12 @@ to come back.
   **Release control** always give control back and remove the lock.
 - **Mouse jiggler:** keeps the remote computer active by moving its pointer from time to time, without taking or
   giving back control. Turn it on and off with the **Start mouse jiggler** button in the main window or from the tray
-  icon menu. The movement (minimal, small square, small circle, zigzag or a custom one, drawn with the mouse or
-  written), the interval, fixed or drawn at random between a minimum and a maximum, and turning it on when the
-  application starts are in **Settings**, on the "Mouse jiggler" tab. Every movement ends where it started. With the
-  remote computer in control, it only happens after a whole interval without using the keyboard and mouse there, and
-  never with a key or button pressed.
+  icon menu. The movement (minimal, small square, small circle, zigzag, back and forth, small, medium or large random,
+  or a custom one, drawn or written), the interval, fixed or drawn at random between a minimum and a maximum, and
+  turning it on when the application starts are in **Settings**, on the "Mouse jiggler" tab. Every movement ends where
+  it started. With the remote computer in control, it only happens after a whole interval without using the keyboard
+  and mouse there, and never with a key or button pressed. If you move the mouse during the movement, it stops at
+  once, and the pointer follows your mouse.
 
 | Shortcut | Action |
 |---|---|
@@ -264,9 +265,14 @@ and Scroll Lock, and the four shortcuts.
 ![Mouse, keyboard and shortcuts tab of the settings](docs/imagens/en-US/configuracoes-mouse-teclado-atalhos.png)
 
 **Mouse jiggler:** turning it on when the application starts, the movement and the interval. **Custom** uses the
-movement in the field next to it, as x,y pairs of remote computer pixels, such as `10,0; 0,10`; **Draw...** opens a
-box to trace it with the mouse. The application closes the path, so the pointer goes back to where it started. Only
-the fields of the chosen movement and interval are enabled.
+movement in the field next to it: x,y steps in remote computer pixels, with a positive x to the right and a positive y
+down, separated by semicolons. For example, `20,0; 0,20; -20,0` makes three sides of a square, and the application
+adds the fourth, back to the starting point; the item's help (**?**) has the format and the examples. The movement
+starts wherever the pointer is, and long steps are made little by little. **Draw...** opens a sheet the size of the
+remote computer's monitors, which are shown on it: choose a shape (freehand, line, rectangle, square, circle,
+ellipse, triangle, diamond or star) and drag over the sheet. Ctrl + mouse wheel, or the buttons below it, zoom in
+and out. The movement's text appears below and can be edited right there, with the drawing following it. Only the
+fields of the chosen movement and interval are enabled.
 
 ![Mouse jiggler tab of the settings](docs/imagens/en-US/configuracoes-movimento-automatico.png)
 
