@@ -1,6 +1,8 @@
 package br.com.rafaelbiasi.kvm.core;
 
+import java.util.Objects;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Movimentos em trânsito ao devolver o controle (RF-59). Quando o controle volta, costuma haver
@@ -14,8 +16,8 @@ final class LateMoves {
     /** Quantos movimentos atrasados podem chegar: um por dispositivo em uso. */
     static final int MAX = 4;
 
-    private Point from;
-    private Point to;
+    private @Nullable Point from;
+    private @Nullable Point to;
     private long time;
     private int remaining;
 
@@ -36,8 +38,11 @@ final class LateMoves {
         if (remaining == 0 || p.equals(to) || now - time > WINDOW_NANOS) {
             return false;
         }
+        // Com movimentos a esperar, a devolução já registrou de onde e para onde.
+        Point f = Objects.requireNonNull(from);
+        Point t = Objects.requireNonNull(to);
         Point at = cursor.get();
-        boolean late = 2 * p.distance(from) < p.distance(at.equals(from) ? to : at);
+        boolean late = 2 * p.distance(f) < p.distance(at.equals(f) ? t : at);
         if (late) {
             remaining--;
         }

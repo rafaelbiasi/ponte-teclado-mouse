@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.channel;
 
 import java.util.Arrays;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Bloco trocado pelo canal, entregue inteiro pelo adaptador em um relatório HID (Anexo A.9).
@@ -67,7 +68,7 @@ public record Segment(int kind, int flags, byte[] body) {
     }
 
     /** {@code null} se os bytes não forem um bloco íntegro deste protocolo (RF-121). */
-    public static Segment decode(byte[] data) {
+    public static @Nullable Segment decode(byte[] data) {
         if (data == null || data.length < OVERHEAD || (data[0] & 0xFF) != MAGIC) {
             return null;
         }

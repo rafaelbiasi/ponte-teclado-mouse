@@ -1,5 +1,7 @@
 package br.com.rafaelbiasi.kvm.core;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Etapa da travessia pelo portal e pela borda de retorno, com o que cada etapa acumula. O {@link
  * Controller} mede distâncias e decide; aqui ficam as etapas e as passagens entre elas.
@@ -39,7 +41,7 @@ final class Crossing {
     private Stage stage = Stage.LOCAL_NEAR;
 
     /** Posição local do ponteiro na ida, para a volta pelo atalho. */
-    private Point lastLocal;
+    private @Nullable Point lastLocal;
 
     /** Pixels empurrados contra a borda de retorno, já afastado dela (RF-57). */
     private int pushed;
@@ -100,7 +102,7 @@ final class Crossing {
         pushed = 0;
     }
 
-    Point lastLocal() {
+    @Nullable Point lastLocal() {
         return lastLocal;
     }
 
@@ -147,7 +149,7 @@ final class Crossing {
      * Deslocamento com a sensibilidade, em pixels inteiros; a fração fica para o próximo. Nulo se
      * ainda não somar um pixel.
      */
-    Point scaled(int dx, int dy, double sensitivity) {
+    @Nullable Point scaled(int dx, int dy, double sensitivity) {
         restX += dx * sensitivity;
         restY += dy * sensitivity;
         int px = (int) (restX + Math.copySign(1e-9, restX));

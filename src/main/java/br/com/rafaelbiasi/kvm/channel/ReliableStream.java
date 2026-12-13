@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Sequência confiável do canal (RF-116): mensagens divididas em fragmentos numerados, confirmados
@@ -169,7 +170,7 @@ final class ReliableStream {
         return expected;
     }
 
-    byte[] next(long now, int max) {
+    byte @Nullable [] next(long now, int max) {
         if (!unacked.isEmpty() && resendIndex > 0 && now - baseSentAt > retransmitNanos) {
             resendIndex = 0; // volta ao primeiro não confirmado
         }

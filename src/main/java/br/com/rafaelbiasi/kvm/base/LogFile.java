@@ -12,6 +12,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Cópia do registro em arquivo, opcional (RF-147). A gravação fica na thread {@code registro}: quem
@@ -49,7 +50,7 @@ public final class LogFile {
     private volatile boolean changed;
 
     // Somente a thread de gravação.
-    private BufferedWriter writer;
+    private @Nullable BufferedWriter writer;
     private long size;
     private boolean failed;
     private boolean separated;
@@ -109,9 +110,9 @@ public final class LogFile {
                     continue;
                 }
                 try {
-                    write(line);
+                    BufferedWriter w = write(line);
                     if (queue.isEmpty()) {
-                        writer.flush(); // o que já chegou sobrevive ao encerramento à força
+                        w.flush(); // o que já chegou sobrevive ao encerramento à força
                     }
                 } catch (IOException e) {
                     failed = true;
@@ -124,42 +125,44 @@ public final class LogFile {
         }
     }
 
-    private void write(String line) throws IOException {
-        if (writer == null) {
-            open();
-        }
+    /** Grava a linha e devolve o arquivo, aberto. */
+    private BufferedWriter write(String line) throws IOException {
+        BufferedWriter w = writer != null ? writer : open();
         long lost = dropped.getAndSet(0);
         if (lost > 0) {
             line = Texts.get("logFile.lost", lost) + "\n" + line;
         }
         long bytes = line.getBytes(StandardCharsets.UTF_8).length;
         if (size > 0 && size + bytes > maxBytes) {
-            rotate();
+            w = rotate(w);
         }
-        writer.write(line);
+        w.write(line);
         size += bytes;
+        return w;
     }
 
-    private void open() throws IOException {
+    private BufferedWriter open() throws IOException {
         Files.createDirectories(directory);
         Path file = directory.resolve(NAME);
         size = Files.exists(file) ? Files.size(file) : 0;
-        writer =
+        BufferedWriter w =
                 Files.newBufferedWriter(
                         file,
                         StandardCharsets.UTF_8,
                         StandardOpenOption.CREATE,
                         StandardOpenOption.APPEND);
+        writer = w;
         if (!separated && size > 0) {
             // Separa esta execução da anterior.
-            writer.write("\n");
+            w.write("\n");
             size++;
         }
         separated = true;
+        return w;
     }
 
-    private void rotate() throws IOException {
-        writer.close();
+    private BufferedWriter rotate(BufferedWriter current) throws IOException {
+        current.close();
         writer = null;
         int k = keep;
         for (int i = MAX_KEEP; i > k; i--) {
@@ -176,7 +179,7 @@ public final class LogFile {
         } else {
             Files.deleteIfExists(file);
         }
-        open();
+        return open();
     }
 
     private Path rotated(int i) {
@@ -184,9 +187,10 @@ public final class LogFile {
     }
 
     private void closeWriter() {
-        if (writer != null) {
+        BufferedWriter w = writer;
+        if (w != null) {
             try {
-                writer.close();
+                w.close();
             } catch (IOException e) {
                 // O que não foi gravado se perde; o registro na memória continua.
             }

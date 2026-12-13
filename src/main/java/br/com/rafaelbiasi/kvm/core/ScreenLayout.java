@@ -8,6 +8,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** Conjunto das telas do computador remoto, tratado como uma única superfície (RF-95 a RF-98). */
 public final class ScreenLayout {
@@ -53,7 +55,7 @@ public final class ScreenLayout {
     }
 
     /** Motivo pelo qual a disposição é inválida, ou {@code null}. */
-    public static String problem(List<Screen> screens) {
+    public static @Nullable String problem(List<Screen> screens) {
         if (screens.isEmpty() || screens.size() > MAX_SCREENS) {
             return Texts.get("screens.count", MAX_SCREENS);
         }
@@ -110,7 +112,7 @@ public final class ScreenLayout {
         return screens.size() == 1;
     }
 
-    public Screen at(int x, int y) {
+    public @Nullable Screen at(int x, int y) {
         for (Screen s : screens) {
             if (s.box().contains(x, y)) {
                 return s;
@@ -119,20 +121,21 @@ public final class ScreenLayout {
         return null;
     }
 
+    /** O ponto das telas mais perto de (x, y); sempre há um, pois há ao menos uma tela. */
     public Point nearest(int x, int y) {
         Point wanted = new Point(x, y);
-        Point best = null;
+        @Nullable Point best = null;
         for (Screen s : screens) {
             Point p = s.box().clamp(x, y);
             if (best == null || p.distance(wanted) < best.distance(wanted)) {
                 best = p;
             }
         }
-        return best;
+        return Objects.requireNonNull(best);
     }
 
     /** Ponto da borda de retorno na posição proporcional (0 a 1) da extensão total. */
-    public Point returnEdge(Side remoteSide, double fraction) {
+    public @Nullable Point returnEdge(Side remoteSide, double fraction) {
         Side back = remoteSide.opposite();
         int along =
                 bounds.alongStart(back)
@@ -241,7 +244,7 @@ public final class ScreenLayout {
                         + (int)
                                 Math.round(
                                         Math.clamp(fraction, 0, 1) * (span.alongLength(back) - 1));
-        Point best = null;
+        @Nullable Point best = null;
         int gap = Integer.MAX_VALUE;
         for (Screen s : chosen) {
             Box b = s.box();
@@ -249,13 +252,14 @@ public final class ScreenLayout {
             int distance =
                     Math.max(0, Math.max(start - along, along - (start + b.alongLength(back) - 1)));
             Point p = b.nearEdge(back, 0, along);
-            if (distance < gap
+            if (best == null
+                    || distance < gap
                     || distance == gap && back.along(p.x() - best.x(), p.y() - best.y()) > 0) {
                 best = p;
                 gap = distance;
             }
         }
-        return best;
+        return Objects.requireNonNull(best, "sempre há uma tela de chegada"); // entryMask nunca é 0
     }
 
     /**
@@ -275,13 +279,13 @@ public final class ScreenLayout {
 
     /** Distância até a borda de retorno, na linha do ponto. */
     public int distanceToReturnEdge(Side remoteSide, Point p) {
-        Point edge = returnEdge(remoteSide, fraction(remoteSide, p));
+        Point edge = Objects.requireNonNull(returnEdge(remoteSide, fraction(remoteSide, p)));
         return remoteSide.opposite().along(edge.x() - p.x(), edge.y() - p.y());
     }
 
     /** Ponto da tela principal mais próximo do meio da borda de retorno (RF-03). */
     public Point restPoint(Side remoteSide) {
-        Point middle = returnEdge(remoteSide, 0.5);
+        Point middle = Objects.requireNonNull(returnEdge(remoteSide, 0.5));
         return primary.box().clamp(middle.x(), middle.y());
     }
 
@@ -289,8 +293,8 @@ public final class ScreenLayout {
      * Desloca um ponto pelas telas, passando de uma a outra somente pelas bordas em comum e
      * deslizando ao longo dos limites. {@code confine}, se informado, impede sair daquela tela.
      */
-    public Walk walk(Point start, int dx, int dy, Screen confine) {
-        Screen current = at(start.x(), start.y());
+    public Walk walk(Point start, int dx, int dy, @Nullable Screen confine) {
+        Screen current = Objects.requireNonNull(at(start.x(), start.y()), "início fora das telas");
         List<Leg> legs = new ArrayList<>();
         Point from = start;
         int overflowX = 0;
@@ -374,7 +378,7 @@ public final class ScreenLayout {
         }
         List<Hop> hops = new ArrayList<>();
         for (Screen s = b; s != a; ) {
-            Hop h = arrivedBy.get(screens.indexOf(s));
+            Hop h = Objects.requireNonNull(arrivedBy.get(screens.indexOf(s)));
             hops.add(h);
             s = h.a();
         }
@@ -382,7 +386,7 @@ public final class ScreenLayout {
         return hops;
     }
 
-    private static Hop hop(Screen a, Screen b) {
+    private static @Nullable Hop hop(Screen a, Screen b) {
         Box p = a.box();
         Box q = b.box();
         for (Side d : Side.values()) {

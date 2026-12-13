@@ -7,9 +7,11 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Uma das pontas do canal, igual nos dois computadores (RF-112 e RF-116 a RF-121). Não usa threads
@@ -181,10 +183,10 @@ public final class Endpoint {
     private boolean linked;
 
     /** Troca de chaves da sessão atual; nula antes de as sessões se reconhecerem. */
-    private Handshake handshake;
+    private @Nullable Handshake handshake;
 
     /** Chaves da sessão atual, ao fim da troca. */
-    private SessionKeys keys;
+    private @Nullable SessionKeys keys;
 
     /** A outra ponta confirmou, cifrada, que confia nesta. */
     private boolean peerFinished;
@@ -210,10 +212,10 @@ public final class Endpoint {
     private long lastBulkSent = Long.MIN_VALUE / 2;
 
     /** Posição mais recente ainda não enviada. */
-    private Message.Position position;
+    private Message.@Nullable Position position;
 
     /** Brilho mais recente ainda não enviado. */
-    private Message.GlowSpot glow;
+    private Message.@Nullable GlowSpot glow;
 
     /**
      * O último bloco foi a confirmação de dados de menor prioridade ou de arquivo. Com dados
@@ -229,6 +231,16 @@ public final class Endpoint {
         this.pairing = pairing;
         this.listener = listener;
         session = newSession();
+    }
+
+    /** As chaves: existem do pareamento em diante, e quem as usa já conferiu o estado. */
+    private SessionKeys keys() {
+        return Objects.requireNonNull(keys, "sem chaves");
+    }
+
+    /** A troca de chaves: existe desde que as sessões se reconheceram ({@code linked}). */
+    private Handshake handshake() {
+        return Objects.requireNonNull(handshake, "sem troca de chaves");
     }
 
     private static int newSession() {
@@ -261,9 +273,9 @@ public final class Endpoint {
     // ---------------------------------------------------------------- pareamento
 
     /** Pareamento em andamento, ou nulo. */
-    public synchronized PairingRequest pairingRequest() {
+    public synchronized @Nullable PairingRequest pairingRequest() {
         return state == State.PAIRING
-                ? new PairingRequest(keys.code, handshake.replacing(), handshake.trusted())
+                ? new PairingRequest(keys().code, handshake().replacing(), handshake().trusted())
                 : null;
     }
 
@@ -275,14 +287,14 @@ public final class Endpoint {
         List<Runnable> events = new ArrayList<>();
         byte[] identity;
         synchronized (this) {
-            if (state != State.PAIRING || handshake.trusted() || !keys.code.equals(code)) {
+            if (state != State.PAIRING || handshake().trusted() || !keys().code.equals(code)) {
                 return;
             }
             if (!accept) {
                 state = State.REJECTED;
                 events.add(() -> listener.stateChanged(State.REJECTED, 0));
             }
-            identity = handshake.peerIdentity();
+            identity = handshake().peerIdentity();
         }
         if (accept) {
             try {
@@ -293,10 +305,10 @@ public final class Endpoint {
             }
             synchronized (this) {
                 if (state == State.PAIRING
-                        && !handshake.trusted()
-                        && keys.code.equals(code)
-                        && Arrays.equals(handshake.peerIdentity(), identity)) {
-                    handshake.trust();
+                        && !handshake().trusted()
+                        && keys().code.equals(code)
+                        && Arrays.equals(handshake().peerIdentity(), identity)) {
+                    handshake().trust();
                     main.add(envelope(SessionKeys.MAIN, new byte[] {FINISH}));
                     connectIfReady(events);
                 }
@@ -348,9 +360,9 @@ public final class Endpoint {
         private final ReliableStream stream;
 
         /** A sequência que passa à frente desta; nula na de maior prioridade. */
-        private final Lane before;
+        private final @Nullable Lane before;
 
-        private Lane(int sequence, ReliableStream stream, Lane before) {
+        private Lane(int sequence, ReliableStream stream, @Nullable Lane before) {
             this.sequence = sequence;
             this.stream = stream;
             this.before = before;
@@ -414,7 +426,7 @@ public final class Endpoint {
                 if (state != State.CONNECTED) {
                     return false;
                 }
-                k = keys;
+                k = keys();
                 number = k.next(sequence);
             }
             byte[] sealed = envelope(k, sequence, number, p.plain);
@@ -429,7 +441,8 @@ public final class Endpoint {
     }
 
     private byte[] envelope(int sequence, byte[] plain) {
-        return envelope(keys, sequence, keys.next(sequence), plain);
+        SessionKeys k = keys();
+        return envelope(k, sequence, k.next(sequence), plain);
     }
 
     private static byte[] envelope(SessionKeys k, int sequence, long number, byte[] plain) {
@@ -500,7 +513,7 @@ public final class Endpoint {
      * cada movimento do mouse: antes das confiáveis, não as deixaria passar, como a aparência dele
      * e o posicionamento do ponteiro.
      */
-    public byte[] next(long now, int max) {
+    public byte @Nullable [] next(long now, int max) {
         List<Runnable> events = new ArrayList<>();
         byte[] out;
         synchronized (this) {
@@ -517,7 +530,7 @@ public final class Endpoint {
         return out;
     }
 
-    private byte[] nextSegment(long now, int max) {
+    private byte @Nullable [] nextSegment(long now, int max) {
         if (linked) {
             int ack = main.ack();
             if (ack >= 0) {
@@ -589,8 +602,9 @@ public final class Endpoint {
     }
 
     private byte[] sealedShort(int kind, int flags, byte[] plain) {
-        long number = keys.next(SessionKeys.SHORT);
-        byte[] sealed = keys.sealShort(number, shortHeader(kind, flags, (byte) number), plain);
+        SessionKeys k = keys();
+        long number = k.next(SessionKeys.SHORT);
+        byte[] sealed = k.sealShort(number, shortHeader(kind, flags, (byte) number), plain);
         byte[] body = new byte[sealed.length + 1];
         body[0] = (byte) number;
         System.arraycopy(sealed, 0, body, 1, sealed.length);
@@ -858,15 +872,16 @@ public final class Endpoint {
     /** Mensagem da troca de chaves (Anexo B.3). Ao fim, envia a confirmação ou pede o código. */
     private boolean keyExchange(byte[] m, List<Runnable> events) {
         List<byte[]> replies = new ArrayList<>();
-        if (!handshake.receive(m, replies)) {
+        Handshake h = handshake();
+        if (!h.receive(m, replies)) {
             return false;
         }
         replies.forEach(main::add);
-        keys = handshake.keys();
+        keys = h.keys();
         if (keys == null) {
             return true;
         }
-        if (handshake.trusted()) {
+        if (h.trusted()) {
             main.add(envelope(SessionKeys.MAIN, new byte[] {FINISH}));
         } else {
             state = State.PAIRING;
@@ -876,7 +891,7 @@ public final class Endpoint {
     }
 
     private void connectIfReady(List<Runnable> events) {
-        if (handshake.trusted() && peerFinished && state != State.CONNECTED) {
+        if (handshake().trusted() && peerFinished && state != State.CONNECTED) {
             state = State.CONNECTED;
             int both = features & peerFeatures;
             events.add(() -> listener.stateChanged(State.CONNECTED, both));
@@ -905,7 +920,7 @@ public final class Endpoint {
      * {@code null} se o conteúdo não formar uma mensagem válida. A descompressão para no limite,
      * para que dados preparados não ocupem a memória.
      */
-    static Message unpack(byte[] plain, int max) {
+    static @Nullable Message unpack(byte[] plain, int max) {
         byte[] encoded;
         if (plain[0] == PLAIN) {
             encoded = Arrays.copyOfRange(plain, 1, plain.length);
@@ -924,7 +939,7 @@ public final class Endpoint {
         }
     }
 
-    private static byte[] inflate(byte[] plain, int max) {
+    private static byte @Nullable [] inflate(byte[] plain, int max) {
         Inflater i = new Inflater();
         try {
             i.setInput(plain, 1, plain.length - 1);
@@ -964,7 +979,7 @@ public final class Endpoint {
         };
     }
 
-    static Message.Position decodePosition(byte[] b, boolean available) {
+    static Message.@Nullable Position decodePosition(byte[] b, boolean available) {
         if (b.length != 7) {
             return null;
         }
@@ -981,7 +996,7 @@ public final class Endpoint {
         return encodePosition(new Message.Position(g.x(), g.y(), g.level(), true));
     }
 
-    static Message.GlowSpot decodeGlow(byte[] b) {
+    static Message.@Nullable GlowSpot decodeGlow(byte[] b) {
         Message.Position p = decodePosition(b, true);
         return p == null ? null : new Message.GlowSpot(p.x(), p.y(), p.placeId());
     }

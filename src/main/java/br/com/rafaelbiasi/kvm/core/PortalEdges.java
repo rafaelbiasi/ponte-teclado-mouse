@@ -4,6 +4,7 @@ import br.com.rafaelbiasi.kvm.i18n.Labeled;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** Trechos de borda que funcionam como portal (RF-23 a RF-25 e RF-30). */
 public record PortalEdges(Side side, List<Edge> edges) {
@@ -70,7 +71,7 @@ public record PortalEdges(Side side, List<Edge> edges) {
      * chegar à borda dentro de um portal; senão, nulo. Um movimento rápido pode passar da borda:
      * vale o ponto em que a trajetória a cruza.
      */
-    public Point crossing(Monitor monitor, Point from, int x, int y) {
+    public @Nullable Point crossing(Monitor monitor, Point from, int x, int y) {
         Box box = monitor.box();
         int distance = box.distanceToEdge(side, from.x(), from.y());
         int advance = side.along(x - from.x(), y - from.y());

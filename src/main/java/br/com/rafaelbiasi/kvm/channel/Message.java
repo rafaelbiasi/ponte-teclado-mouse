@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Mensagens trocadas pelo canal. Tudo o que chega é dado, validado ao ser lido, e nada é executado
@@ -47,7 +48,7 @@ public sealed interface Message {
         }
 
         /** Nulo se nenhum tipo tiver esse número. */
-        static Kind of(int id) {
+        static @Nullable Kind of(int id) {
             for (Kind k : values()) {
                 if (k.id == id) {
                     return k;

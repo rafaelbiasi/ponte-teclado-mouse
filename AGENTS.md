@@ -30,6 +30,9 @@ formato. `package` gera `target/kvm.jar`. O penúltimo refaz as imagens de `docs
 desatualizadas (`DocumentationImagesCurrentTest`). O `mvnw` é o Maven Wrapper: usa o Maven 3.9.16,
 baixado na primeira vez para `~/.m2/wrapper`, e precisa só do Java.
 
+A compilação passa pelo Error Prone, com as opções de `.mvn/jvm.config`: os avisos dele não param o build, os erros
+sim. O `verify` também gera a cobertura dos testes, pelo JaCoCo, em `target/site/jacoco/index.html`.
+
 O último são os testes de aceitação em laço (`src/test/java/.../loopback`, Anexo C.8 da especificação): o adaptador
 real com as duas pontas do cabo neste computador. Não rodam no commit nem no CI; só quando o usuário pedir.
 
@@ -137,6 +140,11 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
   arquivo de configurações e as opções de linha de comando não mudam com o idioma.
 - README em inglês e LEIAME em português, com o mesmo conteúdo.
 - Comentários curtos, que expliquem o motivo, com o requisito quando ajudar, como `(RF-59)`.
+- Os pacotes `i18n`, `base`, `core`, `config`, `channel`, `clipboard` e `files` são `@NullMarked` (no
+  `package-info.java`): nada neles é nulo, salvo o marcado com `@Nullable` (JSpecify), e o NullAway confere na
+  compilação. Um campo preenchido fora do construtor, mas sempre antes do uso, leva
+  `@SuppressWarnings("NullAway.Init")`; uma suposição que o código já faz, como um ponto sempre dentro das telas, vira
+  `Objects.requireNonNull`. Os demais pacotes ainda não são conferidos; os testes, nunca.
 - Sem novas dependências sem necessidade clara.
 - Uma mudança de regra ou correção de erro vem com teste. O nome do teste descreve o comportamento.
 - O registro nunca contém o que o usuário digita, e a aplicação não usa a rede.
