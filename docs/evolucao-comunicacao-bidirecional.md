@@ -134,7 +134,7 @@ Cada etapa é útil sozinha e só começa depois de a anterior ser validada com 
 | 3 | Posição real | RF-127 a RF-131 | Concluída (Anexo C.4) |
 | 4 | Janela de vídeo | EV-32 a EV-40 | Adiada. Concluída com CE-11 a CE-14 |
 | 5 | Copiar e colar texto | RF-134 a RF-138 | Concluída (Anexo C.5) |
-| 6 | Envio de arquivos pequenos | RF-158 a RF-163 | Implementada (especificação, Anexo C.9). Concluída com CA-87 e CA-88, ainda não validados com o computador remoto |
+| 6 | Envio de arquivos pequenos | RF-158 a RF-163 | Implementada (especificação, Anexo C.9). Concluída com CA-87 a CA-90, ainda não validados com o computador remoto |
 | 7 | Computador remoto com Linux | Seção 5 | Proposta. Recursos definidos após a validação |
 
 A parte da etapa 4 para computador remoto com uma só tela não depende das anteriores e pode ser antecipada.
