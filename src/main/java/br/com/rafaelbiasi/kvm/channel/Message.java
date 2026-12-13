@@ -18,22 +18,44 @@ import java.util.List;
  * primeiro.
  */
 public sealed interface Message {
-    int CONTROL = 1;
-    int PLACE = 2;
-    int SCREENS = 3;
-    int STATUS = 4;
-    int POSITION = 5;
-    int CLIPBOARD_RULES = 6;
-    int CLIPBOARD_TEXT = 7;
-    int GLOW_STYLE = 8;
-    int GLOW_SPOT = 9;
-    int RETURN_GLOW = 10;
-    int FILE_RULES = 11;
-    int FILE_OFFER = 12;
-    int FILE_ANSWER = 13;
-    int FILE_DATA = 14;
-    int FILE_CANCEL = 15;
-    int ARRIVAL = 16;
+    /**
+     * Tipo da mensagem e o byte que o identifica no canal (Anexo B). O número é do protocolo: não
+     * muda nem é reaproveitado.
+     */
+    enum Kind {
+        CONTROL(1),
+        PLACE(2),
+        SCREENS(3),
+        STATUS(4),
+        POSITION(5),
+        CLIPBOARD_RULES(6),
+        CLIPBOARD_TEXT(7),
+        GLOW_STYLE(8),
+        GLOW_SPOT(9),
+        RETURN_GLOW(10),
+        FILE_RULES(11),
+        FILE_OFFER(12),
+        FILE_ANSWER(13),
+        FILE_DATA(14),
+        FILE_CANCEL(15),
+        ARRIVAL(16);
+
+        final int id;
+
+        Kind(int id) {
+            this.id = id;
+        }
+
+        /** Nulo se nenhum tipo tiver esse número. */
+        static Kind of(int id) {
+            for (Kind k : values()) {
+                if (k.id == id) {
+                    return k;
+                }
+            }
+            return null;
+        }
+    }
 
     /** Maior mensagem aceita, para que dados estranhos não ocupem a memória. */
     int MAX_SIZE = 4096;
@@ -59,29 +81,17 @@ public sealed interface Message {
     /** Maior nome de arquivo, em bytes UTF-8. */
     int MAX_FILE_NAME = 255;
 
-    int type();
-
     /**
      * Do computador local: há controle do computador remoto em uso (RF-120), as posições são
      * desejadas (RF-122) e o maior bloco a usar durante o controle (RF-119).
      */
-    record Control(boolean active, boolean positions, int block) implements Message {
-        @Override
-        public int type() {
-            return CONTROL;
-        }
-    }
+    record Control(boolean active, boolean positions, int block) implements Message {}
 
     /**
      * Do computador local: colocar o ponteiro em um ponto (RF-130). {@code id} volta nas posições
      * seguintes.
      */
-    record Place(int id, int x, int y) implements Message {
-        @Override
-        public int type() {
-            return PLACE;
-        }
-    }
+    record Place(int id, int x, int y) implements Message {}
 
     /** Tela do computador remoto, em pixels reais. {@code scale} em porcentagem. */
     record ScreenInfo(
@@ -91,11 +101,6 @@ public sealed interface Message {
     record Screens(List<ScreenInfo> screens) implements Message {
         public Screens {
             screens = List.copyOf(screens);
-        }
-
-        @Override
-        public int type() {
-            return SCREENS;
         }
     }
 
@@ -111,22 +116,12 @@ public sealed interface Message {
             boolean ease,
             boolean locked,
             boolean absoluteAll)
-            implements Message {
-        @Override
-        public int type() {
-            return STATUS;
-        }
-    }
+            implements Message {}
 
     /**
      * Do computador remoto: posição real do ponteiro e o último pedido de posicionamento atendido.
      */
-    record Position(int x, int y, int placeId, boolean available) implements Message {
-        @Override
-        public int type() {
-            return POSITION;
-        }
-    }
+    record Position(int x, int y, int placeId, boolean available) implements Message {}
 
     /**
      * Dos dois lados: o que este computador permite na área de transferência (RF-134). Enviada ao
@@ -143,20 +138,10 @@ public sealed interface Message {
         public boolean off() {
             return !sends && !receives;
         }
-
-        @Override
-        public int type() {
-            return CLIPBOARD_RULES;
-        }
     }
 
     /** Dos dois lados: texto copiado (RF-135). Só é usado na área de transferência. */
     record ClipboardText(String text) implements Message {
-        @Override
-        public int type() {
-            return CLIPBOARD_TEXT;
-        }
-
         /** Não inclui o conteúdo, que nunca vai para o registro (RF-138). */
         @Override
         public String toString() {
@@ -173,11 +158,6 @@ public sealed interface Message {
         public FileRules(boolean sends, boolean receives) {
             this(sends, receives, 0);
         }
-
-        @Override
-        public int type() {
-            return FILE_RULES;
-        }
     }
 
     /**
@@ -193,11 +173,6 @@ public sealed interface Message {
         @Override
         public byte[] sha256() {
             return sha256.clone();
-        }
-
-        @Override
-        public int type() {
-            return FILE_OFFER;
         }
 
         @Override
@@ -242,11 +217,6 @@ public sealed interface Message {
         public FileAnswer(long id, FileStatus status) {
             this(id, status, 0);
         }
-
-        @Override
-        public int type() {
-            return FILE_ANSWER;
-        }
     }
 
     /** De quem envia: parte do arquivo, a partir de {@code offset} (RF-161). */
@@ -263,11 +233,6 @@ public sealed interface Message {
         /** Bytes da parte, sem copiar. */
         public int length() {
             return data.length;
-        }
-
-        @Override
-        public int type() {
-            return FILE_DATA;
         }
 
         @Override
@@ -291,12 +256,7 @@ public sealed interface Message {
     }
 
     /** De quem envia: a transferência foi cancelada; quem recebe descarta o que já tem. */
-    record FileCancel(long id) implements Message {
-        @Override
-        public int type() {
-            return FILE_CANCEL;
-        }
-    }
+    record FileCancel(long id) implements Message {}
 
     /**
      * Do computador local: a borda do computador remoto voltada para ele, a aparência do brilho
@@ -307,50 +267,52 @@ public sealed interface Message {
         public GlowStyle(Side facing, Glow.Look look) {
             this(facing, look, 0);
         }
-
-        @Override
-        public int type() {
-            return GLOW_STYLE;
-        }
     }
 
     /**
      * Do computador local: ponto de passagem e intensidade do brilho, de 1 a 255; 0 apaga (RF-150).
      * Vai como bloco avulso, sem reenvio; vale o mais recente.
      */
-    record GlowSpot(int x, int y, int level) implements Message {
-        @Override
-        public int type() {
-            return GLOW_SPOT;
-        }
-    }
+    record GlowSpot(int x, int y, int level) implements Message {}
 
     /**
      * Do computador local, durante o controle: o computador remoto acende ele mesmo o brilho da
      * borda de retorno, a partir do próprio ponteiro, até {@code reach} pixels dela; 0 deixa de
      * acender (RF-152). Enviada quando muda.
      */
-    record ReturnGlow(int reach) implements Message {
-        @Override
-        public int type() {
-            return RETURN_GLOW;
-        }
-    }
+    record ReturnGlow(int reach) implements Message {}
 
     /**
      * Do computador local: chegada destacada junto à borda {@code facing}, no ponto {@code (x, y)},
      * na cor {@code rgb}; ver PortalStreak. Fora da especificação de propósito.
      */
-    record Arrival(Side facing, int x, int y, int rgb) implements Message {
-        @Override
-        public int type() {
-            return ARRIVAL;
-        }
+    record Arrival(Side facing, int x, int y, int rgb) implements Message {}
+
+    /** O tipo de cada mensagem; uma mensagem nova sem tipo não compila. */
+    static Kind kind(Message m) {
+        return switch (m) {
+            case Control c -> Kind.CONTROL;
+            case Place p -> Kind.PLACE;
+            case Screens s -> Kind.SCREENS;
+            case Status s -> Kind.STATUS;
+            case Position p -> Kind.POSITION;
+            case ClipboardRules r -> Kind.CLIPBOARD_RULES;
+            case ClipboardText t -> Kind.CLIPBOARD_TEXT;
+            case GlowStyle g -> Kind.GLOW_STYLE;
+            case GlowSpot g -> Kind.GLOW_SPOT;
+            case ReturnGlow g -> Kind.RETURN_GLOW;
+            case FileRules r -> Kind.FILE_RULES;
+            case FileOffer f -> Kind.FILE_OFFER;
+            case FileAnswer a -> Kind.FILE_ANSWER;
+            case FileData d -> Kind.FILE_DATA;
+            case FileCancel c -> Kind.FILE_CANCEL;
+            case Arrival a -> Kind.ARRIVAL;
+        };
     }
 
     static byte[] encode(Message m) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        out.write(m.type());
+        out.write(kind(m).id);
         switch (m) {
             case Control c -> {
                 out.write((c.active() ? 1 : 0) | (c.positions() ? 2 : 0));
@@ -461,8 +423,12 @@ public sealed interface Message {
         }
         ByteBuffer b = ByteBuffer.wrap(data);
         try {
+            Kind kind = Kind.of(b.get() & 0xFF);
+            if (kind == null) {
+                throw new IllegalArgumentException("tipo desconhecido");
+            }
             Message m =
-                    switch (b.get() & 0xFF) {
+                    switch (kind) {
                         case CONTROL -> {
                             int flags = b.get() & 0xFF;
                             yield new Control(
@@ -585,7 +551,6 @@ public sealed interface Message {
                                         (b.get() & 0xFF) << 16
                                                 | (b.get() & 0xFF) << 8
                                                 | b.get() & 0xFF);
-                        default -> throw new IllegalArgumentException("tipo desconhecido");
                     };
             if (b.hasRemaining()) {
                 throw new IllegalArgumentException("sobram bytes");
