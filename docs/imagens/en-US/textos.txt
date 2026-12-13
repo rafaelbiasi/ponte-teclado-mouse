@@ -187,6 +187,7 @@ Default
 foreground: $
 Restore the default of: %s
 Limits: %s
+Advanced option: only shown with "Show advanced options" checked.
 Help
 &amp;
 &lt;

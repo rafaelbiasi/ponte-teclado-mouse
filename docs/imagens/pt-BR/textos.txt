@@ -187,6 +187,7 @@ Padrão
 foreground: $
 Restaurar o padrão de: %s
 Limites: %s
+Opção avançada: só aparece com "Mostrar opções avançadas" marcado.
 Ajuda
 &amp;
 &lt;
