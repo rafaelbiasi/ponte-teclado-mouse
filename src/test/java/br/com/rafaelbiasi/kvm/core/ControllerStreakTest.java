@@ -86,6 +86,18 @@ class ControllerStreakTest {
     }
 
     @Test
+    void returningAfterALongStayOnTheRemoteComputerIsNotAFailure() {
+        b.move(300, 0);
+        b.move(-b.cursor.x() - 1, 0);
+        assertEquals(ControlState.REMOTE, b.controller.state());
+        b.move(-100, 0);
+        b.advance(30_000);
+        b.move(200, 0);
+        assertEquals(ControlState.LOCAL, b.controller.state());
+        assertTrue(b.controller.healthy());
+    }
+
+    @Test
     void slowRoundTripsChangeNothing() {
         roundTrip();
         b.advance(3_000);
