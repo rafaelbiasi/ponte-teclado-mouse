@@ -20,8 +20,12 @@ final class ReliableStream {
      */
     static final long CONTROL_RETRANSMIT_NANOS = 40_000_000L;
 
-    /** Fragmentos enviados e ainda não confirmados, no máximo. */
-    static final int WINDOW = 4;
+    /**
+     * Fragmentos enviados e ainda não confirmados, no máximo. A 115200, oito blocos de 63 bytes
+     * levam cerca de 50 ms no fio, mais que a ida e volta de uma confirmação: a janela não para o
+     * envio enquanto as confirmações chegam. A numeração tem 8 bits, e a confirmação é acumulada.
+     */
+    static final int WINDOW = 8;
 
     /** Marca, tipo, número e verificação. */
     static final int OVERHEAD = Segment.OVERHEAD + 1;

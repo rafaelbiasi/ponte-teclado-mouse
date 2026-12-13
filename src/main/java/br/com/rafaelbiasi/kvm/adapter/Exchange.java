@@ -2,6 +2,7 @@ package br.com.rafaelbiasi.kvm.adapter;
 
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.function.Consumer;
 
@@ -10,6 +11,9 @@ import java.util.function.Consumer;
  *
  * <p>A leitura é contínua: o que chega depois da resposta fica guardado, e a situação enviada sem
  * pedido ({@code 81}) e os dados do canal ({@code 87}) são separados das respostas.
+ *
+ * <p>Os blocos do canal podem ser enviados sem esperar a resposta ({@link #post}): o adaptador
+ * responde em ordem, e as respostas deles chegam antes da de qualquer comando enviado depois.
  */
 final class Exchange {
     private final Transport transport;
@@ -19,6 +23,12 @@ final class Exchange {
     private final Consumer<byte[]> channelData;
     private final FrameReader reader = new FrameReader();
     private final byte[] buffer = new byte[256];
+
+    /** Quando cada envio sem espera ainda sem resposta foi feito, do mais antigo ao mais novo. */
+    private final ArrayDeque<Long> posted = new ArrayDeque<>();
+
+    /** Recusa de um envio sem espera, ainda não tratada. */
+    private AdapterException postRefused;
 
     Exchange(Transport transport, int address, int timeoutMillis) {
         this(transport, address, timeoutMillis, info -> {}, data -> {});
@@ -58,6 +68,56 @@ final class Exchange {
     }
 
     /**
+     * Envia sem esperar a resposta, que chega depois, em ordem, e é conferida por {@link #pump},
+     * {@link #awaitPosted} ou pelo próximo {@link #call}. Só para o canal (Anexo A.9): a recusa
+     * fica para {@link #takePostRefusal}, e uma resposta inválida é falha, como em {@link #call}.
+     */
+    void post(int command, byte... data) throws IOException {
+        pump();
+        transport.write(Ch9329.frame(address, command, data));
+        posted.addLast(System.nanoTime());
+    }
+
+    /** Envios sem espera ainda sem resposta. */
+    int posted() {
+        return posted.size();
+    }
+
+    /**
+     * Espera a resposta do envio sem espera mais antigo. Falso se ela não chegar no prazo, contado
+     * do envio; os que estavam sem resposta deixam de ser esperados, e quem chama confere o
+     * adaptador.
+     */
+    boolean awaitPosted() throws IOException {
+        if (posted.isEmpty()) {
+            return true;
+        }
+        int before = posted.size();
+        long deadline = posted.getFirst() + timeoutMillis * 1_000_000L;
+        while (posted.size() == before) {
+            long now = System.nanoTime();
+            byte[] f = reader.next(now);
+            if (f != null) {
+                unsolicited(f);
+                continue;
+            }
+            if (now >= deadline) {
+                posted.clear();
+                return false;
+            }
+            reader.feed(buffer, transport.read(buffer, 50), System.nanoTime());
+        }
+        return true;
+    }
+
+    /** A recusa de um envio sem espera, se houve, só uma vez. */
+    AdapterException takePostRefusal() {
+        AdapterException e = postRefused;
+        postRefused = null;
+        return e;
+    }
+
+    /**
      * Trata o que já chegou, sem esperar. Nada do que chega sem comando em andamento é resposta.
      */
     void pump() throws IOException {
@@ -88,7 +148,10 @@ final class Exchange {
                 int reply = f[3] & 0xFF;
                 // Sem os dois bits mais altos, o código da resposta é o do comando (A.4).
                 boolean late = skipLate && (reply & 0x3F) != command;
-                if (!late && !Ch9329.unsolicited(command, reply)) {
+                if (!late && !Ch9329.unsolicited(command, reply) && !channelReply(command, reply)) {
+                    // A resposta deste comando chegou: as dos envios anteriores que faltam se
+                    // perderam, e o adaptador continua respondendo.
+                    posted.clear();
                     return validate(command, f);
                 }
                 unsolicited(f);
@@ -105,9 +168,33 @@ final class Exchange {
         }
     }
 
-    private void unsolicited(byte[] f) {
+    /**
+     * Resposta de um bloco do canal que não é a do comando em andamento: de um envio sem espera,
+     * que vem antes da de qualquer comando seguinte, ou atrasada, depois do prazo.
+     */
+    private boolean channelReply(int command, int reply) {
+        return (reply & 0x3F) == Ch9329.CHANNEL_SEND
+                && (command != Ch9329.CHANNEL_SEND || !posted.isEmpty());
+    }
+
+    private void unsolicited(byte[] f) throws AdapterException {
         int code = f[3] & 0xFF;
-        if (code == 0x81 && f.length == 14) {
+        if ((code & 0x3F) == Ch9329.CHANNEL_SEND) {
+            if (posted.isEmpty()) {
+                return; // atrasada: o prazo dela já passou
+            }
+            posted.removeFirst();
+            try {
+                validate(Ch9329.CHANNEL_SEND, f);
+            } catch (AdapterException e) {
+                if (e.cause != AdapterException.Cause.REFUSED) {
+                    throw e;
+                }
+                if (postRefused == null) {
+                    postRefused = e;
+                }
+            }
+        } else if (code == 0x81 && f.length == 14) {
             spontaneousInfo.accept(Arrays.copyOfRange(f, 5, 13));
         } else if (code == Ch9329.HID_DATA) {
             channelData.accept(Arrays.copyOfRange(f, 5, f.length - 1));

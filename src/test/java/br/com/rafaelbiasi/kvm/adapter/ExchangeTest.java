@@ -180,4 +180,42 @@ class ExchangeTest {
                 () -> exchange.call(Ch9329.KEYBOARD, new byte[8]),
                 "fora da soltura, é uma resposta inesperada");
     }
+
+    @Test
+    void postedBlocksAreAnsweredInOrderBeforeTheNextCommand() throws Exception { // Anexo A.9
+        exchange.post(Ch9329.CHANNEL_SEND, (byte) 1);
+        exchange.post(Ch9329.CHANNEL_SEND, (byte) 2);
+        assertEquals(2, exchange.posted());
+        // As duas respostas e dados do canal chegam antes da resposta da tecla.
+        adapter.replies.add(
+                concat(
+                        reply(0x86, (byte) 0),
+                        reply(0x87, (byte) 9),
+                        reply(0x86, (byte) 0),
+                        reply(0x82, (byte) 0)));
+        assertArrayEquals(new byte[] {0}, exchange.call(Ch9329.KEYBOARD, new byte[8]));
+        assertEquals(0, exchange.posted());
+        assertEquals(1, channel.size());
+        assertNull(exchange.takePostRefusal());
+    }
+
+    @Test
+    void refusedPostedBlockIsKeptForTheChannel() throws Exception { // RF-121
+        exchange.post(Ch9329.CHANNEL_SEND, (byte) 1);
+        adapter.inject(reply(0xC6, (byte) 0xE5));
+        assertTrue(exchange.awaitPosted());
+        AdapterException e = exchange.takePostRefusal();
+        assertNotNull(e);
+        assertEquals(AdapterException.Cause.REFUSED, e.cause);
+        assertNull(exchange.takePostRefusal(), "só uma vez");
+    }
+
+    @Test
+    void lateBlockReplyIsNotTakenForTheNextCommand() throws Exception { // Anexo A.4
+        exchange.post(Ch9329.CHANNEL_SEND, (byte) 1);
+        assertFalse(exchange.awaitPosted(), "sem resposta no prazo");
+        assertEquals(0, exchange.posted());
+        adapter.replies.add(concat(reply(0x86, (byte) 0), reply(0x81, INFO)));
+        assertArrayEquals(INFO, exchange.call(Ch9329.GET_INFO));
+    }
 }
