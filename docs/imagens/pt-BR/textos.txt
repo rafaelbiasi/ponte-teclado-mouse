@@ -26,7 +26,9 @@ Extremidades excluídas do portal
 Afastamento para o portal ficar pronto
 Distância do ponteiro à borda no retorno
 Brilho na borda ao se aproximar dela
-Cor do brilho
+Cor do brilho no computador local
+Mesma cor nos dois computadores
+Cor do brilho no computador remoto
 Concentração do brilho em volta do ponteiro
 Espessura do brilho, a partir da borda
 Distância da borda para acender o brilho
