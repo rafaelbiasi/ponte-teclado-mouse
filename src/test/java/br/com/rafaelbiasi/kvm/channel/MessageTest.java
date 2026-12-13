@@ -109,7 +109,8 @@ class MessageTest {
     @Test
     void receivedFileNameIsPlainText() { // RF-139, RF-160
         byte[] bytes =
-                Message.encode(new Message.FileOffer(1, 1, new byte[32], "<html>a‮b\u0007.txt"));
+                Message.encode(
+                        new Message.FileOffer(1, 1, new byte[32], "<html>a\u202Eb\u0007.txt"));
         Message.FileOffer o = (Message.FileOffer) Message.decode(bytes);
         assertEquals("html>ab.txt", o.name());
         assertFalse(o.toString().contains("html"), "o registro não mostra o nome cru");
@@ -232,7 +233,7 @@ class MessageTest {
 
     @Test
     void receivedTextLosesDirectionOverrides() { // RF-139
-        String spoofed = "Windows‮eboda‏";
+        String spoofed = "Windows\u202Eeboda\u200F";
         Message.Status st =
                 (Message.Status)
                         Message.decode(

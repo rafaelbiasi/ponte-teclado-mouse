@@ -4,6 +4,7 @@ import br.com.rafaelbiasi.kvm.config.Settings;
 import java.util.Objects;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Brilho na borda (RF-150 a RF-152): o mostrado no computador local e o pedido ao computador
@@ -30,9 +31,9 @@ final class GlowControl {
     private final IntSupplier entry;
 
     private Controller.GlowDisplay display = (g, look) -> {};
-    private Glow shown;
-    private Glow.Look lookShown;
-    private Point remoteSpot;
+    private @Nullable Glow shown;
+    private Glow.@Nullable Look lookShown;
+    private @Nullable Point remoteSpot;
     private int remoteLevel;
     private int remoteOffResends;
 
@@ -74,7 +75,7 @@ final class GlowControl {
      * remoto, com a intensidade {@code strength}; nulos os apagam. Só o que mudou é redesenhado ou
      * enviado.
      */
-    void show(Glow local, Point remote, double strength) {
+    void show(@Nullable Glow local, @Nullable Point remote, double strength) {
         Glow.Look look = local == null ? null : streak.local(look(settings));
         if (!Objects.equals(local, shown) || !Objects.equals(look, lookShown)) {
             shown = local;

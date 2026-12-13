@@ -2,9 +2,21 @@ package br.com.rafaelbiasi.kvm.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 class HotkeyTest {
+    @Test
+    void modifiersAreReadInAnyWindowsLanguage() { // RF-65
+        Locale before = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR")); // em turco, "I" minúsculo é "ı"
+        try {
+            assertEquals(new Hotkey(Hotkey.CTRL | Hotkey.SHIFT, 'K'), Hotkey.parse("CTRL+SHIFT+K"));
+        } finally {
+            Locale.setDefault(before);
+        }
+    }
+
     @Test
     void textRoundTrip() { // RF-65
         Hotkey h = Hotkey.parse("Ctrl + Alt + F12");

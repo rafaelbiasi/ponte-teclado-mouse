@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.core;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Num, Caps e Scroll Lock iguais nos dois computadores (RF-107). Usada pela thread de captura.
@@ -28,7 +29,7 @@ final class LockSync {
     }
 
     /** Toques que deixam as travas do computador remoto iguais às do computador local. */
-    List<Report> match(RemoteSink sink) {
+    List<Report> match(@Nullable RemoteSink sink) {
         seen = sink == null ? 0 : sink.leds();
         if (sink == null || !settings.get(Settings.SYNC_LOCKS)) {
             return List.of();
@@ -56,7 +57,7 @@ final class LockSync {
      * dele. Só as mudanças contam: uma trava que o computador remoto não aceita não altera a do
      * computador local.
      */
-    void follow(RemoteSink sink) {
+    void follow(@Nullable RemoteSink sink) {
         if (sink == null) {
             return;
         }

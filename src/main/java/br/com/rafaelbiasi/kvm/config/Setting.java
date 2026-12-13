@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Definição de uma configuração: padrão, limites e conversão de e para texto. Os textos vêm da
@@ -56,7 +57,7 @@ public final class Setting<T> {
     Setting(
             String key,
             String group,
-            Supplier<String> limits,
+            @Nullable Supplier<String> limits,
             T defaultValue,
             Kind kind,
             List<T> choices,
@@ -68,7 +69,7 @@ public final class Setting<T> {
     private Setting(
             String key,
             String group,
-            Supplier<String> limits,
+            @Nullable Supplier<String> limits,
             T defaultValue,
             Kind kind,
             List<T> choices,

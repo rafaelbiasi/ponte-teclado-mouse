@@ -8,6 +8,7 @@ import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Copiar e colar texto entre os dois computadores (RF-134 a RF-138), igual nos dois papéis. Os
@@ -43,7 +44,11 @@ public final class ClipboardSync {
      * e tempo estimado do texto que espera a confirmação, para a pergunta; nulo sem ele (RF-159).
      */
     public record Status(
-            String text, boolean canSend, boolean canCancel, int percent, String waiting) {}
+            String text,
+            boolean canSend,
+            boolean canCancel,
+            int percent,
+            @Nullable String waiting) {}
 
     private static final long POLL_MILLIS = 250;
 
@@ -61,10 +66,10 @@ public final class ClipboardSync {
     private final ConcurrentLinkedQueue<Incoming> inbox = new ConcurrentLinkedQueue<>();
 
     /** Outra ponta, se as duas suportarem a área de transferência. */
-    private volatile Endpoint peer;
+    private volatile @Nullable Endpoint peer;
 
     /** O que a outra ponta permite; no computador remoto, o que o computador local permite. */
-    private volatile Message.ClipboardRules peerRules;
+    private volatile Message.@Nullable ClipboardRules peerRules;
 
     /** As duas pontas suportam o limite informado pelo computador local (RF-154). */
     private volatile boolean sharedLimit;
@@ -75,21 +80,21 @@ public final class ClipboardSync {
     private volatile boolean stopped;
 
     // Situação mostrada na interface.
-    private volatile String waiting;
-    private volatile Endpoint.Packed waitingPacked;
+    private volatile @Nullable String waiting;
+    private volatile Endpoint.@Nullable Packed waitingPacked;
     private volatile long waitingBytes;
     private volatile long sendingTotal;
     private volatile long sendingLeft;
     private volatile long sendingBytes;
 
     // Usados só pela thread da área de transferência.
-    private Message.ClipboardRules sentMode;
+    private Message.@Nullable ClipboardRules sentMode;
     private long lastSequence;
     private boolean started;
-    private Endpoint sendingTo;
+    private @Nullable Endpoint sendingTo;
 
     /** Último texto igual nos dois computadores, enviado ou recebido; não volta a ser enviado. */
-    private String synced;
+    private @Nullable String synced;
 
     /** {@code followsLocal}: no papel de computador remoto (RF-154). */
     public ClipboardSync(
@@ -169,7 +174,7 @@ public final class ClipboardSync {
         peer = e;
     }
 
-    public void disconnected(Endpoint e) {
+    public void disconnected(@Nullable Endpoint e) {
         if (e != null && e == peer) {
             peer = null;
             peerRules = null;
@@ -204,6 +209,7 @@ public final class ClipboardSync {
         Message.ClipboardRules r = peerRules;
         long total = sendingTotal;
         String w = waiting;
+        Endpoint.Packed packed = waitingPacked; // gravado antes de waiting
         String details = null;
         int percent = -1;
         String text;
@@ -219,8 +225,7 @@ public final class ClipboardSync {
             long done = Math.clamp(total - sendingLeft, 0, total);
             percent = (int) (done * 100 / total);
             text = Texts.get("clipboard.sending", size(sendingBytes), percent);
-        } else if (w != null) {
-            Endpoint.Packed packed = waitingPacked;
+        } else if (w != null && packed != null) {
             details = Texts.get("clipboard.details", size(waitingBytes), estimate(packed));
             text = Texts.get("clipboard.waiting", size(waitingBytes), estimate(packed));
         } else {
@@ -272,7 +277,7 @@ public final class ClipboardSync {
             Endpoint.Packed packed = waitingPacked;
             waiting = null;
             waitingPacked = null;
-            if (text != null && allowedToSend(mode)) {
+            if (text != null && packed != null && allowedToSend(mode)) {
                 transmit(text, packed);
             }
         }
@@ -379,13 +384,14 @@ public final class ClipboardSync {
         if (total == 0) {
             return;
         }
-        if (sendingTo != peer) {
+        Endpoint to = sendingTo;
+        if (to == null || to != peer) {
             log.warn(Texts.get("clipboard.interrupted"));
             sendingTotal = 0;
             synced = null;
             return;
         }
-        long left = sendingTo.bulk().unconfirmed();
+        long left = to.bulk().unconfirmed();
         sendingLeft = left;
         if (left == 0) {
             sendingTotal = 0;

@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.core;
 
 import java.util.Arrays;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Intervalos entre movimentos enviados ao adaptador com o mouse em uso contínuo (RF-133, CA-46).
@@ -27,7 +28,7 @@ public final class MotionTimes {
     }
 
     /** Resumo desde a última chamada, ou nulo com menos de {@link #MIN_COUNT} intervalos. */
-    public synchronized Summary take() {
+    public synchronized @Nullable Summary take() {
         Summary s = null;
         if (count >= MIN_COUNT) {
             int wanted = (int) Math.ceil(count * 0.99);

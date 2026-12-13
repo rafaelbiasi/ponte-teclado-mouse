@@ -4,7 +4,9 @@ import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.*;
+import java.util.Objects;
 import java.util.function.Consumer;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Regras de travessia, retorno, sessão e falha. O teclado no computador remoto ({@link
@@ -36,20 +38,25 @@ public final class Controller {
     private volatile boolean capturing;
     private volatile boolean failed;
     private volatile boolean armed;
-    private volatile Saved saved;
-    private volatile RemoteSink sink;
+    private volatile @Nullable Saved saved;
+
+    /** O computador remoto; nulo sem adaptador. */
+    private volatile @Nullable RemoteSink sink;
+
     private volatile List<Monitor> monitors = List.of();
-    private volatile Monitor origin;
+    private volatile @Nullable Monitor origin;
     private final Hints hints = new Hints();
 
     /** O assistente de calibração está aberto: os portais não funcionam (RF-102). */
     private boolean calibrating;
 
     // Geometria em vigor; só muda com o controle local (RF-84).
+    @SuppressWarnings("NullAway.Init") // feito no construtor, por buildGeometry
     private volatile RemotePointer pointer;
+
     private Side side;
     private PortalEdges portals;
-    private PointerKey pointerKey;
+    private @Nullable PointerKey pointerKey;
     private boolean geometryPending;
 
     /** Etapa da ida e da volta (RF-31 e RF-57). */
@@ -83,7 +90,7 @@ public final class Controller {
      * Mensagens guardadas até o computador remoto confirmar o posicionamento pedido pelo canal:
      * enviadas antes, agiriam a partir do ponto antigo (RF-130). Nulo se nada espera.
      */
-    private List<Report> held;
+    private @Nullable List<Report> held;
 
     /** Brilho na borda (RF-150): o mostrado no computador local e o pedido ao remoto. */
     private final GlowControl glow;
@@ -124,8 +131,13 @@ public final class Controller {
         return monitors;
     }
 
-    public Monitor origin() {
+    public @Nullable Monitor origin() {
         return origin;
+    }
+
+    /** O monitor de origem, que existe desde a primeira ida ao computador remoto. */
+    private Monitor originMonitor() {
+        return Objects.requireNonNull(origin, "sem monitor de origem");
     }
 
     public RemotePointer pointer() {
@@ -143,7 +155,7 @@ public final class Controller {
     }
 
     /** Informações do programa do computador remoto; nulo sem ele. */
-    public RemoteInfo remoteInfo() {
+    public @Nullable RemoteInfo remoteInfo() {
         return program.info();
     }
 
@@ -242,7 +254,7 @@ public final class Controller {
      */
     public interface GlowDisplay {
         /** Mostra o brilho com a aparência indicada; nulo o apaga. */
-        void glow(Glow glow, Glow.Look look);
+        void glow(@Nullable Glow glow, Glow.@Nullable Look look);
 
         /**
          * Chegada destacada em {@code at}, junto à borda {@code side} da tela, na cor {@code rgb};
@@ -438,7 +450,7 @@ public final class Controller {
      * nulo, deixou de responder. Perder o canal não é falha: o controle continua, com a posição
      * estimada.
      */
-    public void channelChanged(RemoteChannel ch, RemoteInfo info) {
+    public void channelChanged(RemoteChannel ch, @Nullable RemoteInfo info) {
         if (program.changed(ch, info, desktop.nanoTime(), capturing)) {
             applyRemoteGeometry();
             updateTracking();
@@ -700,7 +712,10 @@ public final class Controller {
         if (viaChannel && !destination.equals(pointer.position())) {
             place(destination);
         }
-        sink.takeMotionTimes(); // a medida vale para cada período no computador remoto (RF-133)
+        RemoteSink s = sink;
+        if (s != null) {
+            s.takeMotionTimes(); // a medida vale para cada período no computador remoto (RF-133)
+        }
         origin = monitor;
         crossing.entering(cursor);
         togglePending = false;
@@ -757,7 +772,10 @@ public final class Controller {
     /** {@code carry}: quanto o movimento passou da borda de retorno, a continuar no local. */
     private void returnLocal(boolean toggled, int carry) {
         Point lastLocal = crossing.lastLocal();
-        Point target = toggled && monitorAt(lastLocal) != null ? lastLocal : returnPoint(carry);
+        Point target =
+                toggled && lastLocal != null && monitorAt(lastLocal) != null
+                        ? lastLocal
+                        : returnPoint(carry);
         if (!toggled && source.refusesWarp()) {
             target = source.last(); // a fonte não aceita reposicionamento (RF-53)
         }
@@ -767,7 +785,7 @@ public final class Controller {
         Monitor m = target == null ? null : monitorAt(target);
         streakReturned(toggled, exit, m, target);
         log.info(
-                m == null
+                m == null || target == null
                         ? Texts.get("controller.toLocal")
                         : Texts.get(
                                 "controller.toLocalMonitor",
@@ -788,12 +806,13 @@ public final class Controller {
      * Volta contada pelo PortalStreak. É só um enfeite: um erro nele o desliga, sem chegar à
      * captura, que nunca pode falhar por isso (seção 1.1).
      */
-    private void streakReturned(boolean toggled, Point exit, Monitor m, Point target) {
+    private void streakReturned(
+            boolean toggled, Point exit, @Nullable Monitor m, @Nullable Point target) {
         try {
             if (streak.returned(desktop.nanoTime(), !toggled)) {
                 // O texto sai do computador remoto por onde o ponteiro saiu e chega ao local.
                 program.arrival(side.opposite(), exit, PortalStreak.REMOTE_RGB);
-                if (m != null) {
+                if (m != null && target != null) {
                     glow.arrived(side, m.box(), target, PortalStreak.LOCAL_RGB);
                 }
             }
@@ -820,7 +839,7 @@ public final class Controller {
         }
     }
 
-    private void handBack(Point target) {
+    private void handBack(@Nullable Point target) {
         List<Report> release = neutral();
         followLocks();
         leaveCapture();
@@ -857,7 +876,7 @@ public final class Controller {
      * chegada, a mesma referência da ida (RF-59 e RF-155). Fica a 12 pixels da borda, ou mais
      * adiante, com o que o movimento passou da borda de retorno ({@code carry}).
      */
-    private Point returnPoint(int carry) {
+    private @Nullable Point returnPoint(int carry) {
         // No Windows, o monitor principal é o que contém a origem das coordenadas.
         Monitor primary = monitorAt(new Point(0, 0));
         if (primary == null) {
@@ -930,8 +949,10 @@ public final class Controller {
 
     /** Deslocamento de um mouse comum, em unidades do dispositivo. */
     public void onMotion(int dx, int dy) {
+        RemoteSink s = sink;
         if (!capturing
-                || pointer.movesRelatively() && sink.relativeBacklog() > MAX_RELATIVE_BACKLOG) {
+                || pointer.movesRelatively()
+                        && (s == null || s.relativeBacklog() > MAX_RELATIVE_BACKLOG)) {
             return;
         }
         double sensitivity = settings.get(Settings.SENSITIVITY);
@@ -980,7 +1001,7 @@ public final class Controller {
         }
         onMotion(m.dx(), m.dy());
         if (capturing) {
-            source.keepRoom(p, origin.box());
+            source.keepRoom(p, originMonitor().box());
         }
     }
 
@@ -989,11 +1010,13 @@ public final class Controller {
         if (program.startProportional()) {
             updateTracking();
         }
-        Box from = origin.box();
+        Box from = originMonitor().box();
         Box to = pointer.layout().bounds();
         Point inside = from.clamp(p.x(), p.y());
         source.moveTo(inside);
-        if (pointer.movesRelatively() && sink.relativeBacklog() > MAX_RELATIVE_BACKLOG) {
+        RemoteSink s = sink;
+        if (pointer.movesRelatively()
+                && (s == null || s.relativeBacklog() > MAX_RELATIVE_BACKLOG)) {
             return;
         }
         Point target =
@@ -1252,7 +1275,7 @@ public final class Controller {
         // cada movimento (RF-152 e CA-46).
         boolean itself = glow.returnGlow(ready);
         double strength = ready ? glow.strength(distance) : 0;
-        if (strength == 0) {
+        if (strength == 0 || target == null || primary == null) { // sem o ponto, ready é falso
             glow.show(null, null, 0);
             return;
         }
@@ -1276,7 +1299,7 @@ public final class Controller {
 
     // ---------------------------------------------------------------- apoio
 
-    private Monitor monitorAt(Point p) {
+    private @Nullable Monitor monitorAt(Point p) {
         for (Monitor m : monitors) {
             if (m.box().contains(p.x(), p.y())) {
                 return m;

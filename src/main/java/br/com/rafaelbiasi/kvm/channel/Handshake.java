@@ -7,6 +7,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Troca de chaves de uma sessão do canal (RF-141 e RF-142; Anexo B.3). Uma por sessão: as duas
@@ -36,11 +38,13 @@ final class Handshake {
     private final int session;
     private final int peerSession;
 
-    private KeyPair ephemeral = Pairing.generate();
-    private final byte[] ephemeralKey = Pairing.raw(ephemeral.getPublic());
-    private byte[] commitment;
-    private byte[] peerIdentity;
-    private SessionKeys keys;
+    /** Chave temporária desta ponta; esquecida ao fim da troca. */
+    private @Nullable KeyPair ephemeral;
+
+    private final byte[] ephemeralKey;
+    private byte @Nullable [] commitment;
+    private byte @Nullable [] peerIdentity;
+    private @Nullable SessionKeys keys;
     private boolean trusted;
     private boolean replacing;
 
@@ -50,10 +54,13 @@ final class Handshake {
         this.pairing = pairing;
         this.session = session;
         this.peerSession = peerSession;
+        KeyPair pair = Pairing.generate();
+        ephemeral = pair;
+        ephemeralKey = Pairing.raw(pair.getPublic());
     }
 
     /** Primeira mensagem desta ponta: o compromisso, no computador remoto; nada, no local. */
-    byte[] start() {
+    byte @Nullable [] start() {
         if (role != Endpoint.ROLE_REMOTE) {
             return null;
         }
@@ -98,13 +105,13 @@ final class Handshake {
     }
 
     /** Chaves da sessão; nulas até o fim da troca. */
-    SessionKeys keys() {
+    @Nullable SessionKeys keys() {
         return keys;
     }
 
     /** Identidade apresentada pela outra ponta, depois da troca. */
     byte[] peerIdentity() {
-        return peerIdentity.clone();
+        return Objects.requireNonNull(peerIdentity, "troca não concluída").clone();
     }
 
     /** Esta ponta confia na identidade da outra: pareada antes ou confirmada pelo usuário. */
@@ -138,9 +145,10 @@ final class Handshake {
         boolean local = role == Endpoint.ROLE_LOCAL;
         byte[] own = pairing.publicKey();
         byte[][] dh;
+        KeyPair mine = Objects.requireNonNull(ephemeral, "troca já concluída");
         try {
-            byte[] shared = Pairing.agree(ephemeral.getPrivate(), temporary);
-            byte[] withPeerIdentity = Pairing.agree(ephemeral.getPrivate(), identity);
+            byte[] shared = Pairing.agree(mine.getPrivate(), temporary);
+            byte[] withPeerIdentity = Pairing.agree(mine.getPrivate(), identity);
             byte[] withOwnIdentity = pairing.agree(temporary);
             dh =
                     local

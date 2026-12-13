@@ -2,6 +2,8 @@ package br.com.rafaelbiasi.kvm.core;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Ponteiro do computador remoto. Combina posição absoluta, exata mas restrita à tela principal, com
@@ -30,7 +32,7 @@ public final class RemotePointer {
     private boolean exact = true;
 
     private int buttons;
-    private Device buttonDevice;
+    private @Nullable Device buttonDevice;
     private boolean relativeUsed;
     private double unitsX;
     private double unitsY;
@@ -79,8 +81,13 @@ public final class RemotePointer {
         return layout;
     }
 
-    public Screen screen() {
+    public @Nullable Screen screen() {
         return layout.at(position.x(), position.y());
+    }
+
+    /** A tela de um ponto vindo de {@link ScreenLayout#nearest} ou de um passeio: sempre há uma. */
+    private Screen screenAt(Point p) {
+        return Objects.requireNonNull(layout.at(p.x(), p.y()), "ponto fora das telas");
     }
 
     /** Verdadeiro se o próximo movimento só puder ser feito por deslocamento. */
@@ -183,7 +190,7 @@ public final class RemotePointer {
     }
 
     /** Um botão pressionado por mensagem absoluta não pode sair da tela principal. */
-    private Screen confinement() {
+    private @Nullable Screen confinement() {
         return buttons != 0 && buttonDevice == Device.ABSOLUTE && !absoluteReachesAll
                 ? layout.primary()
                 : null;
@@ -249,7 +256,7 @@ public final class RemotePointer {
     /** Leva o ponteiro a um ponto a partir de uma posição conhecida da tela principal (RF-100). */
     public List<Report> placeAt(Point wanted) {
         Point target = layout.nearest(wanted.x(), wanted.y());
-        Screen screen = layout.at(target.x(), target.y());
+        Screen screen = screenAt(target);
         List<Report> out = new ArrayList<>();
         if (absoluteReachesAll || screen == layout.primary()) {
             out.add(absolute(target, 0, false));
@@ -274,7 +281,7 @@ public final class RemotePointer {
                 confined != null
                         ? confined.box().clamp(wanted.x(), wanted.y())
                         : layout.nearest(wanted.x(), wanted.y());
-        Screen screen = layout.at(target.x(), target.y());
+        Screen screen = screenAt(target);
         if (target.equals(position) && (exact || screen != layout.primary() || relativeHold())) {
             return List.of();
         }
@@ -285,7 +292,7 @@ public final class RemotePointer {
         } else if (onPrimary() && !relativeHold()) {
             return placeAt(target);
         } else {
-            follow(layout.path(screen(), screen), target, out);
+            follow(layout.path(screenAt(position), screen), target, out);
         }
         return out;
     }
@@ -308,7 +315,7 @@ public final class RemotePointer {
             flushUnits(out, false);
             position = entry;
         }
-        leg(target, layout.at(target.x(), target.y()), out);
+        leg(target, screenAt(target), out);
         exact = false;
     }
 
@@ -329,13 +336,13 @@ public final class RemotePointer {
             return List.of();
         }
         buttons = next;
-        return List.of(inPlace(buttonDevice, 0));
+        return List.of(inPlace(Objects.requireNonNull(buttonDevice), 0));
     }
 
     public Report wheel(int steps) {
         Device device =
                 buttons != 0
-                        ? buttonDevice
+                        ? Objects.requireNonNull(buttonDevice) // definido ao pressionar
                         : exact && !tracking ? Device.ABSOLUTE : Device.RELATIVE;
         return inPlace(device, steps);
     }
