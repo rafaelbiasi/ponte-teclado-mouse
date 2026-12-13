@@ -49,7 +49,8 @@ final class PortalStreak {
             return false;
         }
         rounds.addLast(start);
-        while (now - rounds.getFirst() > WINDOW) {
+        // Uma volta mais longa que a janela também sai: a sequência recomeça vazia.
+        while (!rounds.isEmpty() && now - rounds.getFirst() > WINDOW) {
             rounds.removeFirst();
         }
         if (rounds.size() < ROUNDS) {

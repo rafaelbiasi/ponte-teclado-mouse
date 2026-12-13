@@ -40,6 +40,16 @@ class PortalStreakTest {
     }
 
     @Test
+    void aLongStayOnTheRemoteComputerIsJustAnotherRound() {
+        streak.entered(now, true);
+        now += 30 * SECOND;
+        assertFalse(streak.returned(now, true));
+        assertFalse(round());
+        assertFalse(round());
+        assertTrue(round(), "a longa não conta, as três seguintes sim");
+    }
+
+    @Test
     void theHotkeyBreaksTheSequenceBothWays() {
         round();
         round();

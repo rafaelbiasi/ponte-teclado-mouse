@@ -818,13 +818,7 @@ public final class Controller {
         boolean real = pointer.tracking();
         handBack(target);
         Monitor m = target == null ? null : monitorAt(target);
-        if (streak.returned(desktop.nanoTime(), !toggled)) {
-            // O texto sai do computador remoto por onde o ponteiro saiu e chega ao local.
-            program.arrival(side.opposite(), exit, PortalStreak.REMOTE_RGB);
-            if (m != null) {
-                glowDisplay.arrived(side, m.box(), target, PortalStreak.LOCAL_RGB);
-            }
-        }
+        streakReturned(toggled, exit, m, target);
         log.info(
                 m == null
                         ? Texts.get("controller.toLocal")
@@ -841,6 +835,24 @@ public final class Controller {
                                                 ? "controller.position.real"
                                                 : "controller.position.estimated"),
                                 at(target))); // RF-153
+    }
+
+    /**
+     * Volta contada pelo PortalStreak. É só um enfeite: um erro nele o desliga, sem chegar à
+     * captura, que nunca pode falhar por isso (seção 1.1).
+     */
+    private void streakReturned(boolean toggled, Point exit, Monitor m, Point target) {
+        try {
+            if (streak.returned(desktop.nanoTime(), !toggled)) {
+                // O texto sai do computador remoto por onde o ponteiro saiu e chega ao local.
+                program.arrival(side.opposite(), exit, PortalStreak.REMOTE_RGB);
+                if (m != null) {
+                    glowDisplay.arrived(side, m.box(), target, PortalStreak.LOCAL_RGB);
+                }
+            }
+        } catch (RuntimeException e) {
+            streak.stop();
+        }
     }
 
     /** Ponto no registro, igual em todos os idiomas. */
