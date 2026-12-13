@@ -452,7 +452,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
   - **com o controle remoto**, depois que o ponteiro se afasta da borda de retorno pelo menos o afastamento do RF-31 desde a ida: no computador remoto, brilha a borda de retorno, mais forte na altura do ponteiro; no computador local, brilha a borda do monitor principal do lado do computador remoto, mais forte no ponto em que o ponteiro vai reaparecer (RF-59);
   - o brilho apaga quando o ponteiro se afasta, na travessia, no retorno, quando os portais são desarmados e em qualquer falha ou mudança de sessão. Ele só indica, não muda as regras de travessia e retorno: com uma tecla ou um botão pressionado, ele aparece mesmo sem travessia (RF-33 e RF-58).
 - **RF-151.** O brilho é discreto e fica acima de todas as janelas, sem receber cliques, movimentos, rolagem ou foco: tudo passa para a janela de baixo, inclusive junto à borda. Ele não aparece na barra de tarefas e não depende da janela da aplicação. Mostrá-lo nunca faz a captura esperar (RQ-02). Se o Windows não permitir mostrá-lo, um aviso vai ao registro uma vez, e o resto da aplicação continua funcionando.
-- **RF-152.** O brilho pode ser desligado ⚙. A cor (azul, `#3AA0FF` ⚙), a concentração em volta do ponteiro (75% ⚙), a espessura a partir da borda (12 pixels ⚙) e a distância são definidas no computador local, que as informa ao computador remoto. A espessura e o raio da concentração valem para a escala de 100% do Windows; em cada monitor, nos dois computadores, são multiplicados pela escala dele, para que o brilho tenha o mesmo tamanho visível em monitores de escalas diferentes. No computador remoto, o brilho exige o programa do computador remoto e o canal (seção 4.18); sem eles, só o computador local brilha. O ponto de passagem vai pelo canal sem confirmação (Anexo B): enquanto o brilho está aceso, o computador local o repete a cada 100 ms, e o computador remoto apaga o brilho sozinho se ficar 0,5 s sem notícias. A aparência vai com confirmação, à frente do ponto (RF-118): uma mudança chega ao computador remoto mesmo com o ponteiro em movimento, e o brilho aceso muda na hora. Durante o controle do computador remoto, com a posição real disponível (RF-122) e o programa do computador remoto compatível, o brilho da borda de retorno é calculado pelo próprio computador remoto, a partir do seu ponteiro e dos seus monitores: o computador local só informa, com confirmação, quando o brilho pode acender e a distância, e o ponto deixa de ocupar o canal a cada movimento (CA-46). Com um programa do computador remoto anterior, o ponto continua indo pelo canal.
+- **RF-152.** O brilho pode ser desligado ⚙. A cor (azul, `#3AA0FF` ⚙) é a mesma nos dois computadores ⚙ ou, se o usuário desligar essa escolha, o computador remoto tem a sua (também azul, `#3AA0FF` ⚙), e a janela de configurações desabilita a dele enquanto valer a mesma cor. As cores, a concentração em volta do ponteiro (75% ⚙), a espessura a partir da borda (12 pixels ⚙) e a distância são definidas no computador local, que as informa ao computador remoto. A espessura e o raio da concentração valem para a escala de 100% do Windows; em cada monitor, nos dois computadores, são multiplicados pela escala dele, para que o brilho tenha o mesmo tamanho visível em monitores de escalas diferentes. No computador remoto, o brilho exige o programa do computador remoto e o canal (seção 4.18); sem eles, só o computador local brilha. O ponto de passagem vai pelo canal sem confirmação (Anexo B): enquanto o brilho está aceso, o computador local o repete a cada 100 ms, e o computador remoto apaga o brilho sozinho se ficar 0,5 s sem notícias. A aparência vai com confirmação, à frente do ponto (RF-118): uma mudança chega ao computador remoto mesmo com o ponteiro em movimento, e o brilho aceso muda na hora. Durante o controle do computador remoto, com a posição real disponível (RF-122) e o programa do computador remoto compatível, o brilho da borda de retorno é calculado pelo próprio computador remoto, a partir do seu ponteiro e dos seus monitores: o computador local só informa, com confirmação, quando o brilho pode acender e a distância, e o ponto deixa de ocupar o canal a cada movimento (CA-46). Com um programa do computador remoto anterior, o ponto continua indo pelo canal.
 
 ## 5. Configurações
 
@@ -491,7 +491,9 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 | Afastamento para o portal ficar pronto | 32 px | 2 a 500 px |
 | Distância do ponteiro à borda no retorno | 12 px | 1 a 499 px |
 | Brilho na borda ao se aproximar dela | Ligado | Ligado, desligado |
-| Cor do brilho | `#3AA0FF` (azul) | Qualquer cor, no formato `#RRGGBB` |
+| Cor do brilho no computador local | `#3AA0FF` (azul) | Qualquer cor, no formato `#RRGGBB` |
+| Mesma cor do brilho nos dois computadores | Ligado | Ligado, desligado |
+| Cor do brilho no computador remoto, sem a mesma cor nos dois | `#3AA0FF` (azul) | Qualquer cor, no formato `#RRGGBB` |
 | Concentração do brilho em volta do ponteiro | 75% | 0% (difuso: toda a borda acesa) a 100% (só em volta do ponteiro) |
 | Espessura do brilho, a partir da borda | 12 px, a 100% de escala (RF-152) | 2 a 200 px |
 | Distância da borda para acender o brilho | 64 px | 8 a 1.000 px |
@@ -727,6 +729,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-88 | Recebimento permitido, com `nota.txt` já na pasta | Chega um arquivo com o nome `..\nota.txt` | Ele fica dentro da pasta, como `nota (1).txt`, sem substituir nada |
 | CA-89 | Um arquivo em envio, com copiar e colar permitido | Um texto é copiado | O arquivo fica em pausa enquanto o texto é enviado e depois continua sozinho; o mouse continua fluido |
 | CA-90 | Envio de arquivos permitido nos dois sentidos | O usuário escolhe uma foto de 1 MB | A aplicação avisa que o envio será lento, com o tamanho e o tempo estimado, e só envia depois da confirmação |
+| CA-91 | Programa do computador remoto conectado, cor do brilho vermelha no computador local | Sem a mesma cor nos dois, o usuário escolhe verde para o computador remoto; o ponteiro se aproxima do portal, cruza e se aproxima da borda de retorno; depois, a mesma cor é ligada de novo | O brilho fica vermelho no computador local e verde no remoto, também na volta; com a mesma cor, a cor do computador remoto fica desabilitada na janela, e o brilho fica vermelho nos dois |
 
 ## 10. Riscos a validar primeiro
 
@@ -1053,13 +1056,13 @@ Preparação: o programa do computador remoto conectado. No computador local, em
 
 **Resultado** em 10/12/2026: CA-53 a CA-56 e a fluidez com texto em envio atendidos, segundo o usuário. A gravação na área de transferência foi conferida nos dois computadores. Esses resultados são anteriores à escolha dos sentidos somente no computador local (RF-154), que ainda não foi validada no equipamento, assim como o CA-80 e o CA-81.
 
-### C.6 Brilho na borda (CA-70 a CA-73, CA-78 e CA-79)
+### C.6 Brilho na borda (CA-70 a CA-73, CA-78, CA-79 e CA-91)
 
 Preparação: o programa do computador remoto conectado, em qualquer velocidade. Conferir também com o computador remoto em outro lado e com vários monitores.
 
 | Critério | Como fazer | Esperado |
 |---|---|---|
-| CA-70 a CA-73, CA-78 e CA-79 | Conforme a seção 9 | Conforme a seção 9 |
+| CA-70 a CA-73, CA-78, CA-79 e CA-91 | Conforme a seção 9 | Conforme a seção 9 |
 
 **Resultado:** ainda não testado com o computador remoto. No computador local, a janela do brilho foi conferida sozinha, sem o adaptador: aparece acima de um navegador, mais forte no ponto pedido, e o ponto da borda continua pertencendo à janela de baixo.
 
