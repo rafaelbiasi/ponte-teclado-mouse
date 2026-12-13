@@ -30,12 +30,6 @@ public final class Controller {
      */
     private static final int MAX_RELATIVE_BACKLOG = 16;
 
-    /**
-     * Vezes que o pedido de apagar o brilho é repetido no computador remoto, pois vai sem
-     * confirmação (RF-150).
-     */
-    private static final int GLOW_OFF_RESENDS = 3;
-
     private static final long SESSION_SETTLE = 700 * MILLI;
     private static final long SESSION_MONITOR_GRACE = 5_000 * MILLI;
 
@@ -110,16 +104,8 @@ public final class Controller {
      */
     private boolean leftReturnEdge;
 
-    // Brilho na borda (RF-150): o mostrado no computador local e o pedido ao remoto.
-    private GlowDisplay glowDisplay = (g, look) -> {};
-    private Glow glowShown;
-    private Glow.Look lookShown;
-    private Point remoteSpot;
-    private int remoteLevel;
-    private int remoteOffResends;
-
-    /** O computador remoto acende o próprio brilho da borda de retorno (RF-152). */
-    private boolean remoteGlowsItself;
+    /** Brilho na borda (RF-150): o mostrado no computador local e o pedido ao remoto. */
+    private final GlowControl glow;
 
     private final PortalStreak streak = new PortalStreak();
 
@@ -136,6 +122,7 @@ public final class Controller {
         program = new RemoteProgram(settings, log);
         calibration = new CalibrationMoves();
         source = new PositionSource(desktop, settings, log);
+        glow = new GlowControl(settings, program, streak, () -> side, this::entry);
         buildGeometry();
     }
 
@@ -235,7 +222,7 @@ public final class Controller {
         Saved before = saved != null ? saved : sink != null ? new Saved(armed) : null;
         releaseControl();
         streak.stop();
-        glowOff();
+        glow.off();
         sink = null;
         program.forget();
         saved = remember ? before : null;
@@ -285,7 +272,7 @@ public final class Controller {
     }
 
     public void onGlow(GlowDisplay display) {
-        glowDisplay = display;
+        glow.display(display);
     }
 
     private void failSelf(String reason) {
@@ -298,7 +285,7 @@ public final class Controller {
         if (failed) {
             leaveCapture();
             streak.stop();
-            glowOff();
+            glow.off();
             sink = null;
             program.forget();
             togglePending = false;
@@ -316,7 +303,7 @@ public final class Controller {
             releaseControl();
             armed = false;
             streak.stop();
-            glowOff();
+            glow.off();
             if (was) {
                 log.info(Texts.get("controller.disarmed"));
             }
@@ -420,7 +407,7 @@ public final class Controller {
         }
         updateTracking();
         if (!settings.get(Settings.GLOW)) {
-            glowOff();
+            glow.off();
         }
     }
 
@@ -564,7 +551,7 @@ public final class Controller {
         suspended = true;
         releaseControl();
         streak.stop();
-        glowOff();
+        glow.off();
         forgetPressed();
     }
 
@@ -659,13 +646,13 @@ public final class Controller {
             return true;
         }
         if (!armed || suspended || calibrating || state != ControlState.LOCAL) {
-            glowOff();
+            glow.off();
             return false;
         }
         Point from = desktop.cursor();
         Monitor m = monitorAt(from);
         if (m == null) {
-            glowOff();
+            glow.off();
             return false;
         }
         int distance = m.box().distanceToEdge(side, from.x(), from.y());
@@ -761,7 +748,7 @@ public final class Controller {
         horizontalRest = 0;
         source.start(touch);
         leftReturnEdge = false;
-        glowOff();
+        glow.off();
         hint = "";
         calibration.stopTour();
         synchronized (failureLock) {
@@ -847,7 +834,7 @@ public final class Controller {
                 // O texto sai do computador remoto por onde o ponteiro saiu e chega ao local.
                 program.arrival(side.opposite(), exit, PortalStreak.REMOTE_RGB);
                 if (m != null) {
-                    glowDisplay.arrived(side, m.box(), target, PortalStreak.LOCAL_RGB);
+                    glow.arrived(side, m.box(), target, PortalStreak.LOCAL_RGB);
                 }
             }
         } catch (RuntimeException e) {
@@ -927,7 +914,7 @@ public final class Controller {
     private void leaveCapture() {
         releaseHeld(); // antes da soltura, que precisa chegar por último
         capturing = false;
-        glowOff();
+        glow.off();
         if (!motionCaptured) {
             return;
         }
@@ -1255,7 +1242,7 @@ public final class Controller {
      */
     public void startCalibration() {
         calibrating = true;
-        glowOff();
+        glow.off();
     }
 
     /**
@@ -1301,14 +1288,14 @@ public final class Controller {
         int along = side.horizontal() ? p.y() : p.x();
         double strength =
                 portalReady && portals.contains(m, along)
-                        ? glowStrength(m.box().distanceToEdge(side, p.x(), p.y()))
+                        ? glow.strength(m.box().distanceToEdge(side, p.x(), p.y()))
                         : 0;
         if (strength == 0) {
-            glowOff();
+            glow.off();
             return;
         }
         Point touch = m.box().nearEdge(side, 0, along);
-        glow(new Glow(side, portals.strips(m), along, strength), arrival(m, touch), strength);
+        glow.show(new Glow(side, portals.strips(m), along, strength), arrival(m, touch), strength);
     }
 
     /**
@@ -1324,119 +1311,28 @@ public final class Controller {
         boolean ready = awayFromReturnEdge() && target != null && settings.get(Settings.GLOW);
         // O computador remoto, quando sabe, acende o próprio brilho: o ponto não ocupa o canal a
         // cada movimento (RF-152 e CA-46).
-        boolean itself = returnGlow(ready);
-        double strength = ready ? glowStrength(distance) : 0;
+        boolean itself = glow.returnGlow(ready);
+        double strength = ready ? glow.strength(distance) : 0;
         if (strength == 0) {
-            glow(null, null, 0);
+            glow.show(null, null, 0);
             return;
         }
         int along = side.horizontal() ? target.y() : target.x();
-        glow(
+        glow.show(
                 new Glow(side, List.of(Glow.Strip.of(primary.box(), side)), along, strength),
                 itself ? null : p,
                 strength);
     }
 
-    /**
-     * Pede ou dispensa o brilho de retorno calculado pelo computador remoto. Verdadeiro se ele o
-     * acende.
-     */
-    private boolean returnGlow(boolean on) {
-        if (on) {
-            remoteGlowsItself =
-                    program.returnGlow(
-                            side.opposite(),
-                            streak.remote(remoteGlowLook(settings)),
-                            settings.get(Settings.GLOW_DISTANCE));
-        } else if (remoteGlowsItself) {
-            remoteGlowsItself = false;
-            program.returnGlow(side.opposite(), streak.remote(remoteGlowLook(settings)), 0);
-        }
-        return remoteGlowsItself;
-    }
-
-    /** Zero sem o brilho ou fora da distância dele; em degraus, para poupar atualizações. */
-    private double glowStrength(int distance) {
-        if (!settings.get(Settings.GLOW)) {
-            return 0;
-        }
-        return Glow.stepped(distance, settings.get(Settings.GLOW_DISTANCE));
-    }
-
-    private void glow(Glow local, Point remote, double strength) {
-        Glow.Look look = local == null ? null : streak.local(glowLook(settings));
-        if (!Objects.equals(local, glowShown) || !Objects.equals(look, lookShown)) {
-            glowShown = local;
-            lookShown = look;
-            glowDisplay.glow(local, look);
-        }
-        int level = remote == null ? 0 : Math.max(1, (int) Math.round(strength * 255));
-        Point spot = level == 0 ? null : remote;
-        if (level != remoteLevel || !Objects.equals(spot, remoteSpot)) {
-            remoteLevel = level;
-            remoteSpot = spot;
-            remoteOffResends = level == 0 ? GLOW_OFF_RESENDS : 0;
-            sendGlow();
-        }
-    }
-
-    /** Cor, concentração e espessura do brilho em vigor (RF-152). */
-    private static Glow.Look glowLook(Settings settings) {
-        return new Glow.Look(
-                settings.get(Settings.GLOW_COLOR),
-                settings.get(Settings.GLOW_CONCENTRATION),
-                settings.get(Settings.GLOW_THICKNESS));
-    }
-
-    /** No computador remoto, a cor dele, se as cores não forem iguais (RF-152). */
-    private static Glow.Look remoteGlowLook(Settings settings) {
-        Glow.Look look = glowLook(settings);
-        return settings.get(Settings.GLOW_SAME_COLOR)
-                ? look
-                : new Glow.Look(
-                        settings.get(Settings.GLOW_REMOTE_COLOR),
-                        look.concentration(),
-                        look.thickness());
-    }
-
-    private void glowOff() {
-        glow(null, null, 0);
-        returnGlow(false);
-    }
-
-    private void sendGlow() {
-        program.glow(
-                side.opposite(),
-                streak.remote(remoteGlowLook(settings)),
-                entry(),
-                remoteSpot != null ? remoteSpot : new Point(0, 0),
-                remoteLevel);
-    }
-
-    /**
-     * A cada verificação: apaga o brilho que não cabe mais na situação e repete o do computador
-     * remoto, que vai sem confirmação e se apaga sozinho se deixar de chegar.
-     */
+    /** A cada verificação: o brilho só cabe com a captura ou com os portais prontos para uso. */
     private void keepGlow() {
-        boolean possible =
+        glow.keep(
                 capturing
                         || armed
                                 && !suspended
                                 && !calibrating
                                 && state == ControlState.LOCAL
-                                && !failed;
-        if (!possible || !settings.get(Settings.GLOW)) {
-            glowOff();
-        }
-        if (remoteGlowsItself) {
-            returnGlow(true); // aparência e distância novas chegam ao computador remoto
-        }
-        if (remoteLevel > 0 || remoteOffResends > 0) {
-            if (remoteLevel == 0) {
-                remoteOffResends--;
-            }
-            sendGlow();
-        }
+                                && !failed);
     }
 
     // ---------------------------------------------------------------- apoio
