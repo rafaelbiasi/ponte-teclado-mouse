@@ -22,6 +22,10 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- O hook de pre-commit usa outra pasta, para não interferir na IDE nem em uma execução aberta -->
         <kvm.build.directory>${project.basedir}/target</kvm.build.directory>
+        <!-- Preenchido pelo JaCoCo; vazio quando ele não roda -->
+        <argLine></argLine>
+        <errorprone.version>2.53.0</errorprone.version>
+        <nullaway.version>0.14.4</nullaway.version>
     </properties>
 
     <dependencies>
@@ -42,6 +46,13 @@
             <groupId>com.formdev</groupId>
             <artifactId>flatlaf</artifactId>
             <version>3.8</version>
+        </dependency>
+
+        <!-- @Nullable, conferido pelo NullAway na compilação -->
+        <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+            <version>1.0.1</version>
         </dependency>
 
         <dependency>
@@ -101,7 +112,47 @@
                 <configuration>
                     <release>21</release>
                     <encoding>UTF-8</encoding>
+                    <!-- Error Prone e NullAway: erros comuns e nulos não previstos param a compilação.
+                         Precisam das opções de .mvn/jvm.config -->
+                    <compilerArgs>
+                        <arg>-XDcompilePolicy=simple</arg>
+                        <!-- Exigido pelo Error Prone no JDK 21 -->
+                        <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
+                        <arg>-Xmaxerrs</arg>
+                        <arg>10000</arg>
+                        <arg>-Xmaxwarns</arg>
+                        <arg>10000</arg>
+                        <arg>--should-stop=ifError=FLOW</arg>
+                        <arg>-Xplugin:ErrorProne -XepDisableWarningsInGeneratedCode -Xep:OperatorPrecedence:OFF -Xep:NullAway:ERROR -XepOpt:NullAway:OnlyNullMarked=true -XepOpt:NullAway:JSpecifyMode=false</arg>
+                    </compilerArgs>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>com.google.errorprone</groupId>
+                            <artifactId>error_prone_core</artifactId>
+                            <version>${errorprone.version}</version>
+                        </path>
+                        <path>
+                            <groupId>com.uber.nullaway</groupId>
+                            <artifactId>nullaway</artifactId>
+                            <version>${nullaway.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
                 </configuration>
+                <executions>
+                    <execution>
+                        <!-- Nos testes, só o Error Prone: um nulo inesperado já faz o teste falhar -->
+                        <id>default-testCompile</id>
+                        <configuration>
+                            <compilerArgs>
+                                <arg>-XDcompilePolicy=simple</arg>
+                                <!-- Exigido pelo Error Prone no JDK 21 -->
+                                <arg>-XDaddTypeAnnotationsToSymbol=true</arg>
+                                <arg>--should-stop=ifError=FLOW</arg>
+                                <arg>-Xplugin:ErrorProne -XepDisableWarningsInGeneratedCode -Xep:OperatorPrecedence:OFF -Xep:NullAway:OFF</arg>
+                            </compilerArgs>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -109,12 +160,32 @@
                 <version>3.5.5</version>
                 <configuration>
                     <!-- Os testes conferem os textos em português, qualquer que seja o idioma do Windows (RF-149) -->
-                    <argLine>--enable-native-access=ALL-UNNAMED -Duser.language=pt -Duser.country=BR</argLine>
+                    <argLine>@{argLine} --enable-native-access=ALL-UNNAMED -Duser.language=pt -Duser.country=BR</argLine>
                     <systemPropertyVariables>
                         <!-- Onde os testes deixam avisos para o hook e o CI. -->
                         <kvm.saida>${project.build.directory}</kvm.saida>
                     </systemPropertyVariables>
                 </configuration>
+            </plugin>
+            <plugin>
+                <!-- Cobertura dos testes: relatório em target/site/jacoco/index.html, gerado no verify -->
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.16</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

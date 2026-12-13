@@ -1,9 +1,10 @@
-package br.com.rafaelbiasi.kvm;
+package br.com.rafaelbiasi.kvm.base;
 
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Versão desta execução (RF-146). O build grava em {@code versao.properties} a versão do projeto e
@@ -53,7 +54,7 @@ public final class Version {
     }
 
     /** Nulo se vazio ou não preenchido pelo build, quando ainda tem a forma {@code ${...}}. */
-    private static String value(Properties p, String key) {
+    private static @Nullable String value(Properties p, String key) {
         String v = p.getProperty(key, "").strip();
         return v.isEmpty() || v.contains("${") ? null : v;
     }

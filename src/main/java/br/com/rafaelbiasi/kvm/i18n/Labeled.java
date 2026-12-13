@@ -1,6 +1,4 @@
-package br.com.rafaelbiasi.kvm.core;
-
-import br.com.rafaelbiasi.kvm.i18n.Texts;
+package br.com.rafaelbiasi.kvm.i18n;
 
 /**
  * Opção com um texto para a interface. Nas constantes, o texto vem da chave {@code

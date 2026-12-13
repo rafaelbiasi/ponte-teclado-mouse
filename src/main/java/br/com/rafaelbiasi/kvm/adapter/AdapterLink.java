@@ -1,6 +1,6 @@
 package br.com.rafaelbiasi.kvm.adapter;
 
-import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.core.MotionTimes;
 import br.com.rafaelbiasi.kvm.core.RemoteSink;
 import br.com.rafaelbiasi.kvm.core.Report;

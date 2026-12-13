@@ -1,4 +1,4 @@
-package br.com.rafaelbiasi.kvm;
+package br.com.rafaelbiasi.kvm.base;
 
 import java.io.IOException;
 import java.nio.file.DirectoryNotEmptyException;

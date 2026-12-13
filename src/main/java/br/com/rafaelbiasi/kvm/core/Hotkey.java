@@ -4,7 +4,9 @@ import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /** Atalho formado por modificadoras, de qualquer lado, e uma tecla final (RF-65). */
 public record Hotkey(int modifiers, int vk) {
@@ -83,7 +85,7 @@ public record Hotkey(int modifiers, int vk) {
     }
 
     /** Motivo pelo qual a combinação não pode ser usada, ou {@code null}. */
-    public String problem() {
+    public @Nullable String problem() {
         if (none()) {
             return null;
         }
@@ -110,7 +112,7 @@ public record Hotkey(int modifiers, int vk) {
         int vk = 0;
         for (String part : text.split("\\+")) {
             String p = part.trim();
-            switch (p.toLowerCase()) {
+            switch (p.toLowerCase(Locale.ROOT)) { // em turco, "SHIFT" viraria "shıft"
                 case "ctrl" -> modifiers |= CTRL;
                 case "shift" -> modifiers |= SHIFT;
                 case "alt" -> modifiers |= ALT;

@@ -3,11 +3,19 @@ package br.com.rafaelbiasi.kvm.channel;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class MessageTest {
+    /** O byte do tipo, para montar mensagens à mão. */
+    private static byte id(Message.Kind kind) {
+        return (byte) kind.id;
+    }
+
     @Test
     void everyMessageSurvivesEncoding() {
         List<Message> all =
@@ -55,6 +63,27 @@ class MessageTest {
         for (Message m : all) {
             assertEquals(m, Message.decode(Message.encode(m), Message.MAX_FILE_MESSAGE));
         }
+        // Uma mensagem ou um tipo novo precisa de um exemplo acima.
+        Set<Class<?>> covered = new HashSet<>();
+        Set<Message.Kind> kinds = EnumSet.noneOf(Message.Kind.class);
+        for (Message m : all) {
+            covered.add(m.getClass());
+            kinds.add(Message.kind(m));
+        }
+        assertEquals(Set.of(Message.class.getPermittedSubclasses()), covered);
+        assertEquals(EnumSet.allOf(Message.Kind.class), kinds);
+    }
+
+    @Test
+    void eachKindHasItsOwnNumber() { // Anexo B
+        Set<Integer> ids = new HashSet<>();
+        for (Message.Kind k : Message.Kind.values()) {
+            assertTrue(k.id > 0 && k.id < 256, k + " cabe em um byte");
+            assertTrue(ids.add(k.id), k + " repete um número");
+            assertEquals(k, Message.Kind.of(k.id));
+        }
+        assertNull(Message.Kind.of(0));
+        assertThrows(IllegalArgumentException.class, () -> Message.decode(new byte[] {0}));
     }
 
     @Test
@@ -80,7 +109,8 @@ class MessageTest {
     @Test
     void receivedFileNameIsPlainText() { // RF-139, RF-160
         byte[] bytes =
-                Message.encode(new Message.FileOffer(1, 1, new byte[32], "<html>a‮b\u0007.txt"));
+                Message.encode(
+                        new Message.FileOffer(1, 1, new byte[32], "<html>a\u202Eb\u0007.txt"));
         Message.FileOffer o = (Message.FileOffer) Message.decode(bytes);
         assertEquals("html>ab.txt", o.name());
         assertFalse(o.toString().contains("html"), "o registro não mostra o nome cru");
@@ -90,20 +120,20 @@ class MessageTest {
     @Test
     void confirmationLimitGoesOnlyWhenPresentAndWithinBounds() { // RF-136, RF-154, RF-121
         assertArrayEquals(
-                new byte[] {Message.CLIPBOARD_RULES, 3},
+                new byte[] {id(Message.Kind.CLIPBOARD_RULES), 3},
                 Message.encode(new Message.ClipboardRules(true, true)),
                 "sem o limite, igual ao formato anterior");
         assertEquals(
                 new Message.ClipboardRules(true, false, 0),
-                Message.decode(new byte[] {Message.CLIPBOARD_RULES, 1}));
+                Message.decode(new byte[] {id(Message.Kind.CLIPBOARD_RULES), 1}));
         assertEquals(
                 new Message.ClipboardRules(true, true, 300),
-                Message.decode(new byte[] {Message.CLIPBOARD_RULES, 3, 1, 44}));
+                Message.decode(new byte[] {id(Message.Kind.CLIPBOARD_RULES), 3, 1, 44}));
         for (byte[] invalid :
                 new byte[][] {
-                    {Message.CLIPBOARD_RULES, 3, 0, 0},
-                    {Message.CLIPBOARD_RULES, 3, 0x10, 1},
-                    {Message.CLIPBOARD_RULES, 3, 1}
+                    {id(Message.Kind.CLIPBOARD_RULES), 3, 0, 0},
+                    {id(Message.Kind.CLIPBOARD_RULES), 3, 0x10, 1},
+                    {id(Message.Kind.CLIPBOARD_RULES), 3, 1}
                 }) {
             assertThrows(IllegalArgumentException.class, () -> Message.decode(invalid));
         }
@@ -138,10 +168,12 @@ class MessageTest {
                 () -> Message.decode(tooBig, Message.MAX_BULK_SIZE + 1));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> Message.decode(new byte[] {Message.CLIPBOARD_TEXT, (byte) 0xC3, 0x28}));
+                () ->
+                        Message.decode(
+                                new byte[] {id(Message.Kind.CLIPBOARD_TEXT), (byte) 0xC3, 0x28}));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> Message.decode(new byte[] {Message.CLIPBOARD_RULES, 4}));
+                () -> Message.decode(new byte[] {id(Message.Kind.CLIPBOARD_RULES), 4}));
     }
 
     @Test
@@ -164,10 +196,10 @@ class MessageTest {
         assertThrows(IllegalArgumentException.class, () -> Message.decode(new byte[] {42}));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> Message.decode(new byte[] {Message.SCREENS, 17}));
+                () -> Message.decode(new byte[] {id(Message.Kind.SCREENS), 17}));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> Message.decode(new byte[] {Message.RETURN_GLOW, 0x03, (byte) 0xE9}),
+                () -> Message.decode(new byte[] {id(Message.Kind.RETURN_GLOW), 0x03, (byte) 0xE9}),
                 "alcance acima de 1000 px");
     }
 
@@ -201,7 +233,7 @@ class MessageTest {
 
     @Test
     void receivedTextLosesDirectionOverrides() { // RF-139
-        String spoofed = "Windows‮eboda‏";
+        String spoofed = "Windows\u202Eeboda\u200F";
         Message.Status st =
                 (Message.Status)
                         Message.decode(

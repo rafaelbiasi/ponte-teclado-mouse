@@ -5,15 +5,16 @@ import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.adapter.SerialTransport;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.core.ButtonMode;
 import br.com.rafaelbiasi.kvm.core.Hotkey;
-import br.com.rafaelbiasi.kvm.core.Labeled;
 import br.com.rafaelbiasi.kvm.core.Monitor;
 import br.com.rafaelbiasi.kvm.core.PortalEdges;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.core.Screen;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
+import br.com.rafaelbiasi.kvm.i18n.Labeled;
 import br.com.rafaelbiasi.kvm.i18n.Language;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import com.formdev.flatlaf.FlatClientProperties;
@@ -428,7 +429,7 @@ final class SettingsDialog {
                     g2.setRenderingHint(
                             RenderingHints.KEY_TEXT_ANTIALIASING,
                             RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                    Theme.Palette p = Appearance.palette();
+                    Palette p = Appearance.palette();
                     g2.setColor(p.accent());
                     g2.fillOval(x, y, SIZE - 1, SIZE - 1);
                     g2.setColor(p.onAccent());

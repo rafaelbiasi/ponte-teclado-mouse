@@ -2,6 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Idas e voltas seguidas pelo portal. {@link #ROUNDS} delas em {@link #WINDOW} ligam as cores
@@ -21,7 +22,7 @@ final class PortalStreak {
     private final Deque<Long> rounds = new ArrayDeque<>();
 
     /** Horário da ida pelo portal em andamento; nulo se a ida foi pelo atalho ou não houve. */
-    private Long entered;
+    private @Nullable Long entered;
 
     private boolean on;
 

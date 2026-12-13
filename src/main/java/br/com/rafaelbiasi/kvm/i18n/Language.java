@@ -1,12 +1,11 @@
 package br.com.rafaelbiasi.kvm.i18n;
 
-import br.com.rafaelbiasi.kvm.core.Labeled;
 import java.util.Locale;
 
 /** Idioma da interface (RF-149). */
 public enum Language implements Labeled {
     /** O do Windows, se for um dos disponíveis; senão, o inglês. */
-    SYSTEM(null, null),
+    SYSTEM(Locale.ROOT, ""), // sem uso: resolve() e label() não leem os dele
     EN_US(Locale.of("en", "US"), "English (US)"),
     ES_MX(Locale.of("es", "MX"), "Español (México)"),
     PT_BR(Locale.of("pt", "BR"), "Português (Brasil)");

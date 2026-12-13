@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Textos da interface, das mensagens e do registro no idioma em uso (RF-149), lidos de {@code
@@ -46,7 +47,7 @@ public final class Texts {
      * argumento, e {@code %%}, o símbolo de porcentagem. Uma chave ausente volta como o próprio
      * nome, para que a falta de um texto nunca interrompa a aplicação.
      */
-    public static String get(String key, Object... args) {
+    public static String get(String key, @Nullable Object... args) {
         String text = texts.get(key);
         if (text == null) {
             return key;

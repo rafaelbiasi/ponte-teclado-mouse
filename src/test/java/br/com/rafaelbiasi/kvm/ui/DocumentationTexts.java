@@ -1,9 +1,10 @@
 package br.com.rafaelbiasi.kvm.ui;
 
 import br.com.rafaelbiasi.kvm.Main;
-import br.com.rafaelbiasi.kvm.Version;
+import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.i18n.Language;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
@@ -96,8 +97,8 @@ final class DocumentationTexts {
         out.add("");
         out.add("[Temas]");
         for (Theme t : Theme.values()) {
-            if (t.palette() != null) {
-                Theme.Palette p = t.palette();
+            if (Palette.of(t) != null) {
+                Palette p = Palette.of(t);
                 out.add(
                         t.label()
                                 + ": "

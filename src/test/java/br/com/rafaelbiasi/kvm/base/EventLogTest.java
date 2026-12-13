@@ -1,4 +1,4 @@
-package br.com.rafaelbiasi.kvm;
+package br.com.rafaelbiasi.kvm.base;
 
 import static org.junit.jupiter.api.Assertions.*;
 

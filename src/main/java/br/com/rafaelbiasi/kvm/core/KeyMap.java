@@ -2,6 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import java.util.HashMap;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Conversão da tecla física (scan code do conjunto 1) para os códigos do computador remoto (Anexos
@@ -131,7 +132,7 @@ public final class KeyMap {
     private KeyMap() {}
 
     /** {@code null} se a tecla não tiver correspondência. */
-    public static Target lookup(int vk, int scan, boolean extended) {
+    public static @Nullable Target lookup(int vk, int scan, boolean extended) {
         Integer media = MEDIA.get(vk);
         if (media != null) {
             return new Target(Kind.MEDIA, media);

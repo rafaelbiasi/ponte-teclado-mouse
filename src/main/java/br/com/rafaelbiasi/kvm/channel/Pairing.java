@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.function.Consumer;
 import javax.crypto.KeyAgreement;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Identidade deste computador no canal e a do computador pareado (RF-142 e RF-143). A identidade é
@@ -29,7 +30,7 @@ public final class Pairing {
     /** Onde a identidade fica gravada. */
     public interface Vault {
         /** Conteúdo gravado; nulo se ainda não houver. */
-        byte[] read() throws IOException;
+        byte @Nullable [] read() throws IOException;
 
         void write(byte[] data) throws IOException;
 
@@ -53,14 +54,14 @@ public final class Pairing {
 
     private final PrivateKey privateKey;
     private final byte[] publicKey;
-    private byte[] trusted;
+    private byte @Nullable [] trusted;
 
     private Pairing(
             Vault vault,
             boolean persistent,
             PrivateKey privateKey,
             byte[] publicKey,
-            byte[] trusted) {
+            byte @Nullable [] trusted) {
         this.vault = vault;
         this.persistent = persistent;
         this.privateKey = privateKey;
@@ -115,10 +116,10 @@ public final class Pairing {
     public static Pairing inMemory() {
         return load(
                 new Vault() {
-                    private byte[] data;
+                    private byte @Nullable [] data;
 
                     @Override
-                    public byte[] read() {
+                    public byte @Nullable [] read() {
                         return data;
                     }
 
@@ -239,7 +240,7 @@ public final class Pairing {
         PrivateKey key =
                 KeyFactory.getInstance("X25519").generatePrivate(new PKCS8EncodedKeySpec(secret));
         byte[] pub = in.readNBytes(KEY);
-        byte[] trusted = in.readBoolean() ? in.readNBytes(KEY) : null;
+        byte @Nullable [] trusted = in.readBoolean() ? in.readNBytes(KEY) : null;
         if (pub.length != KEY || trusted != null && trusted.length != KEY || in.available() > 0) {
             throw new IOException(Texts.get("pairing.incomplete"));
         }

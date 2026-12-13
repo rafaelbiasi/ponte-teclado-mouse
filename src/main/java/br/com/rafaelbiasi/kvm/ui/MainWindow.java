@@ -1,15 +1,15 @@
 package br.com.rafaelbiasi.kvm.ui;
 
 import br.com.rafaelbiasi.kvm.Application;
-import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.Main;
-import br.com.rafaelbiasi.kvm.Version;
 import br.com.rafaelbiasi.kvm.adapter.AdapterLink;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Parameters;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Phase;
+import br.com.rafaelbiasi.kvm.adapter.LocalChannel;
 import br.com.rafaelbiasi.kvm.adapter.SerialTransport;
+import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
-import br.com.rafaelbiasi.kvm.channel.LocalChannel;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Controller;
@@ -476,7 +476,7 @@ public final class MainWindow {
                                         : "mainWindow.portalsDisarmed")
                         : "";
         state.setText(s.label() + portals);
-        Theme.Palette colors = Appearance.palette();
+        Palette colors = Appearance.palette();
         state.setForeground(colors.state(s));
         String icon = s + "/" + controller.armed() + "/" + Appearance.applied();
         if (!icon.equals(shownIcon)) {

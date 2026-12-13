@@ -1,9 +1,9 @@
 package br.com.rafaelbiasi.kvm.config;
 
 import br.com.rafaelbiasi.kvm.core.*;
+import br.com.rafaelbiasi.kvm.i18n.Labeled;
 import br.com.rafaelbiasi.kvm.i18n.Language;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
-import br.com.rafaelbiasi.kvm.ui.Theme;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -16,6 +16,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 
 /** Configurações da seção 5, mantidas em arquivo. Pode ser lida de qualquer thread. */
 public final class Settings {
@@ -618,13 +619,15 @@ public final class Settings {
     public record Conflict(String message, List<Setting<?>> settings) {}
 
     /** Explica a incompatibilidade entre valores individualmente válidos, ou {@code null}. */
-    public static String conflict(Map<Setting<?>, Object> candidate, List<Monitor> monitors) {
+    public static @Nullable String conflict(
+            Map<Setting<?>, Object> candidate, List<Monitor> monitors) {
         Conflict c = conflicting(candidate, monitors);
         return c == null ? null : c.message();
     }
 
     /** A incompatibilidade entre valores individualmente válidos, ou {@code null}. */
-    public static Conflict conflicting(Map<Setting<?>, Object> candidate, List<Monitor> monitors) {
+    public static @Nullable Conflict conflicting(
+            Map<Setting<?>, Object> candidate, List<Monitor> monitors) {
         int ready = value(candidate, READY_DISTANCE);
         int corner = value(candidate, CORNER);
         Side side = value(candidate, SIDE);

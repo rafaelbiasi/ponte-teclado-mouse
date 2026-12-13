@@ -30,6 +30,9 @@ formato. `package` gera `target/kvm.jar`. O penúltimo refaz as imagens de `docs
 desatualizadas (`DocumentationImagesCurrentTest`). O `mvnw` é o Maven Wrapper: usa o Maven 3.9.16,
 baixado na primeira vez para `~/.m2/wrapper`, e precisa só do Java.
 
+A compilação passa pelo Error Prone, com as opções de `.mvn/jvm.config`: os avisos dele não param o build, os erros
+sim. O `verify` também gera a cobertura dos testes, pelo JaCoCo, em `target/site/jacoco/index.html`.
+
 O último são os testes de aceitação em laço (`src/test/java/.../loopback`, Anexo C.8 da especificação): o adaptador
 real com as duas pontas do cabo neste computador. Não rodam no commit nem no CI; só quando o usuário pedir.
 
@@ -39,18 +42,23 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 
 | Pacote | Conteúdo |
 |---|---|
-| raiz | `Main`, `Application` (liga as partes, vigia a captura e encerra), `EventLog` e `StoredData` (arquivos gravados pela aplicação e sua remoção) |
-| `core` | Regras. `Controller` decide, com `RemoteKeyboard` (teclado no computador remoto), `LockSync` (Num, Caps e Scroll Lock), `RemoteProgram` (o que o programa do computador remoto informa), `PositionSource` (fontes de posição), `LateMoves` (movimentos em trânsito) e `CalibrationMoves` (movimentos da calibração); `RemotePointer` e `ScreenLayout` cuidam do ponteiro e das telas remotas; `Glow` descreve o brilho na borda |
-| `adapter` | `Ch9329` e `Exchange` (protocolo), `AdapterLink` (fila de envio), `ConnectionManager` (conexão, busca e reconexão) |
+| raiz | `Main` e `Application` (liga as partes, vigia a captura e encerra) |
+| `base` | `EventLog` e `LogFile` (registro na memória e em arquivo), `Version` e `StoredData` (arquivos gravados pela aplicação e sua remoção) |
+| `core` | Regras. `Controller` decide, com `RemoteKeyboard` (teclado no computador remoto), `LockSync` (Num, Caps e Scroll Lock), `RemoteProgram` (o que o programa do computador remoto informa), `PositionSource` (fontes de posição), `LateMoves` (movimentos em trânsito), `CalibrationMoves` (movimentos da calibração), `GlowControl` (brilho mostrado e pedido ao computador remoto), `SessionWatch` (sessão do Windows suspensa e sua volta), `Drain` (teclas e botões retidos até a soltura), `Crossing` (etapas da ida e da volta) e `Hints` (orientações enquanto algo espera a soltura); `RemotePointer`, `RemoteMouse` (botões e rodas) e `ScreenLayout` cuidam do ponteiro e das telas remotas; `Glow` descreve o brilho na borda |
+| `adapter` | `Ch9329` e `Exchange` (protocolo), `AdapterLink` (fila de envio), `ConnectionManager` (conexão, busca e reconexão), `LocalChannel` (o canal pelo adaptador, no computador local) |
 | `windows` | `WindowsInput` (ganchos, Raw Input e eventos do sistema), `SystemCursor`, `SingleInstance`, `Guard`, `WindowsClipboard`, `WindowsVault` e `EdgeGlowWindow` (brilho na borda) (nos dois papéis); no papel de computador remoto, `WindowsHidPort` e `WindowsRemoteDesktop` |
-| `channel` | Canal com o programa do computador remoto: `Segment` e `Message` (formato), `Endpoint` (apresentação e cifra), `ReliableStream` (fragmentos, confirmação e reenvio), `Handshake` (troca de chaves), `Pairing` (identidade e pareamento), `SessionKeys` (cifra), `LocalChannel` (lado local) |
+| `channel` | Canal com o programa do computador remoto: `Segment` e `Message` (formato), `Endpoint` (apresentação e cifra), `ReliableStream` (fragmentos, confirmação e reenvio), `Handshake` (troca de chaves), `Pairing` (identidade e pareamento) e `SessionKeys` (cifra) |
 | `remote` | Papel de computador remoto: `RemoteAgent` e `RemoteApplication`, sem dependência do Windows |
 | `clipboard` | `ClipboardSync`: copiar e colar pelo canal, igual nos dois papéis e sem dependência do Windows |
 | `files` | `FileTransfer` (envio e recebimento, com a retomada) e `FileNames` (nomes recebidos): arquivos pelo canal, iguais nos dois papéis e sem dependência do Windows |
-| `config` | `Settings`: todas as configurações, com padrão, limites e conflitos |
-| `ui` | Janelas e bandeja; `Theme` (paletas dos temas) e `Appearance` (aplica o tema e reúne cartões, títulos e botões de destaque) |
-| `i18n` | `Language` (idiomas e o do sistema) e `Texts` (textos de `textos_<idioma>.properties`, em `src/main/resources`) |
+| `config` | `Settings`: todas as configurações, com padrão, limites e conflitos; `Theme` (temas que podem ser escolhidos) |
+| `ui` | Janelas e bandeja; `Palette` (cores de cada tema) e `Appearance` (aplica o tema e reúne cartões, títulos e botões de destaque) |
+| `i18n` | `Language` (idiomas e o do sistema) e `Texts` (textos de `textos_<idioma>.properties`, em `src/main/resources`); `Labeled` (opção com texto) |
 
+- Cada pacote só usa os das camadas abaixo dele: `i18n`, `base`, `core` e `config`, `channel`, `clipboard` e
+  `files`, `adapter`, `remote`, `windows` e, por último, `ui` e a raiz. Na mesma camada, só `core` e `config`, e
+  `ui` e a raiz, usam um ao outro. `ArchitectureTest` confere isso e onde cada biblioteca pode ser usada; um pacote
+  novo precisa entrar nas camadas dele.
 - `core` não usa Windows nem porta serial. Ele fala com o exterior por `LocalDesktop` e `RemoteSink`, simulados nos
   testes por `Bench`.
 - Uma configuração nova é uma constante em `Settings`, incluída em `Settings.ALL`. A janela de configurações a mostra
@@ -96,7 +104,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
   tratá-lo como resposta inválida, que derrubaria a conexão.
 - **Canal:** nunca é falha (RF-121). O canal é atendido pela thread `adaptador` entre os comandos, e o `Controller`
   recebe as informações dele pela thread de captura, por `input.post`. Mensagens grandes, como o texto da área de
-  transferência, vão por `Endpoint.sendBulk`, que só usa o canal quando nada mais tem a enviar (RF-135).
+  transferência, vão por `Endpoint.bulk()`, que só usa o canal quando nada mais tem a enviar (RF-135).
 - **Blocos do canal seguidos:** o CH9329 responde `86` a um bloco do canal e mesmo assim o perde, se o próximo chegar
   antes dessa resposta ou se o outro sentido estiver muito ocupado (Anexo A.9). Por isso, um bloco só vai depois da
   resposta do anterior, e as confirmações dos dados de menor prioridade são acumuladas fora do controle.
@@ -132,6 +140,11 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
   arquivo de configurações e as opções de linha de comando não mudam com o idioma.
 - README em inglês e LEIAME em português, com o mesmo conteúdo.
 - Comentários curtos, que expliquem o motivo, com o requisito quando ajudar, como `(RF-59)`.
+- Os pacotes `i18n`, `base`, `core`, `config`, `channel`, `clipboard` e `files` são `@NullMarked` (no
+  `package-info.java`): nada neles é nulo, salvo o marcado com `@Nullable` (JSpecify), e o NullAway confere na
+  compilação. Um campo preenchido fora do construtor, mas sempre antes do uso, leva
+  `@SuppressWarnings("NullAway.Init")`; uma suposição que o código já faz, como um ponto sempre dentro das telas, vira
+  `Objects.requireNonNull`. Os demais pacotes ainda não são conferidos; os testes, nunca.
 - Sem novas dependências sem necessidade clara.
 - Uma mudança de regra ou correção de erro vem com teste. O nome do teste descreve o comportamento.
 - O registro nunca contém o que o usuário digita, e a aplicação não usa a rede.
