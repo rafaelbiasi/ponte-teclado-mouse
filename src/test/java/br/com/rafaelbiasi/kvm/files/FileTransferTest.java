@@ -229,7 +229,7 @@ class FileTransferTest {
 
     @Test
     void transferContinuesAfterTheCableIsRemovedAndArrivesIdentical()
-            throws IOException { // RF-161, CA-87 (CE-17)
+            throws IOException { // RF-161, CA-87
         allowBothWays();
         Path big = file("dados.bin", 500 << 10, 6);
         send(local, big);
@@ -278,7 +278,7 @@ class FileTransferTest {
 
     @Test
     void receivedNameStaysInsideTheFolderAndNeverReplacesAFile()
-            throws IOException { // RF-160, CA-88 (CE-18)
+            throws IOException { // RF-160, CA-88
         allowBothWays();
         Files.createDirectories(remote.folder);
         Files.writeString(remote.folder.resolve("nota.txt"), "original");

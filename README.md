@@ -15,9 +15,8 @@ The idea is to gain productivity by combining a program with a physical device:
 
 Nothing needs to be installed on the remote computer. Optionally, the same application can run there, in the remote
 computer role: both sides talk through the adapter itself, and the monitors and the real pointer position are reported
-automatically. Text can also be copied and pasted between the two computers, in the directions allowed on the local
-computer. Other features are
-[under study](docs/evolucao-comunicacao-bidirecional.md) (in Portuguese). The current behavior is defined in the
+automatically. Text can also be copied and pasted, and small files sent, between the two computers, in the directions
+allowed on the local computer. The current behavior is defined in the
 [functional specification](docs/especificacao-funcional.md) (in Portuguese).
 
 The application is available in English, Spanish (Mexico) and Portuguese (Brazil).
