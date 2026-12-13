@@ -3,6 +3,8 @@ package br.com.rafaelbiasi.kvm.config;
 import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.rafaelbiasi.kvm.core.Hotkey;
+import br.com.rafaelbiasi.kvm.core.JigglePath;
+import br.com.rafaelbiasi.kvm.core.JigglePattern;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
 import java.io.IOException;
@@ -117,6 +119,54 @@ class SettingsTest {
     }
 
     @Test
+    void theFormerToggleShortcutBecomesTheLockShortcut() throws IOException { // RF-166
+        Path file = dir.resolve("atalho.properties");
+        Files.writeString(file, "atalho.alternar=Ctrl+Alt+F8\n");
+        assertEquals(Hotkey.parse("Ctrl+Alt+F8"), new Settings(file).get(Settings.HOTKEY_LOCK));
+        Files.writeString(file, "atalho.alternar=\n");
+        assertTrue(new Settings(file).get(Settings.HOTKEY_LOCK).none(), "desligado continua");
+        Files.writeString(file, "atalho.alternar=Ctrl+Alt+F8\natalho.travar=Ctrl+Alt+F7\n");
+        assertEquals(
+                Hotkey.parse("Ctrl+Alt+F7"),
+                new Settings(file).get(Settings.HOTKEY_LOCK),
+                "a escolha nova prevalece");
+        assertEquals(
+                Hotkey.parse("Ctrl+Alt+Shift+F11"), new Settings(null).get(Settings.HOTKEY_LOCK));
+    }
+
+    @Test
+    void theRandomIntervalNeedsTheMinimumUpToTheMaximum() { // RF-168
+        Map<Setting<?>, Object> random =
+                Map.of(
+                        Settings.JIGGLE_TIMING,
+                        Settings.JiggleTiming.RANDOM,
+                        Settings.JIGGLE_MIN,
+                        90,
+                        Settings.JIGGLE_MAX,
+                        60);
+        assertEquals(
+                List.of(Settings.JIGGLE_MIN, Settings.JIGGLE_MAX),
+                Settings.conflicting(random, List.of()).settings());
+        Map<Setting<?>, Object> fixed = new java.util.HashMap<>(random);
+        fixed.put(Settings.JIGGLE_TIMING, Settings.JiggleTiming.FIXED);
+        assertNull(Settings.conflict(fixed, List.of()), "com o intervalo fixo, não valem");
+        Map<Setting<?>, Object> equal = new java.util.HashMap<>(random);
+        equal.put(Settings.JIGGLE_MAX, 90);
+        assertNull(Settings.conflict(equal, List.of()));
+    }
+
+    @Test
+    void theJigglerIsOffAtStartAndMovesASquareEveryMinute() { // RF-167, RF-168
+        Settings s = new Settings(null);
+        assertFalse(s.get(Settings.JIGGLE_ON_START));
+        assertEquals(JigglePattern.SQUARE, s.get(Settings.JIGGLE_PATTERN));
+        assertEquals(Settings.JiggleTiming.FIXED, s.get(Settings.JIGGLE_TIMING));
+        assertEquals(60, s.get(Settings.JIGGLE_INTERVAL));
+        JigglePath custom = s.get(Settings.JIGGLE_CUSTOM);
+        assertEquals(custom, Settings.JIGGLE_CUSTOM.parse(Settings.JIGGLE_CUSTOM.format(custom)));
+    }
+
+    @Test
     void filesAreOffByDefaultAndTheFolderMustBeAbsolute() { // RF-158, RF-160
         Settings s = new Settings(null);
         assertFalse(s.get(Settings.FILES_TO_REMOTE));
@@ -148,15 +198,14 @@ class SettingsTest {
         assertThrows(IllegalArgumentException.class, () -> Settings.ADDRESS.parse("255"));
         assertThrows(
                 IllegalArgumentException.class, () -> Settings.HOTKEY_EMERGENCY.parse("Nenhum"));
-        assertThrows(IllegalArgumentException.class, () -> Settings.HOTKEY_TOGGLE.parse("F11"));
+        assertThrows(IllegalArgumentException.class, () -> Settings.HOTKEY_LOCK.parse("F11"));
         assertThrows(
                 IllegalArgumentException.class,
-                () -> Settings.HOTKEY_TOGGLE.parse("Ctrl+Alt+Delete"));
+                () -> Settings.HOTKEY_LOCK.parse("Ctrl+Alt+Delete"));
         assertNotNull(Settings.conflict(Map.of(Settings.RETURN_INSET, 32), List.of()));
         assertNotNull(
                 Settings.conflict(
-                        Map.of(Settings.HOTKEY_TOGGLE, Settings.HOTKEY_CAD.defaultValue),
-                        List.of()));
+                        Map.of(Settings.HOTKEY_LOCK, Settings.HOTKEY_CAD.defaultValue), List.of()));
         assertNull(Settings.conflict(Map.of(), List.of()));
     }
 
@@ -169,10 +218,10 @@ class SettingsTest {
                         .getFirst());
         assertTrue(
                 Settings.conflicting(
-                                Map.of(Settings.HOTKEY_TOGGLE, Settings.HOTKEY_CAD.defaultValue),
+                                Map.of(Settings.HOTKEY_LOCK, Settings.HOTKEY_CAD.defaultValue),
                                 List.of())
                         .settings()
-                        .contains(Settings.HOTKEY_TOGGLE));
+                        .contains(Settings.HOTKEY_LOCK));
         assertNull(Settings.conflicting(Map.of(), List.of()));
     }
 
@@ -203,7 +252,7 @@ class SettingsTest {
                         Settings.SCREENS,
                         Settings.SIDE,
                         Settings.HOTKEY_EMERGENCY,
-                        Settings.HOTKEY_TOGGLE,
+                        Settings.HOTKEY_LOCK,
                         Settings.ROLE,
                         Settings.LANGUAGE,
                         Settings.THEME,

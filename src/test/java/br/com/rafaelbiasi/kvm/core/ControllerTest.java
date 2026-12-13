@@ -173,28 +173,6 @@ class ControllerTest {
     }
 
     @Test
-    void toggleWorksWithoutPortalsAndRestoresPointer() { // CA-23
-        Bench b = new Bench();
-        b.controller.arm(false);
-        b.cursor = new Point(700, 300);
-        b.hotkeyDown(0x7A, 0x57);
-        assertFalse(b.controller.capturing(), "espera a soltura");
-        b.hotkeyUp(0x7A, 0x57);
-        assertTrue(b.controller.capturing());
-        b.move(-50, 20);
-        Point remote = b.controller.pointer().position();
-        b.hotkeyDown(0x7A, 0x57);
-        assertTrue(b.controller.capturing());
-        b.hotkeyUp(0x7A, 0x57);
-        assertFalse(b.controller.capturing());
-        assertEquals(new Point(700, 300), b.cursor);
-        b.hotkeyDown(0x7A, 0x57);
-        b.hotkeyUp(0x7A, 0x57);
-        assertTrue(b.controller.capturing());
-        assertEquals(remote, b.controller.pointer().position());
-    }
-
-    @Test
     void ctrlAltDelIsExactAndRestoresHeldKeys() { // CA-24, RF-63
         Bench b = new Bench();
         cross(b);

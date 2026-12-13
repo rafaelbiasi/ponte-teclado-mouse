@@ -43,6 +43,7 @@ Com o programa do computador remoto (seção 4.18), valem também, depois desses
 | Programa opcional no computador remoto com Windows: monitores, configurações e posição real do ponteiro | Programa do computador remoto em outros sistemas, como o Linux |
 | Copiar e colar texto entre os computadores, opcional, com o programa do computador remoto | |
 | Envio de arquivos pequenos entre os computadores, opcional, com o programa do computador remoto (RF-158) | |
+| Trava do ponteiro no computador atual (RF-166) e movimento automático do ponteiro do computador remoto (RF-167) | |
 
 ### 1.3 Premissas
 
@@ -218,7 +219,7 @@ stateDiagram-v2
   | Roda horizontal | Shift + roda vertical | Ignorar |
 
 - **RF-40.** Após uma ação equivalente, as teclas que o usuário mantém pressionadas continuam pressionadas no computador remoto. Mesmo ignorada, a entrada não age no computador local. Um botão lateral pressionado conta como "algo pressionado".
-- **RF-41.** Se houver movimentos acumulados para envio, somente a posição mais recente de uma sequência contínua precisa ser enviada. Deslocamentos relativos acumulados podem ser somados, mas não descartados. Passos seguidos da roda no mesmo sentido também podem ser somados. Cliques, roda e teclas **nunca** são descartados nem trocam de ordem em relação aos movimentos. Quando o ponteiro se move por deslocamentos e já há mais de 16 mensagens relativas aguardando envio, cada uma com até o deslocamento máximo por mensagem (seção 5.5), os novos movimentos do mouse são desconsiderados até a fila diminuir: a velocidade do ponteiro fica limitada, em vez de o atraso crescer (RQ-03).
+- **RF-41.** Se houver movimentos acumulados para envio, somente a posição mais recente de uma sequência contínua precisa ser enviada. Deslocamentos relativos acumulados podem ser somados, mas não descartados. Passos seguidos da roda no mesmo sentido também podem ser somados. Cliques, roda e teclas **nunca** são descartados nem trocam de ordem em relação aos movimentos. Quando o ponteiro se move por deslocamentos e já há mais de 16 mensagens relativas aguardando envio, cada uma com até o deslocamento máximo por mensagem (seção 5.6), os novos movimentos do mouse são desconsiderados até a fila diminuir: a velocidade do ponteiro fica limitada, em vez de o atraso crescer (RQ-03).
 
 ### 4.9 Uso do computador remoto: teclado
 
@@ -286,11 +287,15 @@ Só o teclado e o mouse do computador local controlam o computador remoto. Assim
 
 ### 4.12 Atalhos, emergência e liberação
 
-- **RF-62.** **Alternar controle** (Ctrl + Alt + Shift + F11 ⚙) passa o controle de um computador ao outro sem usar a borda:
-  - exige conexão saudável e a sessão do Windows disponível (RF-67), mas não portais armados;
-  - a troca ocorre quando o usuário solta todas as teclas e botões;
-  - o ponteiro surge na última posição que ocupava no computador de destino, mesmo fora do monitor local ou do monitor principal remoto;
-  - o monitor onde o ponteiro estava passa a ser o de origem.
+- **RF-62.** Removido: o atalho de alternar o controle deu lugar ao de travar o ponteiro (RF-166), com a mesma combinação. A ida e a volta são pela borda.
+- **RF-166.** **Travar o mouse no computador atual** (Ctrl + Alt + Shift + F11 ⚙, ou nenhum) trava o ponteiro no computador em que ele está, e o mesmo atalho o destrava:
+  - com o controle local, os portais não levam ao computador remoto, mesmo armados e prontos; eles continuam armados;
+  - com o controle do computador remoto, a borda de retorno não devolve o controle, inclusive com a posição real (RF-128), e um retorno pendente (RF-58) é cancelado;
+  - travado, não há brilho na borda (seção 4.19), pois nenhuma travessia aconteceria;
+  - o estado mostra "ponteiro travado", na janela principal e no ícone da bandeja, e o registro informa cada trava e destrava;
+  - a emergência e **Liberar controle** sempre devolvem o controle e tiram a trava (seção 1.1). Toda volta ao computador local, como por falha, desconexão ou mudança de sessão, também a tira: a trava no computador remoto não passa ao local. A trava no computador local continua depois de uma reconexão;
+  - a trava não é gravada: a aplicação sempre abre destravada.
+  - quem tinha mudado o atalho de alternar fica com a mesma combinação no de travar.
 - **RF-63.** **Enviar Ctrl+Alt+Del ao computador remoto** (Ctrl + Alt + Shift + F10 ⚙, ou botão) funciona com o controle em qualquer dos computadores e exige conexão saudável. O computador remoto recebe exatamente essa combinação. Depois dela, as teclas que o usuário ainda segura voltam a valer, se o computador remoto estiver no controle.
 - **RF-64.** **Emergência** (Ctrl + Alt + Shift + F12 ⚙) devolve o controle imediatamente, mesmo com outras teclas pressionadas. Fora do controle do computador remoto, a combinação não tem significado especial.
 - **RF-65.** Para todos os atalhos:
@@ -299,7 +304,7 @@ Só o teclado e o mouse do computador local controlam o computador remoto. Assim
   - cada atalho combina ao menos uma modificadora e uma tecla, sem repetir outro atalho nem usar uma combinação reservada pelo Windows;
   - o de emergência pode ser trocado, mas não desativado.
 - **RF-66.** O botão **Liberar controle** tem o mesmo efeito da emergência e está sempre disponível. Ambos levam o computador remoto ao estado neutro, mostram o ponteiro local, no monitor principal, e desarmam os portais. A conexão é mantida.
-- **RF-165.** Cada orientação para soltar teclas e botões, na travessia (RF-33), no retorno pendente (RF-58), na alternância (RF-62) e no reposicionamento (RF-104), fica na janela principal enquanto o que ela pede ainda espera. Ela some quando isso acontece ou é cancelado, quando o controle muda de computador, na falha e ao desconectar; o fim de uma não tira as outras. Com mais de uma à espera, aparece a mais recente; quando ela some, volta a anterior.
+- **RF-165.** Cada orientação para soltar teclas e botões, na travessia (RF-33), no retorno pendente (RF-58) e no reposicionamento (RF-104), fica na janela principal enquanto o que ela pede ainda espera. Ela some quando isso acontece ou é cancelado, quando o controle muda de computador, na falha e ao desconectar; o fim de uma não tira as outras. Com mais de uma à espera, aparece a mais recente; quando ela some, volta a anterior.
 
 ### 4.13 Sessão do Windows e energia
 
@@ -364,7 +369,7 @@ Só o teclado e o mouse do computador local controlam o computador remoto. Assim
   - a borda de retorno é formada pelos trechos voltados para o computador local que não têm outro monitor do computador remoto adiante;
   - na ida, a chegada é no monitor voltado para o portal (RF-34), ou nos monitores de chegada escolhidos (RF-155); na volta, a saída pode ser por qualquer monitor que tenha borda de retorno (RF-59). As duas usam a mesma posição proporcional ao longo da borda de retorno inteira, ou da extensão dos monitores de chegada.
 - **RF-99.** No monitor principal, a posição é exata. Nos demais, é estimada, por limite do adaptador (Anexo A.8). Ao voltar ao monitor principal sem botão pressionado, a posição é corrigida automaticamente. Nenhuma ação nos demais monitores, inclusive clicar, usar a roda ou soltar tudo, pode puxar o ponteiro para o principal.
-- **RF-100.** Para levar o ponteiro diretamente a outro monitor, como ao alternar o controle, a aplicação parte de um ponto conhecido do monitor principal e segue até o destino.
+- **RF-100.** Para levar o ponteiro diretamente a outro monitor, como na conferência da calibração (RF-102) e no reposicionamento (RF-104), a aplicação parte de um ponto conhecido do monitor principal e segue até o destino.
 - **RF-101.** Fora do monitor principal, o retorno exige empurrar mais 50 pixels ⚙ além da borda de retorno, para compensar o erro da estimativa.
 - **RF-102.** Um assistente calibra cada monitor. A aplicação leva o ponteiro a uma borda e o desloca em direção à oposta, refazendo o movimento a cada ajuste. O usuário procura o menor deslocamento com que ele encosta na borda oposta, e a relação obtida é memorizada ⚙. Ao final, o assistente percorre os monitores para conferência: o ponteiro vai ao centro de cada monitor, um por segundo, terminando no principal. O assistente exige conexão saudável e controle local. Enquanto ele está aberto, os portais não funcionam, mesmo armados, para que o ponteiro local não leve o controle durante os ajustes.
 - **RF-103.** Ao configurar mais de um monitor, a aplicação orienta o usuário a desligar, no Windows do computador remoto, as opções "Aumentar a precisão do ponteiro" e "Facilitar o movimento do cursor entre telas". Se preferir mantê-las ligadas, o usuário pode limitar o deslocamento de cada mensagem ⚙, o que reduz o erro e também a velocidade máxima do ponteiro.
@@ -455,13 +460,26 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 - **RF-151.** O brilho é discreto e fica acima de todas as janelas, sem receber cliques, movimentos, rolagem ou foco: tudo passa para a janela de baixo, inclusive junto à borda. Ele não aparece na barra de tarefas e não depende da janela da aplicação. Mostrá-lo nunca faz a captura esperar (RQ-02). Se o Windows não permitir mostrá-lo, um aviso vai ao registro uma vez, e o resto da aplicação continua funcionando.
 - **RF-152.** O brilho pode ser desligado ⚙. A cor (azul, `#3AA0FF` ⚙) é a mesma nos dois computadores ⚙ ou, se o usuário desligar essa escolha, o computador remoto tem a sua (também azul, `#3AA0FF` ⚙), e a janela de configurações desabilita a dele enquanto valer a mesma cor. As cores, a concentração em volta do ponteiro (75% ⚙), a espessura a partir da borda (12 pixels ⚙) e a distância são definidas no computador local, que as informa ao computador remoto. A espessura e o raio da concentração valem para a escala de 100% do Windows; em cada monitor, nos dois computadores, são multiplicados pela escala dele, para que o brilho tenha o mesmo tamanho visível em monitores de escalas diferentes. No computador remoto, o brilho exige o programa do computador remoto e o canal (seção 4.18); sem eles, só o computador local brilha. O ponto de passagem vai pelo canal sem confirmação (Anexo B): enquanto o brilho está aceso, o computador local o repete a cada 100 ms, e o computador remoto apaga o brilho sozinho se ficar 0,5 s sem notícias. A aparência vai com confirmação, à frente do ponto (RF-118): uma mudança chega ao computador remoto mesmo com o ponteiro em movimento, e o brilho aceso muda na hora. Durante o controle do computador remoto, com a posição real disponível (RF-122) e o programa do computador remoto compatível, o brilho da borda de retorno é calculado pelo próprio computador remoto, a partir do seu ponteiro e dos seus monitores: o computador local só informa, com confirmação, quando o brilho pode acender e a distância, e o ponto deixa de ocupar o canal a cada movimento (CA-46). Com um programa do computador remoto anterior, o ponto continua indo pelo canal.
 
+### 4.20 Movimento automático
+
+Mantém o computador remoto ativo, como contra a proteção de tela, a suspensão ou a situação de ausente de programas de mensagem, movendo o ponteiro dele de tempos em tempos. Funciona sem o programa do computador remoto: o movimento vai pelo adaptador, como o do mouse.
+
+- **RF-167.** O movimento é um dos predefinidos ⚙, mínimo (1 pixel para o lado e de volta), pequeno quadrado, pequeno círculo e zigue-zague, ou o personalizado ⚙: deslocamentos sucessivos em pixels do computador remoto, escritos como `10,0; 0,10` ou desenhados com o mouse num quadro da janela de configurações (**Desenhar...**), que os converte no mesmo texto, editável. Cada passo vai numa verificação, a cada 100 ms. Todo movimento termina onde começou: a aplicação fecha o caminho personalizado com um último passo até o ponto de partida. Os predefinidos começam afastando-se da borda de retorno, onde o ponteiro remoto fica depois da volta, para que nenhum passo seja cortado por ela e o ponteiro não vá se deslocando. Valem as mensagens do RF-99: no monitor principal, a posição é exata, e o ponteiro volta exatamente ao ponto de partida.
+- **RF-168.** O movimento acontece a cada intervalo ⚙, fixo (60 s ⚙) ou sorteado a cada vez entre um mínimo e um máximo (30 e 120 s ⚙), contado a partir do começo do movimento anterior:
+  - com o controle local, a cada intervalo, mesmo com os portais desarmados, travados (RF-166) ou suspensos pela sessão do Windows (RF-67), já que o usuário pode estar longe do computador;
+  - com o controle do computador remoto, só depois de um intervalo inteiro sem uso do teclado e do mouse nele: cada tecla, botão, roda ou movimento, e a própria ida, recomeçam a contagem e abandonam o movimento em curso;
+  - ele espera, sem se perder, enquanto não há conexão saudável, durante a calibração e a conferência dela (RF-102), durante um posicionamento ou reposicionamento (RF-104 e RF-130), com tecla ou botão pressionado no computador remoto e com movimentos do mouse acumulados para envio (RF-103); passada a hora, acontece assim que puder;
+  - ele nunca leva nem devolve o controle e não passa pelas regras do mouse: não aciona portais, a borda de retorno nem o brilho;
+  - mudar as configurações recomeça a contagem com o novo intervalo.
+- **RF-169.** O movimento automático é ligado e desligado pelo botão **Iniciar movimento automático** (ou **Parar movimento automático**) da janela principal, sempre disponível, e pelo menu do ícone da bandeja. Ele pode ser ligado ao iniciar a aplicação ⚙. Ligado sem conexão, espera por ela. A área **Situação** mostra se está desligado, ligado e aguardando a conexão ou ligado e quantos segundos faltam para o próximo movimento. O registro informa quando é ligado, com o intervalo, e desligado, mas não cada movimento. Desligar interrompe o movimento em curso. Ele é do computador local: a janela do computador remoto não o mostra (RF-154).
+
 ## 5. Configurações
 
 - **RF-83.** As configurações são mantidas entre execuções. Se não puderem ser lidas, a aplicação usa os padrões e avisa.
 - **RF-84.** As alterações valem imediatamente, sem reiniciar a aplicação. As de conexão valem na próxima conexão. As de posição e resolução só são aplicadas com o controle local.
 - **RF-85.** Ao lado de cada configuração, um ícone de interrogação mostra, ao passar o mouse sobre ele, uma ajuda sobre o item e, se houver, seus limites. O padrão não é mostrado: o botão **Padrão** do item o restaura, e **Cancelar** descarta as alterações. Valores inválidos são recusados com explicação.
 - **RF-86.** É possível restaurar o padrão de um item ou de todos.
-- **RF-164.** As configurações que dificilmente mudam são **avançadas**: as marcadas na coluna "Avançada" das tabelas desta seção e todas as da seção 5.5. A janela **Configurações** só as mostra com **Mostrar opções avançadas**, no rodapé, marcado; na primeira vez, ele vem desmarcado. A escolha é da janela, e não um item dela: vale ao ser feita, mesmo que as alterações sejam canceladas, e é lembrada ao reabrir a janela e a aplicação. À vista, cada item avançado tem uma faixa fina na cor de destaque do tema, na margem esquerda, e a ajuda dele informa que é uma opção avançada. Escondidas, as avançadas continuam valendo, e a aba que fica sem itens à vista some. Com elas escondidas, o rodapé informa quantas estão fora do padrão, como em "Mostrar opções avançadas (alteradas: 3)". **Restaurar todos os padrões** vale também para as escondidas. Ao salvar, um valor recusado ou uma incompatibilidade entre valores (RF-85) leva à aba e ao item, e mostra as avançadas se o item for uma delas: nada recusado fica escondido. O atalho de emergência nunca é avançado (seção 1.1).
+- **RF-164.** As configurações que dificilmente mudam são **avançadas**: as marcadas na coluna "Avançada" das tabelas desta seção e todas as da seção 5.6. A janela **Configurações** só as mostra com **Mostrar opções avançadas**, no rodapé, marcado; na primeira vez, ele vem desmarcado. A escolha é da janela, e não um item dela: vale ao ser feita, mesmo que as alterações sejam canceladas, e é lembrada ao reabrir a janela e a aplicação. À vista, cada item avançado tem uma faixa fina na cor de destaque do tema, na margem esquerda, e a ajuda dele informa que é uma opção avançada. Escondidas, as avançadas continuam valendo, e a aba que fica sem itens à vista some. Com elas escondidas, o rodapé informa quantas estão fora do padrão, como em "Mostrar opções avançadas (alteradas: 3)". **Restaurar todos os padrões** vale também para as escondidas. Ao salvar, um valor recusado ou uma incompatibilidade entre valores (RF-85) leva à aba e ao item, e mostra as avançadas se o item for uma delas: nada recusado fica escondido. O atalho de emergência nunca é avançado (seção 1.1).
 
 ### 5.1 Conexão
 
@@ -515,11 +533,25 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Destino das teclas multimídia | Computador remoto | Computador remoto, computador local | Sim |
 | Sincronizar Num, Caps e Scroll Lock | Ligado | Ligado, desligado | Não |
 | Atalho de emergência | Ctrl + Alt + Shift + F12 | Combinação válida (RF-65) | Não |
-| Atalho para alternar controle | Ctrl + Alt + Shift + F11 | Combinação válida ou nenhum | Não |
+| Atalho para travar o mouse no computador atual | Ctrl + Alt + Shift + F11 | Combinação válida ou nenhum (RF-166) | Não |
 | Atalho para enviar Ctrl+Alt+Del | Ctrl + Alt + Shift + F10 | Combinação válida ou nenhum | Não |
 | Atalho para reposicionar o ponteiro | Ctrl + Alt + Shift + F9 | Combinação válida ou nenhum | Não |
 
-### 5.4 Aplicação
+### 5.4 Movimento automático
+
+| Configuração | Padrão | Valores | Avançada |
+|---|---|---|---|
+| Ligar ao iniciar a aplicação | Desligado | Ligado, desligado (RF-169) | Não |
+| Movimento | Pequeno quadrado | Mínimo (1 pixel), pequeno quadrado, pequeno círculo, zigue-zague, personalizado (RF-167) | Não |
+| Movimento personalizado | `6,-6; 6,6; -6,6; -6,-6` (um losango) | 1 a 64 passos `x,y`, de até 100 px em cada eixo (RF-167) | Não |
+| Intervalo | Fixo | Fixo, aleatório (RF-168) | Não |
+| Intervalo fixo | 60 s | 5 a 3.600 s | Não |
+| Intervalo mínimo | 30 s | 5 a 3.600 s | Não |
+| Intervalo máximo | 120 s | 5 a 3.600 s | Não |
+
+Com o intervalo aleatório, o mínimo não pode ser maior que o máximo. A janela de configurações só habilita o movimento personalizado com ele escolhido, e só os intervalos do tipo escolhido.
+
+### 5.5 Aplicação
 
 | Configuração | Padrão | Valores | Avançada |
 |---|---|---|---|
@@ -537,7 +569,7 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Idioma (vale ao reabrir) | Automático (idioma do sistema) | Automático, English (US), Español (México), Português (Brasil) (RF-149) | Não |
 | Tema | Automático (claro ou escuro, conforme o Windows) | Automático, claro, escuro, Solarized claro, Solarized escuro, alto contraste, suave (baixo contraste), sépia, OLED (preto absoluto), monocromático, Synthwave (retrô), Cyberpunk, Terminal (verde retrô), Nord, Dracula, Gruvbox (RF-157) | Não |
 
-### 5.5 Avançadas
+### 5.6 Avançadas
 
 Todas são avançadas (RF-164). Os pixels por unidade, definidos pela calibração, ficam no editor dos monitores, na aba **Monitores e portais**, sempre à vista.
 
@@ -554,7 +586,7 @@ Todas são avançadas (RF-164). Os pixels por unidade, definidos pela calibraç�
 | Deslocamento máximo por mensagem | 127 unidades | 1 a 127 |
 | Envio dos botões do mouse | Automático | Automático, absoluto, relativo (Anexo A.8) |
 
-### 5.6 Programa do computador remoto
+### 5.7 Programa do computador remoto
 
 | Configuração | Padrão | Valores | Avançada |
 |---|---|---|---|
@@ -572,7 +604,7 @@ Todas são avançadas (RF-164). Os pixels por unidade, definidos pela calibraç�
 
 No computador remoto, a pasta dos arquivos recebidos fica na janela dele, pois é de cada computador (RF-160). Os dois sentidos são escolhidos só no computador local (RF-158).
 
-### 5.7 O que não é configurável
+### 5.8 O que não é configurável
 
 Para preservar os princípios da seção 1.1, não podem ser alterados: a existência do atalho de emergência, a devolução do controle em caso de falha, o envio do estado neutro e a exigência de soltar teclas e botões para trocar de computador, salvo emergência, liberação ou interrupção.
 
@@ -582,12 +614,12 @@ A janela principal é atualizada cerca de 10 vezes por segundo ⚙.
 
 | Área | Conteúdo |
 |---|---|
-| **Cabeçalho** | O estado em destaque, com o ícone do RF-88 e a situação dos portais, a última mensagem e o lembrete do atalho de emergência em vigor; os botões **Armar portais**, que passa a **Desarmar portais** com os portais armados (RF-27), e **Liberar controle** |
+| **Cabeçalho** | O estado em destaque, com o ícone do RF-88, a situação dos portais e a trava do ponteiro (RF-166), a última mensagem e o lembrete do atalho de emergência em vigor; os botões **Armar portais**, que passa a **Desarmar portais** com os portais armados (RF-27), e **Liberar controle** |
 | **Conexão** | Porta, velocidade, endereço, **Conectar**, **Desconectar** e **Localizar** |
-| **Situação** | Monitor de origem, monitor atual do computador remoto, posição virtual (exata, estimada ou real), comandos confirmados, comandos pendentes, luzes do teclado do computador remoto, situação do programa do computador remoto (RF-115) |
+| **Situação** | Monitor de origem, monitor atual do computador remoto, posição virtual (exata, estimada ou real), comandos confirmados, comandos pendentes, luzes do teclado do computador remoto, situação do programa do computador remoto (RF-115) e do movimento automático (RF-169) |
 | **Monitores** | Ao lado da situação: identificação, posição e tamanho de cada monitor local |
 | **Transferências** | Copiar e colar (RF-134) e arquivos (RF-158), cada um com a situação, uma barra de progresso e o cancelamento: **Enviar cópia** e **Cancelar cópia** (RF-136), **Enviar arquivo** e **Cancelar arquivo** (RF-163) |
-| **Ações** | **Enviar Ctrl+Alt+Del**, **Reposicionar ponteiro**, **Calibrar monitores**, **Velocidade do adaptador** e **Configurações** |
+| **Ações** | **Enviar Ctrl+Alt+Del**, **Reposicionar ponteiro**, **Iniciar movimento automático** (RF-169), **Calibrar monitores**, **Velocidade do adaptador** e **Configurações** |
 | **Registro** | Eventos com horário, do mais antigo ao mais recente, rolando automaticamente |
 
 A janela **Configurações** reúne os itens da seção 5, com as abas à esquerda, uma para cada parte da seção, o editor visual do RF-22, a escolha **Mostrar opções avançadas** (RF-164) e o botão **Apagar dados e encerrar** (RF-148).
@@ -600,6 +632,7 @@ A janela **Configurações** reúne os itens da seção 5, com as abas à esquer
 | Armar portais e Desarmar portais | Conexão saudável |
 | Desconectar | Há conexão ativa, em andamento, em reconexão ou em falha ainda não encerrada |
 | Liberar controle | Sempre |
+| Iniciar movimento automático e Parar movimento automático | Sempre (RF-169) |
 | Enviar Ctrl+Alt+Del e Reposicionar ponteiro | Conexão saudável |
 | Velocidade do adaptador | Conexão saudável e controle local |
 | Calibrar monitores | Conexão saudável e controle local |
@@ -610,12 +643,12 @@ A janela **Configurações** reúne os itens da seção 5, com as abas à esquer
 
 - **RF-87.** O botão da área de segurança e o estado mostrado refletem sempre a situação real dos portais, inclusive quando ela muda sem ação do usuário.
 - **RF-88.** Um ícone na bandeja do sistema distingue, por cor e forma, os quatro estados e a situação dos portais.
-- **RF-89.** O menu do ícone permite abrir a janela, conectar ou desconectar, armar ou desarmar os portais, liberar o controle, enviar Ctrl+Alt+Del e encerrar. Armar, desarmar e enviar Ctrl+Alt+Del exigem conexão saudável.
+- **RF-89.** O menu do ícone permite abrir a janela, conectar ou desconectar, armar ou desarmar os portais, liberar o controle, enviar Ctrl+Alt+Del, iniciar ou parar o movimento automático (RF-169) e encerrar. Armar, desarmar e enviar Ctrl+Alt+Del exigem conexão saudável.
 - **RF-90.** O registro tem tamanho limitado ⚙ e descarta as entradas mais antigas.
 - **RF-91.** O registro inclui conexões, buscas, trocas de controle, emergências, falhas, calibrações, mudanças de monitores e eventos de sessão. Ele **não** inclui o conteúdo digitado.
-- **RF-153.** Em cada troca de controle pelo portal ou pelo atalho, o registro informa o monitor, o ponto de saída e o de chegada, em pixels de cada computador. Na volta, informa também o motivo (pela borda ou pelo atalho) e se o ponto de saída do computador remoto é a posição real (RF-127) ou a estimada. Serve para conferir se ida e volta correspondem (RF-34 e RF-59).
+- **RF-153.** Em cada troca de controle pelo portal, o registro informa o monitor, o ponto de saída e o de chegada, em pixels de cada computador. Na volta, informa também o motivo (pela borda) e se o ponto de saída do computador remoto é a posição real (RF-127) ou a estimada. Serve para conferir se ida e volta correspondem (RF-34 e RF-59).
 - **RF-147.** Opcionalmente ⚙, o registro também é gravado em `registro.txt`, na pasta de configurações, com data e hora em cada linha e uma linha em branco entre as execuções. Ao passar do tamanho ⚙, o arquivo passa a `registro.1.txt`, os anteriores avançam (`registro.2.txt`, ...) e os além do número mantido ⚙ são apagados. A gravação acontece em segundo plano e nunca faz a captura esperar (RQ-02): se o disco não acompanhar, as linhas em excesso são descartadas, e o arquivo informa quantas. Se a gravação falhar, um aviso aparece uma vez, e ela fica suspensa até as configurações serem salvas de novo ou a aplicação ser reaberta. Como o registro na memória, o arquivo nunca contém o conteúdo digitado nem o copiado (RF-91, RF-138). No papel de computador remoto, as configurações do arquivo valem ao abrir a aplicação.
-- **RF-157.** As janelas seguem o tema escolhido ⚙ (seção 5.4). **Automático** usa o tema claro ou o escuro, conforme o modo dos aplicativos no Windows, e o alto contraste, se estiver ligado no Windows; o Windows é consultado ao abrir a aplicação e ao salvar as configurações. O tema vale em todas as janelas e caixas de diálogo da aplicação, inclusive na barra de título, e muda na hora, sem reabrir: na janela **Configurações**, o tema escolhido já aparece, e fechá-la sem salvar volta ao gravado. No papel de computador remoto, o tema é escolhido na própria janela, como o idioma, e vale só para aquele computador (RF-154). O ícone da bandeja (RF-88) e o brilho na borda (seção 4.19) não mudam com o tema. Em todo tema, o texto tem contraste de pelo menos 4,5:1 com o fundo (7:1 no alto contraste), e a cor de cada estado, de pelo menos 3:1.
+- **RF-157.** As janelas seguem o tema escolhido ⚙ (seção 5.5). **Automático** usa o tema claro ou o escuro, conforme o modo dos aplicativos no Windows, e o alto contraste, se estiver ligado no Windows; o Windows é consultado ao abrir a aplicação e ao salvar as configurações. O tema vale em todas as janelas e caixas de diálogo da aplicação, inclusive na barra de título, e muda na hora, sem reabrir: na janela **Configurações**, o tema escolhido já aparece, e fechá-la sem salvar volta ao gravado. No papel de computador remoto, o tema é escolhido na própria janela, como o idioma, e vale só para aquele computador (RF-154). O ícone da bandeja (RF-88) e o brilho na borda (seção 4.19) não mudam com o tema. Em todo tema, o texto tem contraste de pelo menos 4,5:1 com o fundo (7:1 no alto contraste), e a cor de cada estado, de pelo menos 3:1.
 - **RF-146.** A versão da aplicação aparece no título da janela principal e da janela do computador remoto. O registro começa por ela, acompanhada do commit de origem, quando conhecido, e da indicação de alterações ainda não commitadas no momento do build; a mensagem de versão incompatível do canal também a informa. `--versao` mostra a mesma informação no console e encerra, sem abrir a aplicação.
 
 ## 7. Diagnóstico
@@ -665,7 +698,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-20 | Removido, com os testes do diagnóstico | | |
 | CA-21 | Portais armados | O usuário entra por Área de Trabalho Remota | Os portais continuam armados, sem intervenção |
 | CA-22 | Controle no computador remoto | Um programa do computador local, como o teclado virtual ou um de acesso remoto, gera teclas, cliques e movimentos | Nada chega ao computador remoto, nenhum atalho ou portal é acionado e nada age no computador local |
-| CA-23 | Portais desarmados, conexão saudável | O atalho de alternar é usado duas vezes | O controle vai ao computador remoto e volta, com o ponteiro local onde estava |
+| CA-23 | Removido, com o atalho de alternar (RF-62) | | |
 | CA-24 | Computador remoto na tela de bloqueio | O atalho de Ctrl+Alt+Del é usado | Só o computador remoto reage |
 | CA-25 | Adaptador a 9600 | O usuário altera a velocidade para 57600 | A aplicação reconecta a 57600 e usa esse valor ao ser reaberta |
 | CA-26 | Controle no computador remoto | Teclas de volume e botões laterais são usados | O volume e a navegação mudam somente no computador remoto |
@@ -736,6 +769,12 @@ Salvo indicação, valem as configurações padrão.
 | CA-91 | Programa do computador remoto conectado, cor do brilho vermelha no computador local | Sem a mesma cor nos dois, o usuário escolhe verde para o computador remoto; o ponteiro se aproxima do portal, cruza e se aproxima da borda de retorno; depois, a mesma cor é ligada de novo | O brilho fica vermelho no computador local e verde no remoto, também na volta; com a mesma cor, a cor do computador remoto fica desabilitada na janela, e o brilho fica vermelho nos dois |
 | CA-92 | Aplicação nunca executada | O usuário abre **Configurações**, marca **Mostrar opções avançadas**, muda "Afastamento para o portal ficar pronto" para 40 px, desmarca a escolha, salva e abre a janela de novo; depois, a aplicação é reaberta | Marcada, os itens avançados aparecem com a faixa na margem esquerda, e a ajuda deles diz que são avançados; desmarcada, a aba **Avançadas** e os itens avançados das outras abas somem, e o rodapé mostra "Mostrar opções avançadas (alteradas: 1)"; a janela e a aplicação reabrem com a escolha desmarcada, e o afastamento de 40 px continua valendo |
 | CA-93 | Opções avançadas à vista | O usuário muda "Distância do ponteiro à borda no retorno" para 40 px, desmarca **Mostrar opções avançadas** e salva | A gravação é recusada com a explicação; as avançadas voltam a aparecer, e a janela mostra a aba **Monitores e portais**, no item que resolve a incompatibilidade |
+| CA-94 | Controle local, portais armados | O usuário trava o ponteiro pelo atalho e empurra o ponteiro pelo portal; depois destrava e repete | Travado, não há travessia nem brilho, e o estado mostra "ponteiro travado"; destravado, a travessia acontece |
+| CA-95 | Controle no computador remoto, afastado da borda de retorno | O usuário trava o ponteiro, empurra-o contra a borda de retorno; depois destrava e repete | Travado, o controle continua no computador remoto; destravado, ele volta ao computador local |
+| CA-96 | Ponteiro travado no computador remoto | O atalho de emergência é usado | O controle volta ao computador local, e o ponteiro fica destravado |
+| CA-97 | Controle local, movimento automático ligado com o intervalo fixo de 60 s | O usuário espera um minuto, olhando o computador remoto | O ponteiro remoto faz o pequeno quadrado e volta ao ponto de partida; a Situação conta os segundos até o próximo |
+| CA-98 | Controle no computador remoto, movimento automático ligado | O usuário mexe o mouse a cada 30 s por dois minutos e depois para | Nada se move sozinho enquanto ele usa o computador remoto; um intervalo depois de parar, o movimento acontece |
+| CA-99 | Controle no computador remoto, ponteiro encostado na borda de retorno, movimento automático ligado | O usuário espera vários intervalos sem tocar em nada | O ponteiro se move e volta, mas o controle continua no computador remoto |
 
 ## 10. Riscos a validar primeiro
 
@@ -1030,7 +1069,7 @@ Preparação: o adaptador a 115200 e, no computador remoto, a aplicação aberta
 
 | Critério | Como fazer | Esperado |
 |---|---|---|
-| CA-43 | Com o programa do computador remoto fechado, usar a Ponte normalmente: ir e voltar pelo portal, digitar, clicar, rolar, usar o atalho de alternar | Tudo como antes. Em Situação, o programa remoto aparece como ausente |
+| CA-43 | Com o programa do computador remoto fechado, usar a Ponte normalmente: ir e voltar pelo portal, digitar, clicar, rolar, travar e destravar o ponteiro | Tudo como antes. Em Situação, o programa remoto aparece como ausente |
 | Reconhecimento (RF-112) | Abrir o programa do computador remoto com a Ponte já aberta; depois, o contrário; depois, reabrir cada lado com o outro em execução | Em até 3 s, a Situação mostra "Conectado", com sistema e monitores, nas duas janelas |
 | CA-44 | Com o controle no computador remoto e o programa conectado, encerrar o `java`/`javaw` do computador remoto pelo Gerenciador de Tarefas, sem parar de mover o mouse | O controle continua. Em até 3 s, o registro informa que o programa deixou de responder. Ao reabri-lo, ele volta a conectar |
 | CA-45 | Coberto pela simulação com perdas e corrupção (`EndpointTest`). No equipamento, basta observar o uso dos demais critérios | Nenhum aviso de dados inválidos, e a conexão mantida |
@@ -1114,3 +1153,16 @@ Preparação: o programa do computador remoto conectado. No computador local, em
 | Cancelar | Durante um envio, usar **Cancelar arquivo** em um computador; repetir no outro | O envio para nos dois, e o arquivo temporário é apagado |
 
 **Resultado** em 13/12/2026: CA-87 a CA-90 e o cancelamento atendidos, segundo o usuário. Antes, os critérios foram conferidos pela simulação do canal, com perdas e quedas (`FileTransferTest` e `EndpointFileTest`). Nos testes em laço (Anexo C.8), em 12/12/2026, um arquivo de 128 KB chegou idêntico nos dois sentidos, com a vazão do Anexo A.9. O CA-89 não foi atendido por pouco: com um arquivo a caminho durante o controle, 99% dos intervalos entre movimentos ficaram em 10,1 ms.
+
+### C.10 Trava e movimento automático (CA-94 a CA-99)
+
+Preparação: a Ponte conectada, com ou sem o programa do computador remoto. Para o movimento automático, em **Configurações → Movimento automático**, um intervalo curto, como o fixo de 5 s, facilita a conferência.
+
+| Critério | Como fazer | Esperado |
+|---|---|---|
+| CA-94 a CA-96 | Seguir a seção 9, com e sem o programa do computador remoto (este com a posição real) | Como na seção 9 |
+| CA-97 | Com cada movimento predefinido e com um personalizado desenhado, observar o ponteiro remoto em repouso no monitor principal e num secundário | Ele se move e volta ao ponto de partida; no secundário, a posição pode variar pouco, pelo limite da estimativa (RF-99) |
+| CA-98 e CA-99 | Seguir a seção 9 | Como na seção 9 |
+| Bandeja | Ligar e desligar pelo menu do ícone da bandeja e, com "Ligar ao iniciar a aplicação", reabrir a aplicação | O botão da janela e o menu acompanham; ao reabrir, ele já está ligado |
+
+**Resultado:** ainda não conferido no equipamento. Os critérios são cobertos pela simulação (`ControllerLockTest`, `ControllerJiggleTest`, `JigglerTest` e `JigglePatternTest`).

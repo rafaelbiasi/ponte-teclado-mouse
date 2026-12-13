@@ -85,6 +85,7 @@ public final class MainWindow {
     private final JLabel commands = new JLabel();
     private final JLabel leds = new JLabel();
     private final JLabel channel = new JLabel();
+    private final JLabel jiggleState = new JLabel();
     private final JLabel message = new JLabel();
     private final JLabel stateIcon = new JLabel();
     private String shownIcon = "";
@@ -93,6 +94,7 @@ public final class MainWindow {
     private final JButton recenter = new JButton(Texts.get("mainWindow.recenter"));
     private final JButton calibrate = new JButton(Texts.get("mainWindow.calibrate"));
     private final JButton adapterBaud = new JButton(Texts.get("mainWindow.adapterBaud"));
+    private final JButton jiggle = new JButton(Texts.get("mainWindow.jiggleStart"));
     private final JTextArea monitors = new JTextArea(3, 40);
     private final JTextArea log = new JTextArea(10, 70);
 
@@ -147,13 +149,8 @@ public final class MainWindow {
         configure.addActionListener(e -> new SettingsDialog(frame, app).open());
 
         // A mesma largura nos dois textos, para a linha não mudar ao armar e desarmar.
-        Dimension armSize = arm.getPreferredSize();
-        arm.setText(Texts.get("mainWindow.disarm"));
-        Dimension disarmSize = arm.getPreferredSize();
-        arm.setPreferredSize(
-                new Dimension(
-                        Math.max(armSize.width, disarmSize.width),
-                        Math.max(armSize.height, disarmSize.height)));
+        sameWidth(arm, Texts.get("mainWindow.disarm"));
+        sameWidth(jiggle, Texts.get("mainWindow.jiggleStop"));
 
         JPanel top = Appearance.clear(null);
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
@@ -179,7 +176,7 @@ public final class MainWindow {
         top.add(Appearance.card(Texts.get("mainWindow.transfers"), transfers.component()));
         top.add(Box.createVerticalStrut(GAP));
         JPanel actions = Appearance.clear(new BorderLayout());
-        actions.add(row(ctrlAltDel, recenter, calibrate, adapterBaud), BorderLayout.WEST);
+        actions.add(row(ctrlAltDel, recenter, jiggle, calibrate, adapterBaud), BorderLayout.WEST);
         actions.add(row(configure), BorderLayout.EAST);
         top.add(Appearance.card(Texts.get("mainWindow.actions"), actions));
         top.add(Box.createVerticalStrut(GAP));
@@ -192,6 +189,19 @@ public final class MainWindow {
                 BorderLayout.CENTER);
         frame.setContentPane(content);
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+    }
+
+    /** O botão fica com a largura do maior dos dois textos, o atual e {@code other}. */
+    private static void sameWidth(JButton button, String other) {
+        Dimension current = button.getPreferredSize();
+        String text = button.getText();
+        button.setText(other);
+        Dimension alternative = button.getPreferredSize();
+        button.setText(text);
+        button.setPreferredSize(
+                new Dimension(
+                        Math.max(current.width, alternative.width),
+                        Math.max(current.height, alternative.height)));
     }
 
     private static JPanel row(Component... items) {
@@ -251,7 +261,8 @@ public final class MainWindow {
         Object[][] cells = {
             {Texts.get("mainWindow.origin"), origin, Texts.get("mainWindow.commands"), commands},
             {Texts.get("mainWindow.screen"), screen, Texts.get("mainWindow.leds"), leds},
-            {Texts.get("mainWindow.position"), position, Texts.get("mainWindow.program"), channel}
+            {Texts.get("mainWindow.position"), position, Texts.get("mainWindow.program"), channel},
+            {Texts.get("mainWindow.jiggle"), jiggleState, "", new JLabel()}
         };
         for (int i = 0; i < cells.length; i++) {
             c.gridy = i;
@@ -292,6 +303,7 @@ public final class MainWindow {
         });
         ctrlAltDel.addActionListener(e -> app.control(controller::sendCtrlAltDel));
         recenter.addActionListener(e -> app.control(controller::recenter));
+        jiggle.addActionListener(e -> toggleJiggle());
         calibrate.addActionListener(e -> new CalibrationDialog(frame, app).open());
         adapterBaud.addActionListener(e -> changeAdapterBaud());
         frame.addWindowListener(
@@ -330,6 +342,12 @@ public final class MainWindow {
 
     void releaseControl() {
         app.control(() -> controller.release(Texts.get("mainWindow.released")));
+    }
+
+    /** Liga ou desliga o movimento automático (RF-169). */
+    void toggleJiggle() {
+        boolean on = !controller.jiggling();
+        app.control(() -> controller.jiggle(on));
     }
 
     private void withParameters(Consumer<Parameters> action) {
@@ -475,7 +493,8 @@ public final class MainWindow {
                                         ? "mainWindow.portalsArmed"
                                         : "mainWindow.portalsDisarmed")
                         : "";
-        state.setText(s.label() + portals);
+        String lock = controller.locked() ? Texts.get("mainWindow.locked") : "";
+        state.setText(s.label() + portals + lock);
         Palette colors = Appearance.palette();
         state.setForeground(colors.state(s));
         String icon = s + "/" + controller.armed() + "/" + Appearance.applied();
@@ -501,6 +520,14 @@ public final class MainWindow {
                                 pointer.position().y())
                         : Texts.get("mainWindow.positionUnknown"));
         channel.setText(channelText());
+        boolean jiggling = controller.jiggling();
+        jiggle.setText(Texts.get(jiggling ? "mainWindow.jiggleStop" : "mainWindow.jiggleStart"));
+        jiggleState.setText(
+                !jiggling
+                        ? Texts.get("mainWindow.jiggleOff")
+                        : !healthy
+                                ? Texts.get("mainWindow.jiggleWaiting")
+                                : Texts.get("mainWindow.jiggleNext", controller.secondsToJiggle()));
         LocalChannel current = app.channel();
         if (current != null) {
             pairing.check(frame, current.pairingRequest(), current::confirmPairing);

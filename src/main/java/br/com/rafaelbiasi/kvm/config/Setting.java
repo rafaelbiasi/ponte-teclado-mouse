@@ -30,7 +30,9 @@ public final class Setting<T> {
         PORT_LIST,
         BAUD,
         COLOR,
-        FOLDER
+        FOLDER,
+        /** Caminho do movimento automático personalizado (RF-167). */
+        PATH
     }
 
     public final String key;

@@ -73,6 +73,7 @@ class DocumentationImages {
         TABS.put("connection", "configuracoes-conexao");
         TABS.put("portals", "configuracoes-tela-e-portais");
         TABS.put("input", "configuracoes-mouse-teclado-atalhos");
+        TABS.put("jiggler", "configuracoes-movimento-automatico");
         TABS.put("app", "configuracoes-aplicacao");
         TABS.put("channel", "configuracoes-programa-remoto");
         TABS.put("advanced", "configuracoes-avancadas");

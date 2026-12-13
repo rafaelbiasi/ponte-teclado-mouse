@@ -8,8 +8,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <ul>
  *   <li>{@code LOCAL_NEAR} → {@code LOCAL_READY}: {@link #ready}; de volta por {@link #notReady}.
- *   <li>Etapa local → {@code REMOTE_ARRIVED}: {@link #entering}, a ida; pelo portal, só de {@code
- *       LOCAL_READY}, e pelo atalho, de qualquer uma.
+ *   <li>{@code LOCAL_READY} → {@code REMOTE_ARRIVED}: {@link #entering}, a ida pelo portal.
  *   <li>{@code REMOTE_ARRIVED} → {@code REMOTE_AWAY}: {@link #away}.
  *   <li>{@code REMOTE_AWAY} → {@code RETURN_PENDING}: {@link #pending}; de volta por {@link
  *       #dropped} ou {@link #recentered}.
@@ -39,9 +38,6 @@ final class Crossing {
     }
 
     private Stage stage = Stage.LOCAL_NEAR;
-
-    /** Posição local do ponteiro na ida, para a volta pelo atalho. */
-    private @Nullable Point lastLocal;
 
     /** Pixels empurrados contra a borda de retorno, já afastado dela (RF-57). */
     private int pushed;
@@ -87,10 +83,9 @@ final class Crossing {
 
     // ---------------------------------------------------------------- ida e volta
 
-    /** Ida ao computador remoto, com o ponteiro local em {@code cursor}. */
-    void entering(Point cursor) {
+    /** Ida ao computador remoto. */
+    void entering() {
         stage = Stage.REMOTE_ARRIVED;
-        lastLocal = cursor;
         pushed = 0;
         restX = 0;
         restY = 0;
@@ -100,10 +95,6 @@ final class Crossing {
     void left() {
         stage = Stage.LOCAL_NEAR;
         pushed = 0;
-    }
-
-    @Nullable Point lastLocal() {
-        return lastLocal;
     }
 
     // ---------------------------------------------------------------- controle do computador

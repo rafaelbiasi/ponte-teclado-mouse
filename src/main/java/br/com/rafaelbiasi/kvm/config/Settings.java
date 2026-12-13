@@ -65,6 +65,12 @@ public final class Settings {
         REMOTE;
     }
 
+    /** Quando acontece o movimento automático (RF-168). */
+    public enum JiggleTiming implements Labeled {
+        FIXED,
+        RANDOM;
+    }
+
     /** Velocidade do ponteiro com a posição real (RF-127). */
     public enum PointerSpeed implements Labeled {
         REMOTE,
@@ -74,6 +80,7 @@ public final class Settings {
     private static final String CONNECTION = "connection";
     private static final String PORTALS = "portals";
     private static final String INPUT = "input";
+    private static final String JIGGLER = "jiggler";
     private static final String APP = "app";
     private static final String ADVANCED = "advanced";
     private static final String CHANNEL = "channel";
@@ -248,10 +255,49 @@ public final class Settings {
             Setting.choice("teclado.multimidia", INPUT, MediaTarget.REMOTE).advanced();
     public static final Setting<Boolean> SYNC_LOCKS = Setting.toggle("teclado.travas", INPUT, true);
     public static final Setting<Hotkey> HOTKEY_EMERGENCY = hotkey("atalho.emergencia", 0x7B, true);
-    public static final Setting<Hotkey> HOTKEY_TOGGLE = hotkey("atalho.alternar", 0x7A, false);
+
+    /** Trava o ponteiro no computador em que ele está (RF-166); substitui o de alternar. */
+    public static final Setting<Hotkey> HOTKEY_LOCK = hotkey("atalho.travar", 0x7A, false);
+
     public static final Setting<Hotkey> HOTKEY_CAD = hotkey("atalho.ctrlaltdel", 0x79, false);
     public static final Setting<Hotkey> HOTKEY_RECENTER =
             hotkey("atalho.reposicionar", 0x78, false);
+
+    /** Movimento automático do ponteiro do computador remoto (RF-167 a RF-169). */
+    public static final Setting<Boolean> JIGGLE_ON_START =
+            Setting.toggle("movimento.iniciar", JIGGLER, false);
+
+    public static final Setting<JigglePattern> JIGGLE_PATTERN =
+            Setting.choice("movimento.padrao", JIGGLER, JigglePattern.SQUARE);
+
+    public static final Setting<JigglePath> JIGGLE_CUSTOM =
+            new Setting<>(
+                    "movimento.personalizado",
+                    JIGGLER,
+                    () ->
+                            Texts.get(
+                                    "setting.movimento.personalizado.limits",
+                                    JigglePath.MAX_STEPS,
+                                    JigglePath.MAX_STEP),
+                    new JigglePath(
+                            List.of(
+                                    new Point(6, -6),
+                                    new Point(6, 6),
+                                    new Point(-6, 6),
+                                    new Point(-6, -6))),
+                    Setting.Kind.PATH,
+                    List.of(),
+                    JigglePath::parse,
+                    JigglePath::format);
+
+    public static final Setting<JiggleTiming> JIGGLE_TIMING =
+            Setting.choice("movimento.intervalo.tipo", JIGGLER, JiggleTiming.FIXED);
+    public static final Setting<Integer> JIGGLE_INTERVAL =
+            Setting.integer("movimento.intervalo", JIGGLER, "s", 60, 5, 3600);
+    public static final Setting<Integer> JIGGLE_MIN =
+            Setting.integer("movimento.intervalo.minimo", JIGGLER, "s", 30, 5, 3600);
+    public static final Setting<Integer> JIGGLE_MAX =
+            Setting.integer("movimento.intervalo.maximo", JIGGLER, "s", 120, 5, 3600);
 
     public static final Setting<Boolean> START_WITH_WINDOWS =
             Setting.toggle("app.iniciar.windows", APP, false);
@@ -386,9 +432,16 @@ public final class Settings {
                     MEDIA_TARGET,
                     SYNC_LOCKS,
                     HOTKEY_EMERGENCY,
-                    HOTKEY_TOGGLE,
+                    HOTKEY_LOCK,
                     HOTKEY_CAD,
                     HOTKEY_RECENTER,
+                    JIGGLE_ON_START,
+                    JIGGLE_PATTERN,
+                    JIGGLE_CUSTOM,
+                    JIGGLE_TIMING,
+                    JIGGLE_INTERVAL,
+                    JIGGLE_MIN,
+                    JIGGLE_MAX,
                     START_WITH_WINDOWS,
                     START_MINIMIZED,
                     ON_MINIMIZE,
@@ -535,6 +588,12 @@ public final class Settings {
 
     private static void migrate(Properties p) {
         migrateClipboard(p);
+        // O atalho de alternar o controle deu lugar ao de travar o ponteiro, com a mesma
+        // combinação (RF-166).
+        String toggle = p.getProperty("atalho.alternar");
+        if (toggle != null && p.getProperty(HOTKEY_LOCK.key) == null) {
+            p.setProperty(HOTKEY_LOCK.key, toggle);
+        }
         // O limite de copiar e colar passa a valer também para os arquivos, com outro padrão
         // (RF-159): só um valor escolhido pelo usuário é mantido.
         String confirm = p.getProperty("area.transferencia.confirmar");
@@ -650,12 +709,18 @@ public final class Settings {
             }
         }
         List<Setting<Hotkey>> shortcuts =
-                List.of(HOTKEY_EMERGENCY, HOTKEY_TOGGLE, HOTKEY_CAD, HOTKEY_RECENTER);
+                List.of(HOTKEY_EMERGENCY, HOTKEY_LOCK, HOTKEY_CAD, HOTKEY_RECENTER);
         List<Hotkey> used =
                 shortcuts.stream().map(s -> value(candidate, s)).filter(h -> !h.none()).toList();
-        return used.stream().collect(Collectors.toSet()).size() == used.size()
-                ? null
-                : new Conflict(Texts.get("settings.conflict.hotkeys"), List.copyOf(shortcuts));
+        if (used.stream().collect(Collectors.toSet()).size() != used.size()) {
+            return new Conflict(Texts.get("settings.conflict.hotkeys"), List.copyOf(shortcuts));
+        }
+        if (value(candidate, JIGGLE_TIMING) == JiggleTiming.RANDOM
+                && value(candidate, JIGGLE_MIN) > value(candidate, JIGGLE_MAX)) {
+            return new Conflict(
+                    Texts.get("settings.conflict.jiggleRange"), List.of(JIGGLE_MIN, JIGGLE_MAX));
+        }
+        return null;
     }
 
     @SuppressWarnings("unchecked")

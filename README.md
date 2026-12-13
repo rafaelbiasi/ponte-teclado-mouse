@@ -71,11 +71,22 @@ to come back.
 - **Num, Caps and Scroll Lock:** they stay synchronized. The remote computer takes on the local computer's state when
   you go there and, while it is in use, the keyboard lights follow the remote computer. This can be turned off in
   **Settings**.
+- **Lock the mouse:** Ctrl + Alt + Shift + F11 locks the pointer to the computer it is on. On the local computer, the
+  portals stop leading to the remote computer, even when armed; on the remote computer, the return edge stops giving
+  control back. The same shortcut unlocks it. The state shows "pointer locked", and the emergency shortcut and
+  **Release control** always give control back and remove the lock.
+- **Mouse jiggler:** keeps the remote computer active by moving its pointer from time to time, without taking or
+  giving back control. Turn it on and off with the **Start mouse jiggler** button in the main window or from the tray
+  icon menu. The movement (minimal, small square, small circle, zigzag or a custom one, drawn with the mouse or
+  written), the interval, fixed or drawn at random between a minimum and a maximum, and turning it on when the
+  application starts are in **Settings**, on the "Mouse jiggler" tab. Every movement ends where it started. With the
+  remote computer in control, it only happens after a whole interval without using the keyboard and mouse there, and
+  never with a key or button pressed.
 
 | Shortcut | Action |
 |---|---|
 | Ctrl + Alt + Shift + F12 | Emergency: hands control back immediately and disarms the portals |
-| Ctrl + Alt + Shift + F11 | Switches control, at the last pointer position on each computer |
+| Ctrl + Alt + Shift + F11 | Locks the mouse to the current computer, or unlocks it |
 | Ctrl + Alt + Shift + F10 | Sends Ctrl+Alt+Del to the remote computer |
 | Ctrl + Alt + Shift + F9 | Moves the pointer to the center of the remote computer's primary monitor |
 
@@ -187,28 +198,29 @@ buttons reflect the use.
 Opens when the application starts on the local computer and is updated continuously.
 
 - **Header:** the highlighted state (Disconnected, Local, Remote or Failure), with its icon and whether the portals
-  are armed, the last message and a reminder of the emergency shortcut. The portals are armed on connecting;
-  **Disarm portals** turns off crossing through the edge, and **Arm portals** turns it back on, for example after the
-  emergency shortcut. **Release control** returns the keyboard and mouse to the local computer and disarms the
-  portals, at any time.
+  are armed and whether the pointer is locked, the last message and a reminder of the emergency shortcut. The portals
+  are armed on connecting; **Disarm portals** turns off crossing through the edge, and **Arm portals** turns it back
+  on, for example after the emergency shortcut. **Release control** returns the keyboard and mouse to the local
+  computer, disarms the portals and removes the pointer lock, at any time.
 - **Connection:** port, baud rate and address of the adapter. **Connect** uses these values; **Locate** looks for the
   adapter on the available ports.
 - **Status:** the local monitor the pointer left from, the monitor and the pointer position on the remote computer
   (exact, estimated or real), the adapter's confirmed and pending commands, the remote keyboard lights, the remote
-  computer's program.
+  computer's program and the mouse jiggler, with the time until the next movement.
 - **Monitors:** next to the status, name, position and size of each monitor of the local computer.
 - **Transfers:** copy and paste and files, each with its status, progress bar and cancel button: **Send copy** appears
   when a large copied text is waiting for confirmation, and **Send file...** chooses a file to send.
-- **Actions:** send Ctrl+Alt+Del, move the pointer to the center of the remote primary monitor, calibrate the remote
-  monitors, read and write the adapter's baud rate and open the settings. Buttons that depend on the adapter are
-  unavailable without a connection.
+- **Actions:** send Ctrl+Alt+Del, move the pointer to the center of the remote primary monitor, start and stop the
+  mouse jiggler, calibrate the remote monitors, read and write the adapter's baud rate and open the settings. Buttons
+  that depend on the adapter are unavailable without a connection; the mouse jiggler can be turned on before and waits
+  for the connection.
 - **Log:** events with their time, such as connections, control switches and failures. It never contains what is
   typed.
 
 ### Tray icon
 
 Shows the state by color and shape. The icon's menu opens the window, connects or disconnects, arms or disarms the
-portals, releases control, sends Ctrl+Alt+Del and exits the application.
+portals, releases control, sends Ctrl+Alt+Del, starts and stops the mouse jiggler and exits the application.
 
 | Icon | State |
 |---|---|
@@ -250,6 +262,13 @@ glow. With the remote computer's program in use, the monitors are reported by it
 and Scroll Lock, and the four shortcuts.
 
 ![Mouse, keyboard and shortcuts tab of the settings](docs/imagens/en-US/configuracoes-mouse-teclado-atalhos.png)
+
+**Mouse jiggler:** turning it on when the application starts, the movement and the interval. **Custom** uses the
+movement in the field next to it, as x,y pairs of remote computer pixels, such as `10,0; 0,10`; **Draw...** opens a
+box to trace it with the mouse. The application closes the path, so the pointer goes back to where it started. Only
+the fields of the chosen movement and interval are enabled.
+
+![Mouse jiggler tab of the settings](docs/imagens/en-US/configuracoes-movimento-automatico.png)
 
 **Application:** start with Windows, behavior on minimize and on close, notifications, log size, writing the log to a
 file, the language, the theme and the role of this computer.
