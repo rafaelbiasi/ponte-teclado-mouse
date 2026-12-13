@@ -176,10 +176,13 @@ Control on the local computer.
 Settings
 leading
 Restore all defaults
+Options that rarely need to change. While hidden, they still apply; the number tells how many are not at their default.
 Erase data and exit
 Save
 Cancel
 ScrollBar.width
+Show advanced options
+Show advanced options (changed: %d)
 Default
 foreground: $
 Restore the default of: %s
@@ -211,7 +214,7 @@ The changes apply now, but could not be saved: %s
 For the pointer to be precise on every monitor, turn off in Windows on the remote computer:
 •  "Enhance pointer precision"
 •  "Ease cursor movement between displays"
-If you prefer to keep them on, reduce "Maximum displacement per message", in Advanced.
+If you prefer to keep them on, reduce "Maximum displacement per message", on the Advanced tab, with "Show advanced options" checked.
 Then use "Calibrate monitors" in the main window.
 Several monitors
 With absolute sending of the buttons, items cannot be dragged between the remote computer's monitors.
