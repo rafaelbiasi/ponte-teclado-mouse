@@ -464,10 +464,18 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 
 Mantém o computador remoto ativo, como contra a proteção de tela, a suspensão ou a situação de ausente de programas de mensagem, movendo o ponteiro dele de tempos em tempos. Funciona sem o programa do computador remoto: o movimento vai pelo adaptador, como o do mouse.
 
-- **RF-167.** O movimento é um dos predefinidos ⚙, mínimo (1 pixel para o lado e de volta), pequeno quadrado, pequeno círculo e zigue-zague, ou o personalizado ⚙: deslocamentos sucessivos em pixels do computador remoto, escritos como `10,0; 0,10` ou desenhados com o mouse num quadro da janela de configurações (**Desenhar...**), que os converte no mesmo texto, editável. Cada passo vai numa verificação, a cada 100 ms. Todo movimento termina onde começou: a aplicação fecha o caminho personalizado com um último passo até o ponto de partida. Os predefinidos começam afastando-se da borda de retorno, onde o ponteiro remoto fica depois da volta, para que nenhum passo seja cortado por ela e o ponteiro não vá se deslocando. Valem as mensagens do RF-99: no monitor principal, a posição é exata, e o ponteiro volta exatamente ao ponto de partida.
+- **RF-167.** O movimento é um dos predefinidos ⚙ ou o personalizado ⚙:
+  - predefinidos: mínimo (1 pixel para o lado e de volta), pequeno quadrado, pequeno círculo, zigue-zague, vai e vem (uma reta de 40 pixels, ida e volta pelo mesmo caminho) e aleatório pequeno, médio e grande, que passam por 5 pontos sorteados a cada movimento, até 15, 80 e 300 pixels do ponto de partida, e voltam a ele;
+  - personalizado: passos sucessivos `x,y` em pixels do computador remoto, com x positivo para a direita e y positivo para baixo, separados por ponto e vírgula, como `20,0; 0,20; -20,0`. A ajuda do item explica o formato, com exemplos;
+  - **Desenhar...** abre uma folha do tamanho do conjunto dos monitores do computador remoto, os informados pelo programa dele ou os da aba Monitores e portais, com os monitores desenhados nela e uma grade. Um pixel da folha é um pixel do computador remoto, em qualquer zoom: ela pode ser aproximada e afastada (botões ou Ctrl + roda do mouse) e ajustada à janela. O usuário escolhe uma forma de cada vez, livre, reta, retângulo, quadrado, círculo, elipse, triângulo, losango ou estrela, e arrasta sobre a folha; cada desenho substitui o anterior. O texto do movimento fica abaixo da folha, acompanha o desenho e pode ser editado ali, com o desenho acompanhando o texto; um texto inválido é explicado e não pode ser usado;
+  - o movimento é relativo: parte de onde o ponteiro remoto estiver, e não do ponto da folha em que foi desenhado;
+  - até 128 passos, de até 10.000 pixels em cada eixo. O traço livre é simplificado para caber nesse limite;
+  - cada verificação, a cada 100 ms, envia no máximo 50 pixels em cada eixo: um passo maior é feito aos poucos, para que o movimento seja visto e possa ser interrompido (RF-168);
+  - todo movimento termina onde começou: a aplicação fecha o caminho personalizado com um último passo até o ponto de partida. Os predefinidos começam afastando-se da borda de retorno, onde o ponteiro remoto fica depois da volta. Se a borda das telas cortar algum passo, o que faltou é compensado no fim, para que o ponteiro não vá se deslocando. Valem as mensagens do RF-99: no monitor principal, a posição é exata, e o ponteiro volta exatamente ao ponto de partida.
 - **RF-168.** O movimento acontece a cada intervalo ⚙, fixo (60 s ⚙) ou sorteado a cada vez entre um mínimo e um máximo (30 e 120 s ⚙), contado a partir do começo do movimento anterior:
   - com o controle local, a cada intervalo, mesmo com os portais desarmados, travados (RF-166) ou suspensos pela sessão do Windows (RF-67), já que o usuário pode estar longe do computador;
-  - com o controle do computador remoto, só depois de um intervalo inteiro sem uso do teclado e do mouse nele: cada tecla, botão, roda ou movimento, e a própria ida, recomeçam a contagem e abandonam o movimento em curso;
+  - com o controle do computador remoto, só depois de um intervalo inteiro sem uso do teclado e do mouse nele: cada tecla, botão, roda ou movimento, inclusive um movimento descartado pela fila (RF-41) ou de uma fonte de posição (seção 4.17), e a própria ida, recomeçam a contagem e param na hora o movimento em curso, onde ele estiver. Nenhum outro passo vai depois disso: o usuário assume o ponteiro, sem esperar o fim do movimento;
+  - com o controle local, o mouse do usuário move só o ponteiro local, e o movimento automático só o remoto: um não interfere no outro. A ida ao computador remoto para o movimento em curso. O uso do mouse do próprio computador remoto, por alguém junto a ele, não é percebido;
   - ele espera, sem se perder, enquanto não há conexão saudável, durante a calibração e a conferência dela (RF-102), durante um posicionamento ou reposicionamento (RF-104 e RF-130), com tecla ou botão pressionado no computador remoto e com movimentos do mouse acumulados para envio (RF-103); passada a hora, acontece assim que puder;
   - ele nunca leva nem devolve o controle e não passa pelas regras do mouse: não aciona portais, a borda de retorno nem o brilho;
   - mudar as configurações recomeça a contagem com o novo intervalo.
@@ -542,8 +550,8 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Configuração | Padrão | Valores | Avançada |
 |---|---|---|---|
 | Ligar ao iniciar a aplicação | Desligado | Ligado, desligado (RF-169) | Não |
-| Movimento | Pequeno quadrado | Mínimo (1 pixel), pequeno quadrado, pequeno círculo, zigue-zague, personalizado (RF-167) | Não |
-| Movimento personalizado | `6,-6; 6,6; -6,6; -6,-6` (um losango) | 1 a 64 passos `x,y`, de até 100 px em cada eixo (RF-167) | Não |
+| Movimento | Pequeno quadrado | Mínimo (1 pixel), pequeno quadrado, pequeno círculo, zigue-zague, vai e vem, aleatório pequeno, aleatório médio, aleatório grande, personalizado (RF-167) | Não |
+| Movimento personalizado | `6,-6; 6,6; -6,6; -6,-6` (um losango) | 1 a 128 passos `x,y`, de até 10.000 px em cada eixo (RF-167) | Não |
 | Intervalo | Fixo | Fixo, aleatório (RF-168) | Não |
 | Intervalo fixo | 60 s | 5 a 3.600 s | Não |
 | Intervalo mínimo | 30 s | 5 a 3.600 s | Não |
@@ -775,6 +783,8 @@ Salvo indicação, valem as configurações padrão.
 | CA-97 | Controle local, movimento automático ligado com o intervalo fixo de 60 s | O usuário espera um minuto, olhando o computador remoto | O ponteiro remoto faz o pequeno quadrado e volta ao ponto de partida; a Situação conta os segundos até o próximo |
 | CA-98 | Controle no computador remoto, movimento automático ligado | O usuário mexe o mouse a cada 30 s por dois minutos e depois para | Nada se move sozinho enquanto ele usa o computador remoto; um intervalo depois de parar, o movimento acontece |
 | CA-99 | Controle no computador remoto, ponteiro encostado na borda de retorno, movimento automático ligado | O usuário espera vários intervalos sem tocar em nada | O ponteiro se move e volta, mas o controle continua no computador remoto |
+| CA-100 | Controle no computador remoto, movimento automático ligado com o aleatório grande | O usuário espera o movimento começar e mexe o mouse no meio dele | O ponteiro para na hora e passa a seguir o mouse; nada mais se move sozinho até um intervalo inteiro sem uso |
+| CA-101 | Janela de configurações, movimento personalizado | O usuário abre **Desenhar...**, aproxima com Ctrl + roda do mouse, desenha uma estrela, muda um número no texto e usa o movimento | A folha mostra os monitores do computador remoto; o texto acompanha a estrela, o desenho acompanha a mudança no texto, e o campo da configuração recebe o texto |
 
 ## 10. Riscos a validar primeiro
 
@@ -1154,7 +1164,7 @@ Preparação: o programa do computador remoto conectado. No computador local, em
 
 **Resultado** em 13/12/2026: CA-87 a CA-90 e o cancelamento atendidos, segundo o usuário. Antes, os critérios foram conferidos pela simulação do canal, com perdas e quedas (`FileTransferTest` e `EndpointFileTest`). Nos testes em laço (Anexo C.8), em 12/12/2026, um arquivo de 128 KB chegou idêntico nos dois sentidos, com a vazão do Anexo A.9. O CA-89 não foi atendido por pouco: com um arquivo a caminho durante o controle, 99% dos intervalos entre movimentos ficaram em 10,1 ms.
 
-### C.10 Trava e movimento automático (CA-94 a CA-99)
+### C.10 Trava e movimento automático (CA-94 a CA-101)
 
 Preparação: a Ponte conectada, com ou sem o programa do computador remoto. Para o movimento automático, em **Configurações → Movimento automático**, um intervalo curto, como o fixo de 5 s, facilita a conferência.
 
@@ -1163,6 +1173,8 @@ Preparação: a Ponte conectada, com ou sem o programa do computador remoto. Par
 | CA-94 a CA-96 | Seguir a seção 9, com e sem o programa do computador remoto (este com a posição real) | Como na seção 9 |
 | CA-97 | Com cada movimento predefinido e com um personalizado desenhado, observar o ponteiro remoto em repouso no monitor principal e num secundário | Ele se move e volta ao ponto de partida; no secundário, a posição pode variar pouco, pelo limite da estimativa (RF-99) |
 | CA-98 e CA-99 | Seguir a seção 9 | Como na seção 9 |
+| CA-100 | Com o intervalo fixo de 5 s e o aleatório grande, ir ao computador remoto, esperar o movimento começar e mexer o mouse | Como na seção 9 |
+| CA-101 | Seguir a seção 9, com e sem o programa do computador remoto, e repetir com o tema escuro | Como na seção 9; com o programa, a folha mostra os monitores informados por ele |
 | Bandeja | Ligar e desligar pelo menu do ícone da bandeja e, com "Ligar ao iniciar a aplicação", reabrir a aplicação | O botão da janela e o menu acompanham; ao reabrir, ele já está ligado |
 
-**Resultado:** ainda não conferido no equipamento. Os critérios são cobertos pela simulação (`ControllerLockTest`, `ControllerJiggleTest`, `JigglerTest` e `JigglePatternTest`).
+**Resultado:** ainda não conferido no equipamento. Os critérios são cobertos pela simulação (`ControllerLockTest`, `ControllerJiggleTest`, `JigglerTest`, `JigglePatternTest` e `JigglePadTest`).

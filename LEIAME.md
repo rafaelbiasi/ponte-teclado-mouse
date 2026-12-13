@@ -71,11 +71,12 @@ esquerda, que é o padrão, empurre o ponteiro pela borda esquerda para ir e pel
   controle** sempre devolvem o controle e tiram a trava.
 - **Movimento automático:** mantém o computador remoto ativo, movendo o ponteiro dele de tempos em tempos, sem
   levar nem devolver o controle. Ligue e desligue pelo botão **Iniciar movimento automático** da janela principal ou
-  pelo menu do ícone da bandeja. O movimento (mínimo, pequeno quadrado, pequeno círculo, zigue-zague ou um
-  personalizado, desenhado com o mouse ou escrito), o intervalo, fixo ou sorteado entre um mínimo e um máximo, e
-  ligar ao iniciar a aplicação ficam em **Configurações**, na aba "Movimento automático". Todo movimento termina onde
-  começou. Com o controle no computador remoto, ele só acontece depois de um intervalo inteiro sem uso do teclado e do
-  mouse ali, e nunca com uma tecla ou um botão pressionado.
+  pelo menu do ícone da bandeja. O movimento (mínimo, pequeno quadrado, pequeno círculo, zigue-zague, vai e vem,
+  aleatório pequeno, médio ou grande, ou um personalizado, desenhado ou escrito), o intervalo, fixo ou sorteado entre
+  um mínimo e um máximo, e ligar ao iniciar a aplicação ficam em **Configurações**, na aba "Movimento automático".
+  Todo movimento termina onde começou. Com o controle no computador remoto, ele só acontece depois de um intervalo
+  inteiro sem uso do teclado e do mouse ali, e nunca com uma tecla ou um botão pressionado. Se você mexer o mouse
+  durante o movimento, ele para na hora, e o ponteiro passa a seguir o seu mouse.
 
 | Atalho | Ação |
 |---|---|
@@ -258,9 +259,14 @@ Num, Caps e Scroll Lock e os quatro atalhos.
 ![Aba Mouse, teclado e atalhos das configurações](docs/imagens/pt-BR/configuracoes-mouse-teclado-atalhos.png)
 
 **Movimento automático:** ligar ao iniciar a aplicação, o movimento e o intervalo. **Personalizado** usa o movimento
-do campo ao lado, em pares x,y de pixels do computador remoto, como `10,0; 0,10`; **Desenhar...** abre um quadro para
-traçá-lo com o mouse. A aplicação fecha o caminho, para que o ponteiro volte ao ponto de partida. Só os campos do
-movimento e do intervalo escolhidos ficam habilitados.
+do campo ao lado: passos x,y em pixels do computador remoto, com x positivo para a direita e y positivo para baixo,
+separados por ponto e vírgula. Por exemplo, `20,0; 0,20; -20,0` faz três lados de um quadrado, e a aplicação
+acrescenta o quarto, de volta ao ponto de partida; a ajuda (**?**) do item traz o formato e os exemplos. O movimento
+parte de onde o ponteiro estiver, e passos longos são feitos aos poucos. **Desenhar...** abre uma folha do tamanho
+dos monitores do computador remoto, que aparecem nela: escolha uma forma (livre, reta, retângulo, quadrado, círculo,
+elipse, triângulo, losango ou estrela) e arraste sobre a folha. Ctrl + roda do mouse, ou os botões abaixo dela,
+aproximam e afastam. O texto do movimento aparece embaixo e pode ser editado ali mesmo, com o desenho acompanhando.
+Só os campos do movimento e do intervalo escolhidos ficam habilitados.
 
 ![Aba Movimento automático das configurações](docs/imagens/pt-BR/configuracoes-movimento-automatico.png)
 

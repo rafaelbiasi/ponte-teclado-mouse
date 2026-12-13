@@ -142,4 +142,52 @@ class ControllerJiggleTest {
         b.controller.jiggle(false);
         assertEquals(before + 2, b.log.text().lines().count());
     }
+
+    @Test
+    void movingTheMouseStopsTheMovementAtOnce() { // RF-168, CA-100
+        Bench wide =
+                new Bench(
+                        Settings.JIGGLE_PATTERN,
+                        JigglePattern.CUSTOM,
+                        Settings.JIGGLE_CUSTOM,
+                        JigglePath.parse("-300,0"));
+        wide.controller.jiggle(true);
+        wide.cursor = new Point(960, 540);
+        assertTrue(wide.move(-961, 0));
+        wide.move(-100, 0);
+        for (int i = 0; i < 600; i++) {
+            wide.advance(100);
+        }
+        int before = wide.sent.size();
+        wide.advance(100);
+        wide.advance(100);
+        assertEquals(2, wide.sent.size() - before, "o movimento começou");
+        Point p = wide.controller.pointer().position();
+        wide.move(-5, 0);
+        int moved = wide.sent.size();
+        for (int i = 0; i < 100; i++) {
+            wide.advance(100);
+        }
+        assertEquals(moved, wide.sent.size(), "nada mais se move sozinho");
+        assertNotEquals(p, wide.controller.pointer().position(), "o usuário assumiu o ponteiro");
+    }
+
+    @Test
+    void aMovementCutByTheEdgeOfTheScreensStillEndsWhereItStarted() { // RF-167
+        // Depois da volta, o ponteiro remoto fica junto à borda de retorno, à direita; o passo
+        // para a direita esbarra nela.
+        Bench edge =
+                new Bench(
+                        Settings.JIGGLE_PATTERN,
+                        JigglePattern.CUSTOM,
+                        Settings.JIGGLE_CUSTOM,
+                        JigglePath.parse("80,0; 0,40"));
+        Point start = edge.controller.pointer().position();
+        edge.controller.jiggle(true);
+        for (int i = 0; i < 620; i++) {
+            edge.advance(100);
+        }
+        assertEquals(start, edge.controller.pointer().position());
+        assertEquals(ControlState.LOCAL, edge.controller.state());
+    }
 }

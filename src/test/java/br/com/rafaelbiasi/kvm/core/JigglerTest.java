@@ -50,7 +50,8 @@ class JigglerTest {
         assertNull(jiggler.next(59 * SECOND));
         assertEquals(1, jiggler.secondsLeft(59 * SECOND));
         assertEquals(
-                JigglePattern.SQUARE.steps(settings.get(Settings.JIGGLE_CUSTOM), Side.LEFT),
+                JigglePattern.SQUARE.steps(
+                        settings.get(Settings.JIGGLE_CUSTOM), Side.LEFT, new Random(0)),
                 movementAt(60 * SECOND));
         assertNull(jiggler.next(119 * SECOND), "o intervalo conta do começo do movimento");
         assertEquals(4, movementAt(120 * SECOND).size());
@@ -101,5 +102,38 @@ class JigglerTest {
         jiggler.settingsChanged(30 * SECOND);
         assertNull(jiggler.next(34 * SECOND));
         assertNotNull(jiggler.next(35 * SECOND));
+    }
+
+    @Test
+    void longStepsAreMadeLittleByLittleWithTheSameSum() { // RF-167
+        set(Settings.JIGGLE_PATTERN, JigglePattern.CUSTOM);
+        set(Settings.JIGGLE_CUSTOM, JigglePath.parse("125,-30"));
+        jiggler.start(0);
+        List<Point> steps = movementAt(60 * SECOND);
+        int x = 0;
+        int y = 0;
+        for (Point p : steps) {
+            assertTrue(Math.abs(p.x()) <= Jiggler.SPAN && Math.abs(p.y()) <= Jiggler.SPAN, "" + p);
+            x += p.x();
+            y += p.y();
+        }
+        assertEquals(6, steps.size(), "três partes na ida e três na volta");
+        assertEquals(new Point(0, 0), new Point(x, y));
+    }
+
+    @Test
+    void whatTheEdgeOfTheScreensCutIsMadeUpAtTheEnd() { // RF-167
+        set(Settings.JIGGLE_PATTERN, JigglePattern.CUSTOM);
+        set(Settings.JIGGLE_CUSTOM, JigglePath.parse("0,-30"));
+        jiggler.start(0);
+        Point up = jiggler.next(60 * SECOND);
+        assertEquals(new Point(0, -30), up);
+        jiggler.sent(up, new Point(0, -10)); // a 10 pixels do alto da tela
+        Point down = jiggler.next(60 * SECOND);
+        assertEquals(new Point(0, 30), down);
+        jiggler.sent(down, down);
+        assertEquals(new Point(0, -20), jiggler.next(60 * SECOND), "volta ao ponto de partida");
+        jiggler.sent(new Point(0, -20), new Point(0, -20));
+        assertNull(jiggler.next(60 * SECOND));
     }
 }

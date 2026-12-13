@@ -40,8 +40,8 @@ class JigglePathTest {
                         "10",
                         "10,0,0",
                         "a,b",
-                        "101,0",
-                        "0,-101",
+                        "10001,0",
+                        "0,-10001",
                         "1,1;".repeat(JigglePath.MAX_STEPS + 1))) {
             assertThrows(IllegalArgumentException.class, () -> JigglePath.parse(text), text);
         }

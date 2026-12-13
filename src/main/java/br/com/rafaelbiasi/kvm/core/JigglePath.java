@@ -11,10 +11,10 @@ import java.util.List;
  */
 public record JigglePath(List<Point> steps) {
     /** Passos no máximo, sem contar o que fecha o caminho. */
-    public static final int MAX_STEPS = 64;
+    public static final int MAX_STEPS = 128;
 
     /** Maior deslocamento de um passo, em cada eixo. */
-    public static final int MAX_STEP = 100;
+    public static final int MAX_STEP = 10_000;
 
     public JigglePath {
         steps = List.copyOf(steps);

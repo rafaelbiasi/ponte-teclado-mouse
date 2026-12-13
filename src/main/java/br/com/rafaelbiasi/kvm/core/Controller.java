@@ -466,7 +466,10 @@ public final class Controller {
         }
         Point step = jiggler.next(now);
         if (step != null) {
+            Point before = pointer.position();
             send(pointer.move(step.x(), step.y()).reports());
+            Point after = pointer.position();
+            jiggler.sent(step, new Point(after.x() - before.x(), after.y() - before.y()));
         }
     }
 
@@ -1002,14 +1005,17 @@ public final class Controller {
 
     /** Deslocamento de um mouse comum, em unidades do dispositivo. */
     public void onMotion(int dx, int dy) {
+        if (!capturing) {
+            return;
+        }
+        // Mesmo um movimento descartado pela fila é uso: o automático para na hora (RF-168).
+        jiggler.activity(desktop.nanoTime());
         RemoteSink s = sink;
-        if (!capturing
-                || pointer.movesRelatively()
-                        && (s == null || s.relativeBacklog() > MAX_RELATIVE_BACKLOG)) {
+        if (pointer.movesRelatively()
+                && (s == null || s.relativeBacklog() > MAX_RELATIVE_BACKLOG)) {
             return;
         }
         double sensitivity = settings.get(Settings.SENSITIVITY);
-        jiggler.activity(desktop.nanoTime());
         Point step = crossing.scaled(dx, dy, sensitivity);
         if (step == null) {
             return;
@@ -1048,6 +1054,7 @@ public final class Controller {
         if (!capturing) {
             return;
         }
+        jiggler.activity(desktop.nanoTime()); // também no modo proporcional (RF-168)
         Point p = new Point(x, y);
         PositionSource.Motion m = source.next(id, p);
         if (m == null) {
