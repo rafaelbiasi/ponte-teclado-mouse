@@ -1,8 +1,11 @@
 package br.com.rafaelbiasi.kvm.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -30,5 +33,13 @@ class SettingsDialogTest {
                 1,
                 SettingsDialog.changedAdvanced(
                         Map.of(Settings.CORNER, new IllegalArgumentException("inválido"))));
+    }
+
+    @Test
+    void theHelpOfAnAdvancedOptionSaysSo() { // RF-164
+        String note = Texts.get("settingsDialog.advancedHelp");
+        assertTrue(SettingsDialog.helpText(Settings.READY_DISTANCE).endsWith(note));
+        assertTrue(SettingsDialog.helpText(Settings.SIDE_BUTTONS).endsWith(note));
+        assertFalse(SettingsDialog.helpText(Settings.PORT).contains(note));
     }
 }

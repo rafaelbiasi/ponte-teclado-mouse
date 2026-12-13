@@ -225,10 +225,11 @@ the **Default** button restores its default. **Restore all defaults** applies to
 **Save**; **Cancel** discards the changes.
 
 **Show advanced options**, at the bottom, shows or hides the options that rarely need to change, the Advanced tab
-included. It starts unchecked and is remembered, even after **Cancel**. Hidden options still apply: while they are
-hidden, the checkbox tells how many are not at their default, as in "Show advanced options (changed: 3)", and
-**Restore all defaults** restores them too. If **Save** refuses a value, the window shows the item, advanced or not.
-The images show every option, with the checkbox checked.
+included. It starts unchecked and is remembered, even after **Cancel**. When shown, each advanced option has a thin
+bar in the theme's accent color on its left margin, and its help says it is advanced. Hidden options still apply:
+while they are hidden, the checkbox tells how many are not at their default, as in "Show advanced options (changed:
+3)", and **Restore all defaults** restores them too. If **Save** refuses a value, the window shows the item, advanced
+or not. The images show every option, with the checkbox checked.
 
 **Connection:** port, baud rate and address used on startup, the automatic search for the adapter, the ports it
 should avoid and reconnection after a failure.
