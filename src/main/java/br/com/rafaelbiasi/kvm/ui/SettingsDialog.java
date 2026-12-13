@@ -20,6 +20,7 @@ import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -317,6 +318,12 @@ final class SettingsDialog {
             rows.put(s, List.of(component));
             return;
         }
+        // A faixa ocupa a altura da linha, colada à margem; nos itens comuns, fica vazia.
+        GridBagConstraints edge = (GridBagConstraints) c.clone();
+        edge.insets = new Insets(2, 0, 2, 0);
+        edge.fill = GridBagConstraints.VERTICAL;
+        JComponent stripe = stripe(s.advanced);
+        panel.add(stripe, edge);
         JLabel label = new JLabel(s.label());
         panel.add(label, c);
         panel.add(component, c);
@@ -325,17 +332,49 @@ final class SettingsDialog {
         // O espaço que sobra fica depois do botão, à direita.
         c.weightx = 1;
         panel.add(reset, c);
-        rows.put(s, List.of(label, component, help, reset));
+        rows.put(s, List.of(stripe, label, component, help, reset));
+    }
+
+    /** Largura da faixa dos itens avançados. */
+    private static final int STRIPE_WIDTH = 3;
+
+    /**
+     * Faixa à esquerda de um item avançado, na cor de destaque do tema em uso (RF-157 e RF-164);
+     * vazia nos demais, para manter os itens alinhados.
+     */
+    private static JComponent stripe(boolean advanced) {
+        JComponent stripe =
+                new JComponent() {
+                    @Override
+                    protected void paintComponent(Graphics g) {
+                        if (!advanced) {
+                            return;
+                        }
+                        Graphics2D g2 = (Graphics2D) g.create();
+                        g2.setRenderingHint(
+                                RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                        g2.setColor(Appearance.palette().accent());
+                        g2.fillRoundRect(0, 0, getWidth(), getHeight(), getWidth(), getWidth());
+                        g2.dispose();
+                    }
+                };
+        Dimension size = new Dimension(STRIPE_WIDTH, 1);
+        stripe.setPreferredSize(size);
+        stripe.setMinimumSize(size);
+        return stripe;
     }
 
     /**
      * Ajuda sobre a configuração e, se ela tiver, os limites (RF-85). Ligar e desligar e as opções
-     * de uma lista já estão à vista no próprio campo.
+     * de uma lista já estão à vista no próprio campo. A de um item avançado o informa, além da
+     * faixa, que só se vê pela cor (RF-164).
      */
     static String helpText(Setting<?> s) {
-        return s.kind == Setting.Kind.TOGGLE || s.kind == Setting.Kind.CHOICE
-                ? s.help()
-                : s.help() + "\n\n" + Texts.get("settingsDialog.limits", s.limits());
+        String help =
+                s.kind == Setting.Kind.TOGGLE || s.kind == Setting.Kind.CHOICE
+                        ? s.help()
+                        : s.help() + "\n\n" + Texts.get("settingsDialog.limits", s.limits());
+        return s.advanced ? help + "\n\n" + Texts.get("settingsDialog.advancedHelp") : help;
     }
 
     /** Ícone de interrogação; a ajuda aparece ao passar o mouse sobre ele. */

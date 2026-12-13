@@ -217,10 +217,11 @@ limites, e o botão **Padrão** restaura o padrão dele. **Restaurar todos os pa
 muda até **Salvar**; **Cancelar** descarta as alterações.
 
 **Mostrar opções avançadas**, no rodapé, mostra ou esconde as opções que dificilmente precisam mudar, inclusive a aba
-Avançadas. Começa desmarcado e é lembrado, mesmo depois de **Cancelar**. Escondidas, as opções continuam valendo:
-enquanto estão escondidas, a escolha informa quantas estão fora do padrão, como em "Mostrar opções avançadas
-(alteradas: 3)", e **Restaurar todos os padrões** também as restaura. Se **Salvar** recusar um valor, a janela mostra
-o item, avançado ou não. As imagens mostram todas as opções, com a escolha marcada.
+Avançadas. Começa desmarcado e é lembrado, mesmo depois de **Cancelar**. À vista, cada opção avançada tem uma faixa
+fina na cor de destaque do tema, na margem esquerda, e a ajuda dela diz que é avançada. Escondidas, as opções
+continuam valendo: enquanto estão escondidas, a escolha informa quantas estão fora do padrão, como em "Mostrar opções
+avançadas (alteradas: 3)", e **Restaurar todos os padrões** também as restaura. Se **Salvar** recusar um valor, a
+janela mostra o item, avançado ou não. As imagens mostram todas as opções, com a escolha marcada.
 
 **Conexão:** porta, velocidade e endereço usados ao iniciar, a busca automática do adaptador, as portas que ela deve
 evitar e a reconexão após uma falha.
