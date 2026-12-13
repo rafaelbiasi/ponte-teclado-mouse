@@ -6,6 +6,7 @@ import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.channel.TestKeys;
+import br.com.rafaelbiasi.kvm.core.Box;
 import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.Side;
@@ -40,6 +41,10 @@ class RemoteAgentTest {
     private volatile Glow glow;
 
     private volatile Glow.Look glowLook;
+
+    /** Chegadas destacadas: a borda, a tela e o ponto. */
+    private final List<List<Object>> arrivals = new CopyOnWriteArrayList<>();
+
     private volatile boolean running = true;
 
     private final RemoteAgent.Port port =
@@ -97,6 +102,11 @@ class RemoteAgentTest {
                 public void glow(Glow g, Glow.Look look) {
                     glow = g;
                     glowLook = look;
+                }
+
+                @Override
+                public void arrival(Side facing, Box screen, Point at, int rgb) {
+                    arrivals.add(List.of(facing, screen, at, rgb));
                 }
             };
 
@@ -229,6 +239,22 @@ class RemoteAgentTest {
         assertEquals(new Glow.Look(0x112233, 40, 30), glowLook);
         local.latest(new Message.GlowSpot(0, 0, 0));
         until(() -> glow == null);
+    }
+
+    @Test
+    void arrivalShowsOnTheScreenWithThePoint() {
+        until(() -> !agent.screens().isEmpty());
+        local.send(new Message.Arrival(Side.RIGHT, 99_999, 700, 0xFF8A1E)); // fora das telas
+        local.send(new Message.Arrival(Side.RIGHT, 4479, 700, 0xFF8A1E));
+        until(() -> !arrivals.isEmpty());
+        assertEquals(
+                List.of(
+                        List.of(
+                                Side.RIGHT,
+                                new Box(1920, 0, 2560, 1440),
+                                new Point(4479, 700),
+                                0xFF8A1E)),
+                arrivals);
     }
 
     @Test

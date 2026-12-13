@@ -59,6 +59,9 @@ public final class RemoteAgent {
          */
         void glow(Glow glow, Glow.Look look);
 
+        /** Chegada destacada em {@code at}, junto à borda {@code facing} da tela. Não espera. */
+        default void arrival(Side facing, Box screen, Point at, int rgb) {}
+
         /** Onde avisar o que o sistema não permitiu fazer, como mostrar o brilho. */
         default void warnings(java.util.function.Consumer<String> warn) {}
     }
@@ -168,6 +171,7 @@ public final class RemoteAgent {
                                 | Endpoint.FEATURE_GLOW
                                 | Endpoint.FEATURE_RETURN_GLOW
                                 | Endpoint.FEATURE_ENTRY_SCREENS
+                                | Endpoint.FEATURE_ARRIVAL
                                 | (clipboard != null
                                         ? Endpoint.FEATURE_CLIPBOARD
                                                 | Endpoint.FEATURE_CLIPBOARD_LIMIT
@@ -414,6 +418,7 @@ public final class RemoteAgent {
             case Message.GlowStyle g -> glowStyle(g);
             case Message.GlowSpot g -> glow(g);
             case Message.ReturnGlow g -> returnGlow(g.reach());
+            case Message.Arrival a -> arrival(a);
             case Message.ClipboardRules r -> {
                 if (clipboard != null) {
                     clipboard.received(endpoint, r);
@@ -431,6 +436,17 @@ public final class RemoteAgent {
             case Message.FileCancel f -> files(f);
             default -> {
                 // Mensagens do computador remoto não são esperadas daqui.
+            }
+        }
+    }
+
+    /** Na tela deste computador que contém o ponto; ver PortalStreak. */
+    private void arrival(Message.Arrival a) {
+        for (Message.ScreenInfo i : screens) {
+            Box box = new Box(i.x(), i.y(), i.w(), i.h());
+            if (box.contains(a.x(), a.y())) {
+                desktop.arrival(a.facing(), box, new Point(a.x(), a.y()), a.rgb());
+                return;
             }
         }
     }

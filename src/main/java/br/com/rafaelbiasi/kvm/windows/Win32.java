@@ -46,6 +46,9 @@ final class Win32 {
 
     static native Pointer SetThreadDpiAwarenessContext(Pointer context);
 
+    static native int MsgWaitForMultipleObjects(
+            int count, Pointer handles, boolean waitAll, int millis, int wakeMask);
+
     static native void keybd_event(byte vk, byte scan, int flags, Pointer extra);
 
     static native Pointer OpenInputDesktop(int flags, boolean inherit, int access);

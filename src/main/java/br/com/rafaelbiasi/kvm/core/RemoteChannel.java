@@ -28,4 +28,7 @@ public interface RemoteChannel {
      * fazer isso: o brilho segue por {@link #glow}.
      */
     boolean returnGlow(Side facing, Glow.Look look, int reach);
+
+    /** Chegada destacada no ponto {@code at}, junto à borda {@code facing}; ver PortalStreak. */
+    void arrival(Side facing, Point at, int rgb);
 }

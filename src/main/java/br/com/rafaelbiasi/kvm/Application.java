@@ -6,9 +6,12 @@ import br.com.rafaelbiasi.kvm.channel.LocalChannel;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.core.Box;
 import br.com.rafaelbiasi.kvm.core.Controller;
+import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
+import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.files.FileTransfer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import br.com.rafaelbiasi.kvm.ui.MainWindow;
@@ -76,7 +79,18 @@ public final class Application {
         pairing = Pairing.load(new WindowsVault(directory.resolve(VAULT)), log::warn);
         input.bind(controller);
         EdgeGlowWindow glow = new EdgeGlowWindow(log::warn);
-        controller.onGlow(g -> glow.show(g, Controller.glowLook(settings)));
+        controller.onGlow(
+                new Controller.GlowDisplay() {
+                    @Override
+                    public void glow(Glow g, Glow.Look look) {
+                        glow.show(g, look);
+                    }
+
+                    @Override
+                    public void arrived(Side side, Box screen, Point at, int rgb) {
+                        glow.arrival(side, screen, at, rgb);
+                    }
+                });
         connection =
                 new ConnectionManager(
                         settings,
