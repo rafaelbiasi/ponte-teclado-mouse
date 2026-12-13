@@ -30,9 +30,6 @@ public final class Controller {
      */
     private static final int MAX_RELATIVE_BACKLOG = 16;
 
-    private static final long SESSION_SETTLE = 700 * MILLI;
-    private static final long SESSION_MONITOR_GRACE = 5_000 * MILLI;
-
     /** Situação dos portais a restaurar depois de uma falha ou suspensão (RF-15). */
     private record Saved(boolean armed) {}
 
@@ -46,7 +43,6 @@ public final class Controller {
     private volatile boolean capturing;
     private volatile boolean failed;
     private volatile boolean armed;
-    private volatile boolean suspended;
     private volatile Saved saved;
     private volatile RemoteSink sink;
     private volatile List<Monitor> monitors = List.of();
@@ -109,9 +105,8 @@ public final class Controller {
 
     private final PortalStreak streak = new PortalStreak();
 
-    private long sessionEventTime;
-    private boolean sessionEverResumed;
-    private long sessionResumeTime;
+    /** Sessão do Windows suspensa e sua volta (RF-67). */
+    private final SessionWatch session = new SessionWatch();
 
     public Controller(LocalDesktop desktop, Settings settings, EventLog log) {
         this.desktop = desktop;
@@ -137,7 +132,7 @@ public final class Controller {
     }
 
     public boolean armed() {
-        return armed && !suspended;
+        return armed && !session.suspended();
     }
 
     public List<Monitor> monitors() {
@@ -377,7 +372,7 @@ public final class Controller {
         String missing =
                 !healthy()
                         ? Texts.get("controller.needsHealthy")
-                        : suspended ? Texts.get("controller.needsSession") : null;
+                        : session.suspended() ? Texts.get("controller.needsSession") : null;
         if (missing != null) {
             log.warn(Texts.get("controller.notToggled", missing));
             return;
@@ -519,15 +514,12 @@ public final class Controller {
             return;
         }
         boolean first = monitors.isEmpty();
-        boolean session =
-                suspended
-                        || sessionEverResumed
-                                && desktop.nanoTime() - sessionResumeTime < SESSION_MONITOR_GRACE;
+        boolean bySession = session.explainsMonitorChange(desktop.nanoTime());
         monitors = List.copyOf(found);
         if (!first) {
             boolean wasArmed = armed;
             releaseControl();
-            if (!session && settings.get(Settings.DISARM_ON_MONITORS)) {
+            if (!bySession && settings.get(Settings.DISARM_ON_MONITORS)) {
                 armed = false;
                 streak.stop();
             }
@@ -546,9 +538,8 @@ public final class Controller {
 
     /** Bloqueio, troca de usuário ou início e fim de acesso remoto (RF-67). */
     public void sessionEvent(String description) {
-        sessionEventTime = desktop.nanoTime();
+        session.suspend(desktop.nanoTime());
         log.info(Texts.get("controller.session", description));
-        suspended = true;
         releaseControl();
         streak.stop();
         glow.off();
@@ -556,9 +547,7 @@ public final class Controller {
     }
 
     private void resumeSession() {
-        suspended = false;
-        sessionEverResumed = true;
-        sessionResumeTime = desktop.nanoTime();
+        session.resume(desktop.nanoTime());
         portalReady = false;
         source.forget();
         forgetPressed();
@@ -590,9 +579,7 @@ public final class Controller {
                 releaseControl();
                 log.warn(problem);
             }
-        } else if (suspended
-                && now - sessionEventTime > SESSION_SETTLE
-                && desktop.sessionAvailable()) {
+        } else if (session.settled(now) && desktop.sessionAvailable()) {
             resumeSession();
         }
         drainKeys.values().removeIf(t -> now - t > DRAIN_LIMIT);
@@ -631,7 +618,7 @@ public final class Controller {
         }
         Point cursor = desktop.cursor();
         Monitor m = monitorAt(cursor);
-        if (state != ControlState.LOCAL || !healthy() || suspended || m == null) {
+        if (state != ControlState.LOCAL || !healthy() || session.suspended() || m == null) {
             log.warn(Texts.get("controller.notToggled", Texts.get("controller.situationChanged")));
             return;
         }
@@ -645,7 +632,7 @@ public final class Controller {
         if (capturing || lateMoves.late(new Point(x, y), desktop::cursor, desktop.nanoTime())) {
             return true;
         }
-        if (!armed || suspended || calibrating || state != ControlState.LOCAL) {
+        if (!armed || session.suspended() || calibrating || state != ControlState.LOCAL) {
             glow.off();
             return false;
         }
@@ -1329,7 +1316,7 @@ public final class Controller {
         glow.keep(
                 capturing
                         || armed
-                                && !suspended
+                                && !session.suspended()
                                 && !calibrating
                                 && state == ControlState.LOCAL
                                 && !failed);
