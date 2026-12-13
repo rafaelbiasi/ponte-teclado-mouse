@@ -67,7 +67,8 @@ to come back.
   stronger where the pointer will cross, to show in advance where it will appear. The same happens on the way back.
   The glow stays above the windows but does not take clicks. On the remote computer, it requires the remote
   computer's program. Color, concentration around the pointer (from diffuse to concentrated), thickness, distance and
-  turning it off are in **Settings**, on the "Monitors and portals" tab.
+  turning it off are in **Settings**, on the "Monitors and portals" tab. The color is the same on both computers; to
+  give each one its own, clear "Same color on both computers" and choose the remote computer's color.
 - **Num, Caps and Scroll Lock:** they stay synchronized. The remote computer takes on the local computer's state when
   you go there and, while it is in use, the keyboard lights follow the remote computer. This can be turned off in
   **Settings**.

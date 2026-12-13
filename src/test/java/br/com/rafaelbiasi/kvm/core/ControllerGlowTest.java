@@ -210,4 +210,52 @@ class ControllerGlowTest {
         b.move(-960, 0);
         assertEquals(new Glow.Look(0xFF0000, 20, 40), ch.glowLook);
     }
+
+    @Test
+    void withTheSameColorTheRemoteComputerGlowsInTheLocalColor() { // RF-152
+        b.set(Settings.GLOW_COLOR, 0xFF0000);
+        b.set(Settings.GLOW_REMOTE_COLOR, 0x00FF00);
+        connectProgram();
+        b.move(-960, 0);
+        assertEquals(0xFF0000, b.looks.getLast().rgb());
+        assertEquals(0xFF0000, ch.glowLook.rgb(), "a cor do computador remoto fica sem efeito");
+    }
+
+    @Test
+    void eachComputerGlowsInItsOwnColorWithoutTheSameColor() { // RF-152
+        b.set(Settings.GLOW_COLOR, 0xFF0000);
+        b.set(Settings.GLOW_SAME_COLOR, false);
+        b.set(Settings.GLOW_REMOTE_COLOR, 0x00FF00);
+        b.set(Settings.GLOW_CONCENTRATION, 20);
+        b.set(Settings.GLOW_THICKNESS, 40);
+        connectProgram();
+        b.move(-960, 0);
+        assertEquals(new Glow.Look(0xFF0000, 20, 40), b.looks.getLast());
+        assertEquals(new Glow.Look(0x00FF00, 20, 40), ch.glowLook);
+    }
+
+    @Test
+    void theRemoteComputerThatGlowsItselfUsesItsOwnColor() { // RF-152
+        ch.glowsItself = true;
+        b.set(Settings.GLOW_COLOR, 0xFF0000);
+        b.set(Settings.GLOW_SAME_COLOR, false);
+        b.set(Settings.GLOW_REMOTE_COLOR, 0x00FF00);
+        connectProgram(true);
+        controlRemoteAwayFromTheReturnEdge();
+        assertEquals(List.of(64), ch.returnReaches);
+        assertEquals(0x00FF00, ch.glowLook.rgb());
+        b.move(70, 0);
+        assertEquals(0xFF0000, b.looks.getLast().rgb(), "no computador local, a cor dele");
+    }
+
+    @Test
+    void aNewRemoteColorReachesTheRemoteComputerThatGlowsItself() { // RF-152
+        ch.glowsItself = true;
+        b.set(Settings.GLOW_SAME_COLOR, false);
+        connectProgram(true);
+        controlRemoteAwayFromTheReturnEdge();
+        b.set(Settings.GLOW_REMOTE_COLOR, 0x00FF00);
+        b.advance(100);
+        assertEquals(0x00FF00, ch.glowLook.rgb());
+    }
 }

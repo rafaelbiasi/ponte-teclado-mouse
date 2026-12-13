@@ -200,8 +200,18 @@ public final class Settings {
     /** Brilho na borda dos dois computadores ao se aproximar dela (RF-150 a RF-152). */
     public static final Setting<Boolean> GLOW = Setting.toggle("portal.brilho", PORTALS, true);
 
+    /** Cor do brilho no computador local; também no remoto, com a mesma cor nos dois (RF-152). */
     public static final Setting<Integer> GLOW_COLOR =
             Setting.color("portal.brilho.cor", PORTALS, 0x3AA0FF);
+
+    /** A cor do computador local vale também no computador remoto (RF-152). */
+    public static final Setting<Boolean> GLOW_SAME_COLOR =
+            Setting.toggle("portal.brilho.cor.igual", PORTALS, true);
+
+    /** Cor do brilho no computador remoto, sem a mesma cor nos dois (RF-152). */
+    public static final Setting<Integer> GLOW_REMOTE_COLOR =
+            Setting.color("portal.brilho.cor.remoto", PORTALS, 0x3AA0FF);
+
     public static final Setting<Integer> GLOW_CONCENTRATION =
             Setting.integer("portal.brilho.concentracao", PORTALS, "concentration", 75, 0, 100);
     public static final Setting<Integer> GLOW_THICKNESS =
@@ -354,6 +364,8 @@ public final class Settings {
                     RETURN_INSET,
                     GLOW,
                     GLOW_COLOR,
+                    GLOW_SAME_COLOR,
+                    GLOW_REMOTE_COLOR,
                     GLOW_CONCENTRATION,
                     GLOW_THICKNESS,
                     GLOW_DISTANCE,
