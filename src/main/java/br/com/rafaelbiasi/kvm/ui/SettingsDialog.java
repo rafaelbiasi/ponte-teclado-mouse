@@ -113,6 +113,13 @@ final class SettingsDialog {
             scroll.getVerticalScrollBar().setUnitIncrement(16);
             tabs.addTab(name, scroll);
         });
+        // Com a mesma cor nos dois computadores, a do computador remoto fica sem efeito (RF-152);
+        // a ajuda continua à mão.
+        JCheckBox sameColor = (JCheckBox) editors.get(Settings.GLOW_SAME_COLOR).component();
+        sameColor.addItemListener(e ->
+                rows.get(Settings.GLOW_REMOTE_COLOR).stream()
+                        .filter(c -> !(c instanceof JLabel l && l.getIcon() == HELP_ICON))
+                        .forEach(c -> c.setEnabled(!sameColor.isSelected())));
 
         JButton restore = new JButton(Texts.get("settingsDialog.restoreAll"));
         restore.addActionListener(

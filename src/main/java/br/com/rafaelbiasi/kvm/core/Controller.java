@@ -1346,11 +1346,11 @@ public final class Controller {
             remoteGlowsItself =
                     program.returnGlow(
                             side.opposite(),
-                            streak.remote(glowLook(settings)),
+                            streak.remote(remoteGlowLook(settings)),
                             settings.get(Settings.GLOW_DISTANCE));
         } else if (remoteGlowsItself) {
             remoteGlowsItself = false;
-            program.returnGlow(side.opposite(), streak.remote(glowLook(settings)), 0);
+            program.returnGlow(side.opposite(), streak.remote(remoteGlowLook(settings)), 0);
         }
         return remoteGlowsItself;
     }
@@ -1388,6 +1388,17 @@ public final class Controller {
                 settings.get(Settings.GLOW_THICKNESS));
     }
 
+    /** No computador remoto, a cor dele, se as cores não forem iguais (RF-152). */
+    private static Glow.Look remoteGlowLook(Settings settings) {
+        Glow.Look look = glowLook(settings);
+        return settings.get(Settings.GLOW_SAME_COLOR)
+                ? look
+                : new Glow.Look(
+                        settings.get(Settings.GLOW_REMOTE_COLOR),
+                        look.concentration(),
+                        look.thickness());
+    }
+
     private void glowOff() {
         glow(null, null, 0);
         returnGlow(false);
@@ -1396,7 +1407,7 @@ public final class Controller {
     private void sendGlow() {
         program.glow(
                 side.opposite(),
-                streak.remote(glowLook(settings)),
+                streak.remote(remoteGlowLook(settings)),
                 entry(),
                 remoteSpot != null ? remoteSpot : new Point(0, 0),
                 remoteLevel);
