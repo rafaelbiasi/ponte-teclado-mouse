@@ -344,7 +344,9 @@ public class EndpointTest {
         local.endpoint.receive(new byte[] {1, 2, 3, 4, 5}, now);
         local.endpoint.receive(new Segment(Segment.DATAGRAM, 0, new byte[] {99, 1}).encode(), now);
         local.endpoint.receive(
-                new Segment(Segment.DATAGRAM, 0, new byte[] {Message.POSITION, 1}).encode(), now);
+                new Segment(Segment.DATAGRAM, 0, new byte[] {(byte) Message.Kind.POSITION.id, 1})
+                        .encode(),
+                now);
         assertEquals(3, local.endpoint.invalid());
         assertTrue(local.messages.isEmpty());
         assertEquals(Endpoint.State.CONNECTED, local.endpoint.state());
