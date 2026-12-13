@@ -65,11 +65,23 @@ esquerda, que é o padrão, empurre o ponteiro pela borda esquerda para ir e pel
   desmarque "Mesma cor nos dois computadores" e escolha a cor do computador remoto.
 - **Num, Caps e Scroll Lock:** ficam sincronizados. O computador remoto assume a situação do computador local na ida
   e, durante o uso, as luzes do teclado acompanham o computador remoto. Pode ser desligado em **Configurações**.
+- **Travar o mouse:** Ctrl + Alt + Shift + F11 trava o ponteiro no computador em que ele está. No computador local, os
+  portais deixam de levar ao computador remoto, mesmo armados; no computador remoto, a borda de retorno deixa de
+  devolver o controle. O mesmo atalho destrava. O estado mostra "ponteiro travado", e a emergência e **Liberar
+  controle** sempre devolvem o controle e tiram a trava.
+- **Movimento automático:** mantém o computador remoto ativo, movendo o ponteiro dele de tempos em tempos, sem
+  levar nem devolver o controle. Ligue e desligue pelo botão **Iniciar movimento automático** da janela principal ou
+  pelo menu do ícone da bandeja. O movimento (mínimo, pequeno quadrado, pequeno círculo, zigue-zague, vai e vem,
+  aleatório pequeno, médio ou grande, ou um personalizado, desenhado ou escrito), o intervalo, fixo ou sorteado entre
+  um mínimo e um máximo, e ligar ao iniciar a aplicação ficam em **Configurações**, na aba "Movimento automático".
+  Todo movimento termina onde começou. Com o controle no computador remoto, ele só acontece depois de um intervalo
+  inteiro sem uso do teclado e do mouse ali, e nunca com uma tecla ou um botão pressionado. Se você mexer o mouse
+  durante o movimento, ele para na hora, e o ponteiro passa a seguir o seu mouse.
 
 | Atalho | Ação |
 |---|---|
 | Ctrl + Alt + Shift + F12 | Emergência: devolve o controle na hora e desarma os portais |
-| Ctrl + Alt + Shift + F11 | Alterna o controle, na última posição do ponteiro em cada computador |
+| Ctrl + Alt + Shift + F11 | Trava o mouse no computador atual, ou o destrava |
 | Ctrl + Alt + Shift + F10 | Envia Ctrl+Alt+Del ao computador remoto |
 | Ctrl + Alt + Shift + F9 | Leva o ponteiro ao centro do monitor principal do computador remoto |
 
@@ -180,27 +192,29 @@ refletir o uso.
 Abre ao iniciar a aplicação no computador local e é atualizada continuamente.
 
 - **Cabeçalho:** o estado em destaque (Desconectado, Local, Remoto ou Falha), com o ícone dele e se os portais estão
-  armados, a última mensagem e o lembrete do atalho de emergência. Os portais são armados ao conectar; **Desarmar
-  portais** desliga a passagem pela borda, e **Armar portais** a religa, por exemplo depois do atalho de emergência.
-  **Liberar controle** devolve o teclado e o mouse ao computador local e desarma os portais, a qualquer momento.
+  armados e se o ponteiro está travado, a última mensagem e o lembrete do atalho de emergência. Os portais são
+  armados ao conectar; **Desarmar portais** desliga a passagem pela borda, e **Armar portais** a religa, por exemplo
+  depois do atalho de emergência. **Liberar controle** devolve o teclado e o mouse ao computador local, desarma os
+  portais e tira a trava do ponteiro, a qualquer momento.
 - **Conexão:** porta, velocidade e endereço do adaptador. **Conectar** usa esses valores; **Localizar** procura o
   adaptador nas portas disponíveis.
 - **Situação:** o monitor local de onde o ponteiro saiu, o monitor e a posição do ponteiro no computador remoto (exata,
   estimada ou real), os comandos confirmados e pendentes do adaptador, as luzes do teclado remoto, o programa do
-  computador remoto.
+  computador remoto e o movimento automático, com o tempo até o próximo movimento.
 - **Monitores:** ao lado da situação, nome, posição e tamanho de cada monitor do computador local.
 - **Transferências:** copiar e colar e arquivos, cada um com a sua situação, barra de progresso e botão de cancelar:
   **Enviar cópia** aparece quando um texto grande copiado espera a confirmação, e **Enviar arquivo...** escolhe um
   arquivo a enviar.
-- **Ações:** enviar Ctrl+Alt+Del, levar o ponteiro ao centro do monitor principal remoto, calibrar os monitores remotos,
-  ler e gravar a velocidade do adaptador e abrir as configurações. Os botões que dependem do adaptador ficam
-  indisponíveis sem conexão.
+- **Ações:** enviar Ctrl+Alt+Del, levar o ponteiro ao centro do monitor principal remoto, iniciar e parar o movimento
+  automático, calibrar os monitores remotos, ler e gravar a velocidade do adaptador e abrir as configurações. Os
+  botões que dependem do adaptador ficam indisponíveis sem conexão; o movimento automático pode ser ligado antes e
+  espera a conexão.
 - **Registro:** os eventos com horário, como conexões, trocas de controle e falhas. Nunca contém o que é digitado.
 
 ### Ícone da bandeja
 
 Mostra o estado por cor e forma. O menu do ícone abre a janela, conecta ou desconecta, arma ou desarma os portais,
-libera o controle, envia Ctrl+Alt+Del e encerra a aplicação.
+libera o controle, envia Ctrl+Alt+Del, inicia e para o movimento automático e encerra a aplicação.
 
 | Ícone | Estado |
 |---|---|
@@ -243,6 +257,18 @@ informados por ele.
 Num, Caps e Scroll Lock e os quatro atalhos.
 
 ![Aba Mouse, teclado e atalhos das configurações](docs/imagens/pt-BR/configuracoes-mouse-teclado-atalhos.png)
+
+**Movimento automático:** ligar ao iniciar a aplicação, o movimento e o intervalo. **Personalizado** usa o movimento
+do campo ao lado: passos x,y em pixels do computador remoto, com x positivo para a direita e y positivo para baixo,
+separados por ponto e vírgula. Por exemplo, `20,0; 0,20; -20,0` faz três lados de um quadrado, e a aplicação
+acrescenta o quarto, de volta ao ponto de partida; a ajuda (**?**) do item traz o formato e os exemplos. O movimento
+parte de onde o ponteiro estiver, e passos longos são feitos aos poucos. **Desenhar...** abre uma folha do tamanho
+dos monitores do computador remoto, que aparecem nela: escolha uma forma (livre, reta, retângulo, quadrado, círculo,
+elipse, triângulo, losango ou estrela) e arraste sobre a folha. Ctrl + roda do mouse, ou os botões abaixo dela,
+aproximam e afastam. O texto do movimento aparece embaixo e pode ser editado ali mesmo, com o desenho acompanhando.
+Só os campos do movimento e do intervalo escolhidos ficam habilitados.
+
+![Aba Movimento automático das configurações](docs/imagens/pt-BR/configuracoes-movimento-automatico.png)
 
 **Aplicação:** iniciar com o Windows, comportamento ao minimizar e ao fechar, notificações, tamanho do registro,
 gravação do registro em arquivo, o idioma, o tema e o papel deste computador.

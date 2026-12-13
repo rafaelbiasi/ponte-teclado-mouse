@@ -11,8 +11,6 @@ import org.junit.jupiter.api.Test;
  * remoto à esquerda, com o programa.
  */
 class ControllerStreakTest {
-    private static final int F11 = 0x7A;
-    private static final int F11_SCAN = 0x57;
     private static final int USER_RGB = 0xFF0000;
 
     private final Bench b = new Bench(Settings.GLOW_COLOR, USER_RGB);
@@ -106,21 +104,6 @@ class ControllerStreakTest {
         roundTrip();
         assertTrue(b.arrivals.isEmpty());
         assertEquals(USER, colorsNearThePortal());
-    }
-
-    @Test
-    void aCrossingByTheHotkeyBreaksTheSequence() {
-        roundTrip();
-        roundTrip();
-        b.hotkeyDown(F11, F11_SCAN);
-        b.hotkeyUp(F11, F11_SCAN);
-        assertEquals(ControlState.REMOTE, b.controller.state());
-        b.hotkeyDown(F11, F11_SCAN);
-        b.hotkeyUp(F11, F11_SCAN);
-        assertEquals(ControlState.LOCAL, b.controller.state());
-        b.advance(150);
-        roundTrip();
-        assertTrue(b.arrivals.isEmpty());
     }
 
     @Test
