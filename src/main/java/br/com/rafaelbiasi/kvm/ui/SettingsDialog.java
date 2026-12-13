@@ -335,6 +335,11 @@ final class SettingsDialog {
             case MONITORS -> monitors();
             case ENTRY_SCREENS -> entryScreens();
             case COLOR -> color(s);
+            case FOLDER -> {
+                FolderField folder = new FolderField();
+                yield new Editor(
+                        folder, () -> s.parse(folder.text()), v -> folder.text((String) v));
+            }
             case SCREENS ->
                     new Editor(
                             layout, layout::layoutValue, v -> layout.layoutValue((ScreenLayout) v));

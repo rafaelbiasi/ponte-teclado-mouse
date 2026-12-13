@@ -9,6 +9,7 @@ import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -27,6 +28,11 @@ public sealed interface Message {
     int GLOW_STYLE = 8;
     int GLOW_SPOT = 9;
     int RETURN_GLOW = 10;
+    int FILE_RULES = 11;
+    int FILE_OFFER = 12;
+    int FILE_ANSWER = 13;
+    int FILE_DATA = 14;
+    int FILE_CANCEL = 15;
 
     /** Maior mensagem aceita, para que dados estranhos não ocupem a memória. */
     int MAX_SIZE = 4096;
@@ -39,6 +45,18 @@ public sealed interface Message {
 
     /** Maior mensagem aceita na sequência de menor prioridade. */
     int MAX_BULK_SIZE = MAX_CLIPBOARD + 1;
+
+    /** Maior arquivo, em bytes: 64 MB, cerca de 3 horas a 115200 com o mouse parado (RF-158). */
+    int MAX_FILE = 64 << 20;
+
+    /** Parte de um arquivo em cada mensagem: o que se perde numa queda do canal (RF-161). */
+    int FILE_CHUNK = 16 << 10;
+
+    /** Maior mensagem aceita na sequência dos arquivos. */
+    int MAX_FILE_MESSAGE = FILE_CHUNK + 32;
+
+    /** Maior nome de arquivo, em bytes UTF-8. */
+    int MAX_FILE_NAME = 255;
 
     int type();
 
@@ -146,6 +164,140 @@ public sealed interface Message {
     }
 
     /**
+     * Dos dois lados: o que este computador permite com arquivos (RF-158), enviada ao conectar e a
+     * cada mudança. Cada computador tem a própria escolha. {@code confirmKb}: do computador local,
+     * o limite para enviar sem confirmação, que o computador remoto também usa (RF-159); 0 sem ele.
+     */
+    record FileRules(boolean sends, boolean receives, int confirmKb) implements Message {
+        public FileRules(boolean sends, boolean receives) {
+            this(sends, receives, 0);
+        }
+
+        @Override
+        public int type() {
+            return FILE_RULES;
+        }
+    }
+
+    /**
+     * De quem envia: um arquivo a enviar (RF-158). {@code id} identifica a transferência, também
+     * depois de uma queda do canal (RF-161); {@code sha256} confere o conteúdo no fim. O nome é um
+     * dado: quem recebe o limpa antes de usá-lo (RF-160).
+     */
+    record FileOffer(long id, int size, byte[] sha256, String name) implements Message {
+        public FileOffer {
+            sha256 = sha256.clone();
+        }
+
+        @Override
+        public byte[] sha256() {
+            return sha256.clone();
+        }
+
+        @Override
+        public int type() {
+            return FILE_OFFER;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof FileOffer f
+                    && f.id == id
+                    && f.size == size
+                    && Arrays.equals(f.sha256, sha256)
+                    && f.name.equals(name);
+        }
+
+        @Override
+        public int hashCode() {
+            return Long.hashCode(id) * 31 + size;
+        }
+
+        @Override
+        public String toString() {
+            return "FileOffer[" + Long.toHexString(id) + ", " + size + " bytes]";
+        }
+    }
+
+    /** Resposta de quem recebe a uma oferta (RF-158 a RF-161). */
+    enum FileStatus {
+        /** Pode enviar a partir de {@code offset}, o que já foi recebido antes. */
+        ACCEPTED,
+        /** Recebido, conferido e gravado com o nome final. */
+        DONE,
+        /** Receber arquivos não é permitido neste computador. */
+        REFUSED,
+        /** Maior que o limite. */
+        TOO_LARGE,
+        /** Já há outra transferência em andamento. */
+        BUSY,
+        /** Não foi possível gravar, ou o conteúdo não conferiu. */
+        FAILED,
+        /** Cancelado por quem recebe. */
+        CANCELLED
+    }
+
+    record FileAnswer(long id, FileStatus status, int offset) implements Message {
+        public FileAnswer(long id, FileStatus status) {
+            this(id, status, 0);
+        }
+
+        @Override
+        public int type() {
+            return FILE_ANSWER;
+        }
+    }
+
+    /** De quem envia: parte do arquivo, a partir de {@code offset} (RF-161). */
+    record FileData(long id, int offset, byte[] data) implements Message {
+        public FileData {
+            data = data.clone();
+        }
+
+        @Override
+        public byte[] data() {
+            return data.clone();
+        }
+
+        /** Bytes da parte, sem copiar. */
+        public int length() {
+            return data.length;
+        }
+
+        @Override
+        public int type() {
+            return FILE_DATA;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof FileData f
+                    && f.id == id
+                    && f.offset == offset
+                    && Arrays.equals(f.data, data);
+        }
+
+        @Override
+        public int hashCode() {
+            return Long.hashCode(id) * 31 + offset;
+        }
+
+        /** Não inclui o conteúdo, que nunca vai para o registro (RF-158). */
+        @Override
+        public String toString() {
+            return "FileData[" + Long.toHexString(id) + ", " + offset + ", " + data.length + "]";
+        }
+    }
+
+    /** De quem envia: a transferência foi cancelada; quem recebe descarta o que já tem. */
+    record FileCancel(long id) implements Message {
+        @Override
+        public int type() {
+            return FILE_CANCEL;
+        }
+    }
+
+    /**
      * Do computador local: a borda do computador remoto voltada para ele, a aparência do brilho
      * (RF-150 e RF-152) e as telas de chegada, com o bit {@code i} para a tela {@code i} das
      * informadas (RF-155); 0 significa todas. Enviada quando muda.
@@ -249,6 +401,29 @@ public sealed interface Message {
                 out.write(g.level());
             }
             case ReturnGlow g -> int16(out, g.reach());
+            case FileRules r -> {
+                out.write((r.sends() ? 1 : 0) | (r.receives() ? 2 : 0));
+                if (r.confirmKb() > 0) {
+                    int16(out, r.confirmKb());
+                }
+            }
+            case FileOffer f -> {
+                int64(out, f.id());
+                int32(out, f.size());
+                out.writeBytes(f.sha256);
+                text(out, f.name(), MAX_FILE_NAME);
+            }
+            case FileAnswer a -> {
+                int64(out, a.id());
+                out.write(a.status().ordinal());
+                int32(out, a.offset());
+            }
+            case FileData d -> {
+                int64(out, d.id());
+                int32(out, d.offset());
+                out.writeBytes(d.data);
+            }
+            case FileCancel c -> int64(out, c.id());
         }
         return out.toByteArray();
     }
@@ -349,6 +524,39 @@ public sealed interface Message {
                                         b.get() & 0xFF);
                         case RETURN_GLOW ->
                                 new ReturnGlow(range(b.getShort() & 0xFFFF, 0, Glow.MAX_REACH));
+                        case FILE_RULES -> {
+                            int flags = range(b.get() & 0xFF, 0, 3);
+                            int confirmKb =
+                                    b.hasRemaining()
+                                            ? range(b.getShort() & 0xFFFF, 1, MAX_CLIPBOARD_KB)
+                                            : 0;
+                            yield new FileRules((flags & 1) != 0, (flags & 2) != 0, confirmKb);
+                        }
+                        case FILE_OFFER -> {
+                            long id = b.getLong();
+                            int size = range(b.getInt(), 0, MAX_FILE);
+                            byte[] sha = new byte[32];
+                            b.get(sha);
+                            yield new FileOffer(id, size, sha, fileName(b));
+                        }
+                        case FILE_ANSWER -> {
+                            long id = b.getLong();
+                            FileStatus status =
+                                    FileStatus.values()[
+                                            range(
+                                                    b.get() & 0xFF,
+                                                    0,
+                                                    FileStatus.values().length - 1)];
+                            yield new FileAnswer(id, status, range(b.getInt(), 0, MAX_FILE));
+                        }
+                        case FILE_DATA -> {
+                            long id = b.getLong();
+                            int offset = range(b.getInt(), 0, MAX_FILE);
+                            byte[] part = new byte[range(b.remaining(), 1, FILE_CHUNK)];
+                            b.get(part);
+                            yield new FileData(id, offset, part);
+                        }
+                        case FILE_CANCEL -> new FileCancel(b.getLong());
                         default -> throw new IllegalArgumentException("tipo desconhecido");
                     };
             if (b.hasRemaining()) {
@@ -385,6 +593,11 @@ public sealed interface Message {
         return range(v, -1_000_000, 1_000_000);
     }
 
+    private static void int64(ByteArrayOutputStream out, long v) {
+        int32(out, (int) (v >> 32));
+        int32(out, (int) v);
+    }
+
     private static void int32(ByteArrayOutputStream out, int v) {
         out.write(v >> 24);
         out.write(v >> 16);
@@ -412,11 +625,22 @@ public sealed interface Message {
     private static String text(ByteBuffer b) {
         byte[] bytes = new byte[range(b.get() & 0xFF, 0, 64)];
         b.get(bytes);
-        // Caracteres de controle e de formatação, como os que invertem a direção do texto, não têm
-        // uso aqui e poderiam falsificar a interface e o registro. Sem "<", o texto nunca começa
-        // com "<html>", que o Swing mostraria como HTML, buscando imagens na rede (RF-139).
-        return new String(bytes, StandardCharsets.UTF_8)
-                .replaceAll("[\\p{Cntrl}\\p{Cf}<]", "")
-                .strip();
+        return plain(new String(bytes, StandardCharsets.UTF_8));
+    }
+
+    /** Nome de arquivo em UTF-8 válido, com até {@link #MAX_FILE_NAME} bytes (RF-160). */
+    private static String fileName(ByteBuffer b) {
+        byte[] bytes = new byte[range(b.get() & 0xFF, 0, MAX_FILE_NAME)];
+        b.get(bytes);
+        return plain(utf8(bytes));
+    }
+
+    /**
+     * Caracteres de controle e de formatação, como os que invertem a direção do texto, não têm uso
+     * aqui e poderiam falsificar a interface e o registro. Sem "<", o texto nunca começa com
+     * "<html>", que o Swing mostraria como HTML, buscando imagens na rede (RF-139).
+     */
+    private static String plain(String s) {
+        return s.replaceAll("[\\p{Cntrl}\\p{Cf}<]", "").strip();
     }
 }

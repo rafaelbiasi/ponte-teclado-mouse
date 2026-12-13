@@ -9,6 +9,7 @@ import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.Controller;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
+import br.com.rafaelbiasi.kvm.files.FileTransfer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import br.com.rafaelbiasi.kvm.ui.MainWindow;
 import br.com.rafaelbiasi.kvm.windows.EdgeGlowWindow;
@@ -39,6 +40,9 @@ public final class Application {
     /** Copiar e colar com o computador remoto, pelo canal (RF-134). */
     public final ClipboardSync clipboard;
 
+    /** Envio de arquivos com o computador remoto, pelo canal (RF-158). */
+    public final FileTransfer files;
+
     private final Path directory;
     private final ActiveLinkFile marker;
 
@@ -68,6 +72,7 @@ public final class Application {
         input = new WindowsInput(new SystemEvents());
         controller = new Controller(input, settings, log);
         clipboard = new ClipboardSync(settings, log, new WindowsClipboard(), false);
+        files = new FileTransfer(settings, log, false);
         pairing = Pairing.load(new WindowsVault(directory.resolve(VAULT)), log::warn);
         input.bind(controller);
         EdgeGlowWindow glow = new EdgeGlowWindow(log::warn);
@@ -125,7 +130,8 @@ public final class Application {
                         settings.get(Settings.CHANNEL_BLOCK),
                         settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L,
                         pairing,
-                        clipboard);
+                        clipboard,
+                        files);
         channel = c;
         return c;
     }
@@ -149,6 +155,7 @@ public final class Application {
             log.warn(Texts.get("app.guardFailed", e.getMessage()));
         }
         clipboard.start();
+        files.start();
         startWithWindows = settings.get(Settings.START_WITH_WINDOWS);
         settings.onChange(this::settingsChanged);
         SwingUtilities.invokeAndWait(() -> window = new MainWindow(this));

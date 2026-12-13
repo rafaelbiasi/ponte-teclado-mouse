@@ -4,7 +4,6 @@ import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.Version;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
-import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.Labeled;
 import br.com.rafaelbiasi.kvm.i18n.Language;
@@ -66,9 +65,7 @@ public final class RemoteWindow {
     private final JLabel control = new JLabel();
     private final JTextArea screens = new JTextArea(4, 50);
     private final JTextArea log = new JTextArea(10, 60);
-    private final JLabel clipboard = new JLabel();
-    private final JButton sendCopy = new JButton(Texts.get("mainWindow.sendCopy"));
-    private final JButton cancelCopy = new JButton(Texts.get("mainWindow.cancelCopy"));
+    private final TransfersPanel transfers;
     private TrayIcon icon;
     private RemoteAgent.State shown;
     private long shownLog = -1;
@@ -76,6 +73,7 @@ public final class RemoteWindow {
 
     public RemoteWindow(RemoteApplication app, boolean minimized) {
         this.app = app;
+        transfers = new TransfersPanel(frame, app.clipboard, app.files, app.settings);
         build();
         installTray();
         new Timer(250, e -> refresh()).start();
@@ -147,13 +145,6 @@ public final class RemoteWindow {
         actions.add(Box.createVerticalStrut(8));
         actions.add(choices);
 
-        sendCopy.addActionListener(e -> app.clipboard.sendWaiting());
-        cancelCopy.addActionListener(e -> app.clipboard.cancel());
-        JPanel copy = Appearance.clear(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        copy.add(clipboard);
-        copy.add(sendCopy);
-        copy.add(cancelCopy);
-
         JPanel top = Appearance.clear(null);
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
         Appearance.Card header = new Appearance.Card(new BorderLayout());
@@ -163,7 +154,7 @@ public final class RemoteWindow {
                 List.of(
                         Appearance.card(
                                 Texts.get("remoteWindow.screens"), new JScrollPane(screens)),
-                        Appearance.card(Texts.get("mainWindow.clipboard"), copy),
+                        Appearance.card(Texts.get("mainWindow.transfers"), transfers.component()),
                         Appearance.card(Texts.get("mainWindow.actions"), actions))) {
             top.add(Box.createVerticalStrut(GAP));
             top.add(c);
@@ -350,10 +341,7 @@ public final class RemoteWindow {
                                 ? Texts.get("remoteWindow.controlHere")
                                 : Texts.get("remoteWindow.controlLocal")
                         : " ");
-        ClipboardSync.Status copy = app.clipboard.status();
-        clipboard.setText(copy.text());
-        sendCopy.setVisible(copy.canSend());
-        cancelCopy.setVisible(copy.canCancel());
+        transfers.refresh();
         String list =
                 agent.screens().stream()
                         .map(RemoteWindow::describe)

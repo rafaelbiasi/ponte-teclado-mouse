@@ -287,8 +287,29 @@ public final class Settings {
     public static final Setting<Boolean> CLIPBOARD_FROM_REMOTE =
             Setting.toggle("area.transferencia.do.remoto", CHANNEL, false);
 
-    public static final Setting<Integer> CLIPBOARD_CONFIRM =
-            Setting.integer("area.transferencia.confirmar", CHANNEL, "KB", 64, 1, 4096);
+    /**
+     * Acima disso, depois da compressão, a aplicação avisa que o envio será lento e pede
+     * confirmação: um só limite para copiar e colar e para os arquivos, definido no computador
+     * local, que o informa ao computador remoto (RF-136, RF-154 e RF-159).
+     */
+    public static final Setting<Integer> TRANSFER_CONFIRM =
+            Setting.integer("canal.confirmar", CHANNEL, "KB", 256, 1, 4096);
+
+    /**
+     * Os dois sentidos do envio de arquivos, como os de copiar e colar: só no computador local, que
+     * os informa ao computador remoto (RF-154 e RF-158).
+     */
+    public static final Setting<Boolean> FILES_TO_REMOTE =
+            Setting.toggle("arquivos.para.remoto", CHANNEL, false);
+
+    public static final Setting<Boolean> FILES_FROM_REMOTE =
+            Setting.toggle("arquivos.do.remoto", CHANNEL, false);
+
+    /**
+     * Pasta única dos arquivos recebidos; vazio significa a pasta Downloads (RF-160). É de cada
+     * computador: no computador remoto, fica na janela dele.
+     */
+    public static final Setting<String> FILES_FOLDER = Setting.folder("arquivos.pasta", CHANNEL);
 
     public static final Setting<Integer> CONNECT_TIMEOUT =
             Setting.integer("avancado.conexao", ADVANCED, "s", 5, 1, 30);
@@ -368,7 +389,10 @@ public final class Settings {
                     CHANNEL_BLOCK,
                     CLIPBOARD_TO_REMOTE,
                     CLIPBOARD_FROM_REMOTE,
-                    CLIPBOARD_CONFIRM,
+                    TRANSFER_CONFIRM,
+                    FILES_TO_REMOTE,
+                    FILES_FROM_REMOTE,
+                    FILES_FOLDER,
                     CONNECT_TIMEOUT,
                     REPLY_TIMEOUT,
                     HEALTH_INTERVAL,
@@ -482,11 +506,23 @@ public final class Settings {
         }
     }
 
+    private static void migrate(Properties p) {
+        migrateClipboard(p);
+        // O limite de copiar e colar passa a valer também para os arquivos, com outro padrão
+        // (RF-159): só um valor escolhido pelo usuário é mantido.
+        String confirm = p.getProperty("area.transferencia.confirmar");
+        if (confirm != null
+                && !confirm.equals("64")
+                && p.getProperty(TRANSFER_CONFIRM.key) == null) {
+            p.setProperty(TRANSFER_CONFIRM.key, confirm);
+        }
+    }
+
     /**
      * Antes, uma só escolha de copiar e colar valia nos dois computadores; ela passa aos dois
      * sentidos (RF-134).
      */
-    private static void migrate(Properties p) {
+    private static void migrateClipboard(Properties p) {
         String old = p.getProperty("area.transferencia");
         if (old == null
                 || p.getProperty(CLIPBOARD_TO_REMOTE.key) != null

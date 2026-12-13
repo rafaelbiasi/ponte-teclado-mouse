@@ -13,6 +13,7 @@ import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.Screen;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
+import br.com.rafaelbiasi.kvm.files.FileTransfer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.util.List;
@@ -88,6 +89,7 @@ public final class RemoteAgent {
     private final Desktop desktop;
     private final EventLog log;
     private final ClipboardSync clipboard;
+    private final FileTransfer files;
     private final Endpoint endpoint;
 
     private volatile State state = State.NO_ADAPTER;
@@ -140,10 +142,23 @@ public final class RemoteAgent {
             long absenceNanos,
             Pairing pairing,
             ClipboardSync clipboard) {
+        this(port, desktop, log, absenceNanos, pairing, clipboard, null);
+    }
+
+    /** {@code files}: nulo sem o envio de arquivos (RF-158). */
+    public RemoteAgent(
+            Port port,
+            Desktop desktop,
+            EventLog log,
+            long absenceNanos,
+            Pairing pairing,
+            ClipboardSync clipboard,
+            FileTransfer files) {
         this.port = port;
         this.desktop = desktop;
         this.log = log;
         this.clipboard = clipboard;
+        this.files = files;
         desktop.warnings(log::warn);
         endpoint =
                 new Endpoint(
@@ -156,7 +171,8 @@ public final class RemoteAgent {
                                 | (clipboard != null
                                         ? Endpoint.FEATURE_CLIPBOARD
                                                 | Endpoint.FEATURE_CLIPBOARD_LIMIT
-                                        : 0),
+                                        : 0)
+                                | (files != null ? Endpoint.FEATURE_FILES : 0),
                         absenceNanos,
                         pairing,
                         new Endpoint.Listener() {
@@ -167,6 +183,13 @@ public final class RemoteAgent {
                                         clipboard.connected(RemoteAgent.this.endpoint, features);
                                     } else {
                                         clipboard.disconnected(RemoteAgent.this.endpoint);
+                                    }
+                                }
+                                if (files != null) {
+                                    if (s == Endpoint.State.CONNECTED) {
+                                        files.connected(RemoteAgent.this.endpoint, features);
+                                    } else {
+                                        files.disconnected(RemoteAgent.this.endpoint);
                                     }
                                 }
                                 peerChanged(s);
@@ -323,6 +346,9 @@ public final class RemoteAgent {
             if (clipboard != null) {
                 clipboard.disconnected(endpoint);
             }
+            if (files != null) {
+                files.disconnected(endpoint);
+            }
             glowOff();
         }
     }
@@ -398,9 +424,20 @@ public final class RemoteAgent {
                     clipboard.received(endpoint, t);
                 }
             }
+            case Message.FileRules f -> files(f);
+            case Message.FileOffer f -> files(f);
+            case Message.FileAnswer f -> files(f);
+            case Message.FileData f -> files(f);
+            case Message.FileCancel f -> files(f);
             default -> {
                 // Mensagens do computador remoto não são esperadas daqui.
             }
+        }
+    }
+
+    private void files(Message m) {
+        if (files != null) {
+            files.received(endpoint, m);
         }
     }
 
