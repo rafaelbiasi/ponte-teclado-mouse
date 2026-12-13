@@ -1,10 +1,8 @@
 package br.com.rafaelbiasi.kvm.ui;
 
-import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.channel.Throughput;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
-import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.files.FileTransfer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
@@ -18,7 +16,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.ExecutionException;
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
@@ -37,7 +34,6 @@ final class TransfersPanel {
     private final Component owner;
     private final ClipboardSync clipboard;
     private final FileTransfer files;
-    private final EventLog log;
     private final JPanel panel = Appearance.clear(new GridBagLayout());
 
     private final JLabel copyText = new JLabel();
@@ -55,17 +51,11 @@ final class TransfersPanel {
 
     private File lastFolder;
 
-    /** {@code own}: as configurações deste computador, para mostrar as escolhas dele; ou nulo. */
-    TransfersPanel(
-            Component owner,
-            ClipboardSync clipboard,
-            FileTransfer files,
-            EventLog log,
-            Settings own) {
+    /** {@code own}: as configurações deste computador, para mostrar a pasta dele; ou nulo. */
+    TransfersPanel(Component owner, ClipboardSync clipboard, FileTransfer files, Settings own) {
         this.owner = owner;
         this.clipboard = clipboard;
         this.files = files;
-        this.log = log;
         sendCopy.addActionListener(e -> confirmCopy());
         cancelCopy.addActionListener(e -> clipboard.cancel());
         sendFile.addActionListener(e -> chooseFile());
@@ -73,7 +63,7 @@ final class TransfersPanel {
         row(0, Texts.get("mainWindow.clipboard"), copyText, copyBar, sendCopy, cancelCopy);
         row(1, Texts.get("transfers.files"), fileText, fileBar, sendFile, cancelFile);
         if (own != null) {
-            permissions(own);
+            folder(own);
         }
     }
 
@@ -110,11 +100,12 @@ final class TransfersPanel {
         panel.add(actions, c);
     }
 
-    /** Enviar e receber arquivos e a pasta, gravados na hora (RF-158 e RF-160). */
-    private void permissions(Settings own) {
+    /**
+     * A pasta dos arquivos recebidos, gravada na hora. Os sentidos são escolhidos no computador
+     * local (RF-158); a pasta é de cada computador (RF-160).
+     */
+    private void folder(Settings own) {
         JPanel p = Appearance.clear(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        p.add(toggle(own, Settings.FILES_SEND));
-        p.add(toggle(own, Settings.FILES_RECEIVE));
         p.add(Appearance.muted(Texts.get("transfers.folder")));
         FolderField folder = new FolderField();
         folder.text(own.get(Settings.FILES_FOLDER));
@@ -135,20 +126,6 @@ final class TransfersPanel {
         c.anchor = GridBagConstraints.WEST;
         c.insets = new Insets(4, 0, 0, 0);
         panel.add(p, c);
-    }
-
-    private JCheckBox toggle(Settings own, Setting<Boolean> s) {
-        JCheckBox box = new JCheckBox(s.label(), own.get(s));
-        box.setToolTipText(s.help());
-        box.setOpaque(false);
-        box.addActionListener(e -> {
-            try {
-                own.set(s, box.isSelected());
-            } catch (IOException ex) {
-                log.warn(Texts.get("remoteWindow.notSaved", ex.getMessage()));
-            }
-        });
-        return box;
     }
 
     // ---------------------------------------------------------------- ações

@@ -107,9 +107,10 @@ time (about 7 KB/s with the mouse still, 5 to 9 times slower with the mouse in u
 Above 4 MB, nothing is sent. Passwords copied from password managers are not sent. A new copy replaces the one being
 sent.
 
-**Sending files** is off by default and must be allowed on both computers, since each one may have its own sharing
-rules: on the local computer, in **Settings → Remote program**, and on the remote computer, in its own window. Each one
-chooses whether it sends, whether it receives and the single folder for received files (by default, Downloads). Use
+**Sending files** is off by default. As with copy and paste, turn on each direction on the local computer, in
+**Settings → Remote program**: from the local computer to the remote one, and from the remote computer to the local
+one. The remote computer follows that choice and has none of its own. Each computer chooses the single folder for the
+files it receives (by default, Downloads): the local one in **Settings**, the remote one in its own window. Use
 **Send file...** in the **Transfers** area to choose a file, of up to 64 MB. Above 256 KB compressed, the application
 warns that sending will be slow, with the size and the estimated time, and asks for confirmation. One file goes at a
 time, compressed and encrypted like copied text, and it pauses while copied text is being sent, continuing on its own
@@ -249,9 +250,9 @@ file, the language, the theme and the role of this computer.
 ![Application tab of the settings](docs/imagens/en-US/configuracoes-aplicacao.png)
 
 **Remote program:** use of the remote computer's program, pointer speed with the real position, the two directions
-of copy and paste, off by default, the limit above which copied text and files ask for confirmation, and sending and
-receiving files on this computer, with the folder for received files. The settings that apply to both computers are
-only here, and the local computer sends them to the remote one; the file choices are each computer's own.
+of copy and paste and the two directions of sending files, off by default, the limit above which copied text and
+files ask for confirmation, and the folder for files received on this computer. The settings that apply to both
+computers are only here, and the local computer sends them to the remote one; each computer has its own folder.
 
 ![Remote program tab of the settings](docs/imagens/en-US/configuracoes-programa-remoto.png)
 
@@ -287,9 +288,9 @@ Appears when the application runs with `--papel=remoto`. Closing the window does
   incompatible with the local computer's" or "Disabled due to data with an invalid tag", with the reason when there
   is a problem.
 - **Monitors reported to the local computer:** position, size and scale of each monitor of this computer.
-- **Transfers:** copy and paste, in the directions chosen on the local computer, and files, with progress bars,
-  **Send copy**, **Cancel copy**, **Send file...** and **Cancel file**. Below them, whether this computer sends and
-  receives files and the folder for received files, which are its own choices.
+- **Transfers:** copy and paste and files, in the directions chosen on the local computer, with progress bars,
+  **Send copy**, **Cancel copy**, **Send file...** and **Cancel file**. Below them, the folder for files received on
+  this computer, which is its own choice.
 - **Actions:** **Use as local computer** reopens the application in the normal role; **Language** chooses the
   language, which applies on reopening; **Theme** chooses the theme of this computer, at once; **Exit** closes it.
 - **Log:** the events on this side.
@@ -300,7 +301,7 @@ Appears when the application runs with `--papel=remoto`. Closing the window does
   if enabled in **Settings → Application**, also in `registro.txt`, in the settings folder, with the same content.
 - **Copy and paste** only works in the directions allowed on the local computer. The text goes through the adapter's
   cable, and the log shows only its size, never its content.
-- **Files** are only sent when you choose them, and only arrive if the other computer allows receiving them. They
+- **Files** are only sent when you choose them, and only in the directions allowed on the local computer. They
   arrive only in the chosen folder: received names cannot point outside it, no file is replaced and nothing is opened
   or run. The log shows the name and the size, never the content.
 - **The channel between the computers is encrypted and authenticated** (ChaCha20-Poly1305), with new keys on every

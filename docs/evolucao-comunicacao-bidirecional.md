@@ -25,7 +25,7 @@ Este documento trata do que ainda falta para aproximar a experiência da de prog
 
 ### 1.2 Princípios
 
-Valem os da seção 1.1 da especificação, inclusive os do programa do computador remoto, e mais este: **compartilhar é uma escolha do usuário.** Como copiar e colar (RF-134), enviar arquivos vem desligado, precisa ser permitido nos dois computadores e segue as regras de uso de cada um.
+Valem os da seção 1.1 da especificação, inclusive os do programa do computador remoto, e mais este: **compartilhar é uma escolha do usuário.** Como copiar e colar (RF-134), enviar arquivos vem desligado, e cada sentido é permitido à parte, no computador local (RF-158).
 
 ### 1.3 Ambientes do computador remoto
 
@@ -68,7 +68,7 @@ Os códigos `EV` são provisórios. Ao implementar, cada requisito entra na espe
 
 ### 3.1 Envio de arquivos pequenos
 
-Implementado: EV-28 a EV-31 passaram à especificação como RF-158 a RF-161, com o limite de confirmação de 256 KB, o mesmo de copiar e colar, no lugar de 1 MB. A implementação acrescentou a prioridade da área de transferência sobre os arquivos (RF-162) e a área **Transferências** das janelas (RF-163).
+Implementado: EV-28 a EV-31 passaram à especificação como RF-158 a RF-161, com o limite de confirmação de 256 KB, o mesmo de copiar e colar, no lugar de 1 MB. A permissão, que o EV-28 pedia nos dois computadores, ficou como a de copiar e colar: os dois sentidos são escolhidos só no computador local, que os informa ao remoto; a pasta dos recebidos continua sendo de cada computador. A implementação acrescentou a prioridade da área de transferência sobre os arquivos (RF-162) e a área **Transferências** das janelas (RF-163).
 
 ### 3.2 Janela de vídeo
 
@@ -171,7 +171,7 @@ Os riscos das etapas concluídas foram afastados por elas ou passaram à especif
 
 | # | Risco | Como tratar |
 |---|---|---|
-| 1 | Cada computador pode ter regras próprias de compartilhamento | Confirmar com o responsável antes de ligar o envio de arquivos. Ele vem desligado e precisa ser permitido nos dois lados (RF-158) |
+| 1 | Cada computador pode ter regras próprias de compartilhamento | Confirmar com o responsável antes de ligar o envio de arquivos. Ele vem desligado, e cada sentido é ligado no computador local (RF-158) |
 | 2 | Atraso da captura HDMI na janela de vídeo, ainda não medido | Medir antes da etapa 4. O ponteiro local ajuda a apontar, mas não a arrastar ou digitar |
 | 3 | Linux sem o canal, ou com limites do Wayland | Seção 5 |
 

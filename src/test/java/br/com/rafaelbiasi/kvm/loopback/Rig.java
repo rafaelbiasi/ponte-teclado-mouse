@@ -61,7 +61,8 @@ final class Rig implements AutoCloseable {
     final ClipboardSync remoteSync;
     final RemoteAgent agent;
 
-    // Envio de arquivos, permitido nos dois sentidos, cada lado com a sua pasta.
+    // Envio de arquivos, permitido nos dois sentidos no computador local, cada lado com a sua
+    // pasta.
     final Path localFolder;
     final Path remoteFolder;
     final FileTransfer localFiles;
@@ -97,10 +98,8 @@ final class Rig implements AutoCloseable {
         }
         localFolder = Files.createDirectories(loop.directory.resolve("recebidos-local"));
         remoteFolder = Files.createDirectories(loop.directory.resolve("recebidos-remoto"));
-        for (Settings s : List.of(settings, remoteSettings)) {
-            set(s, Settings.FILES_SEND, true);
-            set(s, Settings.FILES_RECEIVE, true);
-        }
+        set(settings, Settings.FILES_TO_REMOTE, true);
+        set(settings, Settings.FILES_FROM_REMOTE, true);
         set(settings, Settings.FILES_FOLDER, localFolder.toString());
         set(remoteSettings, Settings.FILES_FOLDER, remoteFolder.toString());
         remote = new VirtualRemote(screens);

@@ -57,8 +57,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
   sozinha. A exceção é `ADAPTER_SEEN`, gravada pela própria aplicação (RF-109).
 - Uma configuração que valha para os dois computadores fica só no computador local, que a informa ao computador
   remoto pelo canal, como copiar e colar e o brilho na borda (RF-154). A janela do computador remoto não ganha
-  escolhas desse tipo. A exceção são as escolhas dos arquivos (enviar, receber e a pasta), que são de cada computador
-  (RF-158).
+  escolhas desse tipo. A exceção é a pasta dos arquivos recebidos, que é de cada computador (RF-160).
 - Na interface, as cores vêm do tema em uso (`Appearance.palette()` ou as chaves `Kvm.*` do `UIManager`), lidas no
   desenho ou pelos estilos do FlatLaf, para acompanhar a troca de tema com as janelas abertas (RF-157). Não fixe cores
   nas janelas; o ícone da bandeja é a exceção.

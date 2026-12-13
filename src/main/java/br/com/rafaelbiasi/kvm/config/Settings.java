@@ -296,16 +296,19 @@ public final class Settings {
             Setting.integer("canal.confirmar", CHANNEL, "KB", 256, 1, 4096);
 
     /**
-     * Enviar e receber arquivos: cada computador tem a própria escolha, pois cada um pode ter
-     * regras próprias de compartilhamento (RF-158). No computador remoto, ficam na janela dele.
+     * Os dois sentidos do envio de arquivos, como os de copiar e colar: só no computador local, que
+     * os informa ao computador remoto (RF-154 e RF-158).
      */
-    public static final Setting<Boolean> FILES_SEND =
-            Setting.toggle("arquivos.enviar", CHANNEL, false);
+    public static final Setting<Boolean> FILES_TO_REMOTE =
+            Setting.toggle("arquivos.para.remoto", CHANNEL, false);
 
-    public static final Setting<Boolean> FILES_RECEIVE =
-            Setting.toggle("arquivos.receber", CHANNEL, false);
+    public static final Setting<Boolean> FILES_FROM_REMOTE =
+            Setting.toggle("arquivos.do.remoto", CHANNEL, false);
 
-    /** Pasta única dos arquivos recebidos; vazio significa a pasta Downloads (RF-160). */
+    /**
+     * Pasta única dos arquivos recebidos; vazio significa a pasta Downloads (RF-160). É de cada
+     * computador: no computador remoto, fica na janela dele.
+     */
     public static final Setting<String> FILES_FOLDER = Setting.folder("arquivos.pasta", CHANNEL);
 
     public static final Setting<Integer> CONNECT_TIMEOUT =
@@ -387,8 +390,8 @@ public final class Settings {
                     CLIPBOARD_TO_REMOTE,
                     CLIPBOARD_FROM_REMOTE,
                     TRANSFER_CONFIRM,
-                    FILES_SEND,
-                    FILES_RECEIVE,
+                    FILES_TO_REMOTE,
+                    FILES_FROM_REMOTE,
                     FILES_FOLDER,
                     CONNECT_TIMEOUT,
                     REPLY_TIMEOUT,

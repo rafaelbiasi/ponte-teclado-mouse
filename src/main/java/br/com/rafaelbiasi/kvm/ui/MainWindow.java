@@ -104,7 +104,7 @@ public final class MainWindow {
     public MainWindow(Application app) {
         this.app = app;
         this.controller = app.controller;
-        transfers = new TransfersPanel(frame, app.clipboard, app.files, app.log, null);
+        transfers = new TransfersPanel(frame, app.clipboard, app.files, null);
         buildContent();
         tray = Tray.install(app, this);
         connectActions();

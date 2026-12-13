@@ -129,10 +129,9 @@ class FileTransferTest {
         }
     }
 
+    /** Os dois sentidos, escolhidos só no computador local (RF-158). */
     private void allowBothWays() {
-        for (Computer c : List.of(local, remote)) {
-            c.with(Settings.FILES_SEND, true).with(Settings.FILES_RECEIVE, true);
-        }
+        local.with(Settings.FILES_TO_REMOTE, true).with(Settings.FILES_FROM_REMOTE, true);
         run(1500);
     }
 
@@ -169,27 +168,48 @@ class FileTransferTest {
     }
 
     @Test
-    void sendingIsOffByDefaultAndNeedsPermissionOnBothComputers() throws IOException { // RF-158
+    void directionsAreOffByDefaultAndChosenOnlyOnTheLocalComputer() throws IOException { // RF-158
+        // As escolhas gravadas no computador remoto não valem: ele segue o local.
+        remote.with(Settings.FILES_TO_REMOTE, true).with(Settings.FILES_FROM_REMOTE, true);
         run(1500);
         assertFalse(local.files.status().canSend());
+        assertFalse(remote.files.status().canSend());
         assertEquals("Desligado neste computador", local.files.status().text());
+        assertEquals(
+                "Desligado nas configurações do computador local", remote.files.status().text());
 
-        local.with(Settings.FILES_SEND, true);
-        run(200);
-        assertFalse(local.files.status().canSend(), "o computador remoto não permite receber");
-
-        // Mesmo pedido, o envio não sai sem a permissão do outro computador.
-        send(local, file("a.txt", 100, 3));
+        // Mesmo pedido, o envio não sai sem o sentido ligado no computador local.
+        send(remote, file("a.txt", 100, 3));
         run(2_000);
-        assertEquals(List.of(), remote.received());
-        assertTrue(local.log.text().contains("não está permitido"), local.log.text());
+        assertEquals(List.of(), local.received());
+        assertTrue(remote.log.text().contains("não está permitido"), remote.log.text());
 
-        remote.with(Settings.FILES_RECEIVE, true);
+        local.with(Settings.FILES_TO_REMOTE, true);
         run(200);
         assertTrue(local.files.status().canSend());
         assertEquals("Ativo: só envia", local.files.status().text());
         assertEquals("Ativo: só recebe", remote.files.status().text());
-        assertFalse(remote.files.status().canSend(), "o computador local não permite receber");
+        assertFalse(remote.files.status().canSend(), "do remoto para o local, ainda desligado");
+
+        local.with(Settings.FILES_FROM_REMOTE, true);
+        run(200);
+        assertTrue(remote.files.status().canSend());
+        assertEquals("Ativo: envia e recebe", remote.files.status().text());
+    }
+
+    @Test
+    void turningADirectionOffOnTheLocalComputerStopsTheRemoteSending()
+            throws IOException { // RF-158
+        allowBothWays();
+        send(remote, file("grande.bin", 300 << 10, 11));
+        run(2_000);
+        assertEquals(1, local.partials().size(), "a caminho");
+        local.with(Settings.FILES_FROM_REMOTE, false);
+        run(2_000);
+        assertEquals(List.of(), local.partials(), "o temporário foi apagado");
+        assertEquals(List.of(), local.received());
+        assertTrue(remote.log.text().contains("grande.bin não foi enviado"), remote.log.text());
+        assertFalse(remote.files.status().canCancel());
     }
 
     @Test
@@ -248,7 +268,6 @@ class FileTransferTest {
         cut = true;
         run(4_000);
         Computer reopened = new Computer(Endpoint.ROLE_REMOTE, "remoto");
-        reopened.with(Settings.FILES_RECEIVE, true);
         remote = reopened;
         cut = false;
         run(60_000);

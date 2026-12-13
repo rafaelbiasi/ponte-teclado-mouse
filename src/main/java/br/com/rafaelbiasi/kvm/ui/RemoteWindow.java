@@ -73,7 +73,7 @@ public final class RemoteWindow {
 
     public RemoteWindow(RemoteApplication app, boolean minimized) {
         this.app = app;
-        transfers = new TransfersPanel(frame, app.clipboard, app.files, app.log, app.settings);
+        transfers = new TransfersPanel(frame, app.clipboard, app.files, app.settings);
         build();
         installTray();
         new Timer(250, e -> refresh()).start();
