@@ -15,8 +15,11 @@ import br.com.rafaelbiasi.kvm.core.Report;
 import br.com.rafaelbiasi.kvm.core.Screen;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
+import br.com.rafaelbiasi.kvm.files.FileTransfer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -445,10 +448,15 @@ class LoopbackAcceptance {
             long t = System.nanoTime();
             loop.plug.unplug();
             try {
-                r.await(() -> !r.controller.capturing(), 1_000, "controle devolvido");
+                // A falha devolve o controle antes de mudar o estado, em outra thread.
+                r.await(
+                        () ->
+                                !r.controller.capturing()
+                                        && r.controller.state() == ControlState.FAILED,
+                        1_000,
+                        "controle devolvido, com falha");
                 long returned = (System.nanoTime() - t) / 1_000_000;
                 assertFalse(r.local.hidden(), "ponteiro local visível");
-                assertEquals(ControlState.FAILED, r.controller.state());
                 report("controle devolvido %d ms depois da remoção", returned);
                 Thread.sleep(1_500);
             } finally {
@@ -740,24 +748,7 @@ class LoopbackAcceptance {
             r.connect();
             r.awaitChannel();
             r.cross();
-            r.link().takeMotionTimes();
-            long end = System.nanoTime() + 6_000_000_000L;
-            double angle = 0;
-            int lastX = 0;
-            int lastY = 0;
-            while (System.nanoTime() < end) {
-                angle += 0.04;
-                int x = (int) Math.round(Math.cos(angle) * 200);
-                int y = (int) Math.round(Math.sin(angle) * 200);
-                int dx = x - lastX;
-                int dy = y - lastY;
-                lastX = x;
-                lastY = y;
-                r.call(() -> r.local.move(dx, dy));
-                Thread.sleep(1);
-            }
-            MotionTimes.Summary m = r.link().takeMotionTimes();
-            assertNotNull(m, "intervalos medidos");
+            MotionTimes.Summary m = circles(r, 6_000);
             report(
                     "%d intervalos, 99%% até %.1f ms, maior %.1f ms",
                     m.count(), m.p99Millis(), m.maxMillis());
@@ -765,6 +756,82 @@ class LoopbackAcceptance {
             assertEquals(LocalChannel.Status.CONNECTED, r.channel().status());
             inStep(r, 2, "depois do movimento");
         }
+    }
+
+    /** Move o mouse em círculos, sem parar, e devolve os intervalos entre os movimentos. */
+    private static MotionTimes.Summary circles(Rig r, long millis) throws Exception {
+        r.link().takeMotionTimes();
+        long end = System.nanoTime() + millis * 1_000_000L;
+        double angle = 0;
+        int lastX = 0;
+        int lastY = 0;
+        while (System.nanoTime() < end) {
+            angle += 0.04;
+            int x = (int) Math.round(Math.cos(angle) * 200);
+            int y = (int) Math.round(Math.sin(angle) * 200);
+            int dx = x - lastX;
+            int dy = y - lastY;
+            lastX = x;
+            lastY = y;
+            r.call(() -> r.local.move(dx, dy));
+            Thread.sleep(1);
+        }
+        MotionTimes.Summary m = r.link().takeMotionTimes();
+        assertNotNull(m, "intervalos medidos");
+        return m;
+    }
+
+    @Test
+    @Order(55)
+    void filesTravelIntactBothWaysWithoutHurtingTheMouse() throws Exception { // CA-87, CA-89
+        assumeTrue(loop.baud == 115200, "a vazão é medida a 115200");
+        try (Rig r = new Rig(loop, true, ScreenLayout.DEFAULT)) {
+            r.connect();
+            r.awaitChannel();
+            r.await(
+                    () -> r.localFiles.status().canSend() && r.remoteFiles.status().canSend(),
+                    3_000,
+                    "envio de arquivos nos dois sentidos");
+            // Pouco compressível, como fotos e PDFs: mede o canal, não a compressão.
+            byte[] data = new byte[128 * 1024];
+            new Random(7).nextBytes(data);
+            double toRemote = sendFile(r, r.localFiles, r.remoteFolder, "para-o-remoto.bin", data);
+            double toLocal = sendFile(r, r.remoteFiles, r.localFolder, "para-o-local.bin", data);
+            report(
+                    "arquivo de %d KB com o controle local: %.1f KB/s para o remoto, %.1f KB/s"
+                            + " para o local",
+                    data.length / 1024, toRemote, toLocal);
+
+            // Durante o controle, um arquivo a caminho não tira a fluidez do mouse (RF-162).
+            Path big = Files.write(loop.directory.resolve("durante-o-controle.bin"), data);
+            r.localFiles.send(FileTransfer.prepare(big));
+            r.await(() -> r.localFiles.status().percent() > 0, 10_000, "envio começado");
+            r.cross();
+            MotionTimes.Summary m = circles(r, 4_000);
+            report(
+                    "com um arquivo a caminho: %d intervalos, 99%% até %.1f ms, maior %.1f ms",
+                    m.count(), m.p99Millis(), m.maxMillis());
+            assertTrue(m.p99Millis() < 10, "99% abaixo de 10 ms: " + m);
+            r.comeBack();
+            r.localFiles.cancel();
+            r.await(() -> !r.localFiles.status().canCancel(), 10_000, "cancelado");
+            assertEquals(LocalChannel.Status.CONNECTED, r.channel().status());
+            inStep(r, 2, "depois do arquivo");
+        }
+    }
+
+    /** Envia e espera o arquivo chegar inteiro; devolve a vazão, em KB/s. */
+    private static double sendFile(Rig r, FileTransfer from, Path to, String name, byte[] data)
+            throws Exception {
+        Path source = Files.write(loop.directory.resolve(name), data);
+        FileTransfer.Prepared p = FileTransfer.prepare(source);
+        Path target = to.resolve(name);
+        long t = System.nanoTime();
+        from.send(p);
+        r.await(() -> Files.exists(target), 120_000, "arquivo " + name);
+        double seconds = (System.nanoTime() - t) / 1e9;
+        assertArrayEquals(data, Files.readAllBytes(target), "chegou idêntico");
+        return data.length / 1024.0 / seconds;
     }
 
     @Test
