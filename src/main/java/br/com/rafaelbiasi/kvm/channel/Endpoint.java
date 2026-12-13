@@ -339,24 +339,69 @@ public final class Endpoint {
     }
 
     /**
-     * Mensagem confiável de menor prioridade, enviada só quando as demais não têm nada a enviar.
-     * Falso, e descartada, sem conexão.
+     * Uma sequência confiável de menor prioridade, que só usa o canal quando as demais não têm nada
+     * a enviar: a da área de transferência ({@link #bulk()}) ou a dos arquivos ({@link #files()}),
+     * que ainda espera a primeira (RF-135 e RF-162).
      */
-    public boolean sendBulk(Message m) {
-        return sendBulk(pack(m));
+    public final class Lane {
+        private final int sequence;
+        private final ReliableStream stream;
+
+        /** A sequência que passa à frente desta; nula na de maior prioridade. */
+        private final Lane before;
+
+        private Lane(int sequence, ReliableStream stream, Lane before) {
+            this.sequence = sequence;
+            this.stream = stream;
+            this.before = before;
+        }
+
+        /** Mensagem confiável nesta sequência; falso, e descartada, sem conexão. */
+        public boolean send(Message m) {
+            return send(pack(m));
+        }
+
+        /** Como {@link #send(Message)}, com a mensagem já comprimida. */
+        public boolean send(Packed p) {
+            return sendLow(sequence, stream, p);
+        }
+
+        /**
+         * Cancela as mensagens ainda não enviadas por inteiro. A outra ponta descarta a parte que
+         * já recebeu.
+         */
+        public void cancel() {
+            synchronized (Endpoint.this) {
+                stream.cancel();
+            }
+        }
+
+        /** Bytes ainda não confirmados; zero quando tudo chegou. */
+        public long unconfirmed() {
+            synchronized (Endpoint.this) {
+                return stream.unconfirmed();
+            }
+        }
+
+        /** Há o que enviar, mas a sequência de maior prioridade está em uso (RF-162). */
+        public boolean paused() {
+            synchronized (Endpoint.this) {
+                return before != null && !before.stream.idle() && !stream.idle();
+            }
+        }
     }
 
-    /** Como {@link #sendBulk(Message)}, com a mensagem já comprimida. */
-    public boolean sendBulk(Packed p) {
-        return sendLow(SessionKeys.BULK, bulk, p);
+    private final Lane bulkLane = new Lane(SessionKeys.BULK, bulk, null);
+    private final Lane fileLane = new Lane(SessionKeys.FILE, file, bulkLane);
+
+    /** A sequência da área de transferência e de outras mensagens grandes (RF-135). */
+    public Lane bulk() {
+        return bulkLane;
     }
 
-    /**
-     * Parte de um arquivo, já comprimida, na sequência dos arquivos: só usa o canal quando a da
-     * área de transferência não está em uso (RF-162). Falso, e descartada, sem conexão.
-     */
-    public boolean sendFile(Packed p) {
-        return sendLow(SessionKeys.FILE, file, p);
+    /** A sequência dos arquivos, que espera a da área de transferência (RF-162). */
+    public Lane files() {
+        return fileLane;
     }
 
     private boolean sendLow(int sequence, ReliableStream stream, Packed p) {
@@ -394,37 +439,6 @@ public final class Endpoint {
         out[1] = (byte) number;
         System.arraycopy(sealed, 0, out, 2, sealed.length);
         return out;
-    }
-
-    /**
-     * Cancela as mensagens de menor prioridade ainda não enviadas por inteiro. A outra ponta
-     * descarta a parte que já recebeu.
-     */
-    public synchronized void cancelBulk() {
-        bulk.cancel();
-    }
-
-    /** Bytes de mensagens de menor prioridade ainda não confirmados; zero quando tudo chegou. */
-    public synchronized long bulkUnconfirmed() {
-        return bulk.unconfirmed();
-    }
-
-    /** Cancela as partes de arquivo ainda não enviadas por inteiro, como {@link #cancelBulk}. */
-    public synchronized void cancelFile() {
-        file.cancel();
-    }
-
-    /** Bytes de partes de arquivo ainda não confirmados; zero quando tudo chegou. */
-    public synchronized long fileUnconfirmed() {
-        return file.unconfirmed();
-    }
-
-    /**
-     * A sequência dos arquivos espera a da área de transferência, que tem prioridade sobre ela
-     * (RF-162).
-     */
-    public synchronized boolean filePaused() {
-        return !bulk.idle() && !file.idle();
     }
 
     /**

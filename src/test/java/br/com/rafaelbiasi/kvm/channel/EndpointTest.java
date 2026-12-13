@@ -148,24 +148,24 @@ public class EndpointTest {
         loss = 0.2;
         corruption = 0.1;
         Message.ClipboardText big = text(20_000, 'ç');
-        assertTrue(local.endpoint.sendBulk(big));
-        assertTrue(remote.endpoint.sendBulk(text(300, 'x')));
+        assertTrue(local.endpoint.bulk().send(big));
+        assertTrue(remote.endpoint.bulk().send(text(300, 'x')));
         run(120_000);
         assertEquals(List.of(big), remote.messages);
         assertEquals(List.of(text(300, 'x')), local.messages);
-        assertEquals(0, local.endpoint.bulkUnconfirmed());
+        assertEquals(0, local.endpoint.bulk().unconfirmed());
     }
 
     @Test
     void bulkDoesNotDelayOtherMessages() { // RF-118
         run(1500);
         Message.ClipboardText big = new Message.ClipboardText(TestText.noise(120_000, 1));
-        local.endpoint.sendBulk(big);
+        local.endpoint.bulk().send(big);
         run(50);
         local.endpoint.send(new Message.Place(9, 1, 2));
         run(20);
         assertEquals(new Message.Place(9, 1, 2), remote.messages.getFirst());
-        assertTrue(local.endpoint.bulkUnconfirmed() > 20_000, "o texto ainda está a caminho");
+        assertTrue(local.endpoint.bulk().unconfirmed() > 20_000, "o texto ainda está a caminho");
         run(20_000);
         assertEquals(big, remote.messages.getLast());
     }
@@ -173,15 +173,15 @@ public class EndpointTest {
     @Test
     void cancelledBulkIsDiscardedByThePeer() { // RF-136
         run(1500);
-        local.endpoint.sendBulk(new Message.ClipboardText(TestText.noise(20_000, 2)));
+        local.endpoint.bulk().send(new Message.ClipboardText(TestText.noise(20_000, 2)));
         run(30);
-        long before = local.endpoint.bulkUnconfirmed();
+        long before = local.endpoint.bulk().unconfirmed();
         assertTrue(before > 0 && before < 20_000, "metade do caminho: " + before);
-        local.endpoint.cancelBulk();
-        local.endpoint.sendBulk(text(50, 'b'));
+        local.endpoint.bulk().cancel();
+        local.endpoint.bulk().send(text(50, 'b'));
         run(1000);
         assertEquals(List.of(text(50, 'b')), remote.messages);
-        assertEquals(0, local.endpoint.bulkUnconfirmed());
+        assertEquals(0, local.endpoint.bulk().unconfirmed());
         assertEquals(0, remote.endpoint.invalid());
     }
 
@@ -190,7 +190,7 @@ public class EndpointTest {
         run(1500);
         local.endpoint.control(true);
         local.max = 16;
-        local.endpoint.sendBulk(new Message.ClipboardText(TestText.noise(1_000, 3)));
+        local.endpoint.bulk().send(new Message.ClipboardText(TestText.noise(1_000, 3)));
         int[] blocks = {0};
         for (int i = 0; i < 1_000; i++) {
             now += MILLI;
@@ -455,7 +455,7 @@ public class EndpointTest {
     void contentTravelsEncrypted() { // RF-141
         run(1500);
         String secret = "conteúdo da área de transferência";
-        local.endpoint.sendBulk(new Message.ClipboardText(secret));
+        local.endpoint.bulk().send(new Message.ClipboardText(secret));
         local.endpoint.send(new Message.Place(7, 1234, 5678));
         ByteArrayOutputStream wire = new ByteArrayOutputStream();
         run(
@@ -627,8 +627,8 @@ public class EndpointTest {
         Endpoint.Packed packed = Endpoint.pack(text);
         assertEquals(300_001, packed.original());
         assertTrue(packed.wireSize() < 2_000, packed.wireSize() + " bytes");
-        local.endpoint.sendBulk(packed);
-        assertEquals(packed.wireSize(), local.endpoint.bulkUnconfirmed());
+        local.endpoint.bulk().send(packed);
+        assertEquals(packed.wireSize(), local.endpoint.bulk().unconfirmed());
         run(2000);
         assertEquals(List.of(text), remote.messages);
     }
@@ -692,7 +692,7 @@ public class EndpointTest {
             if (ms % 300 == 0) {
                 local.endpoint.send(new Message.Place(ms % 256, ms, -ms));
                 remote.endpoint.latest(new Message.Position(ms, ms, 0, true));
-                remote.endpoint.sendBulk(new Message.ClipboardText("abc".repeat(ms % 50)));
+                remote.endpoint.bulk().send(new Message.ClipboardText("abc".repeat(ms % 50)));
             }
             for (Side[] d : directions) {
                 for (byte[] s; (s = d[0].endpoint.next(now, d[0].max)) != null; ) {

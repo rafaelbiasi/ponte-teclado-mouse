@@ -423,7 +423,7 @@ public final class FileTransfer {
         if (s.phase != Phase.SENDING) {
             return;
         }
-        long confirmedWire = s.queuedWire - p.fileUnconfirmed();
+        long confirmedWire = s.queuedWire - p.files().unconfirmed();
         while (!s.queued.isEmpty() && s.queued.peek().wire() <= confirmedWire) {
             Queued q = s.queued.poll();
             confirmedWire -= q.wire();
@@ -439,7 +439,7 @@ public final class FileTransfer {
                 return;
             }
             Endpoint.Packed packed = Endpoint.pack(new Message.FileData(s.id, s.next, chunk));
-            if (!p.sendFile(packed)) {
+            if (!p.files().send(packed)) {
                 return; // sem conexão: continua na próxima
             }
             s.next += chunk.length;
@@ -490,7 +490,7 @@ public final class FileTransfer {
                 log.info(Texts.get("files.sent", name, Throughput.size(s.file.size())));
             }
             default -> {
-                p.cancelFile();
+                p.files().cancel();
                 sending = null;
                 last = Texts.get("files.lastFailed", name);
                 log.warn(Texts.get("files.refused." + a.status().name(), name));
@@ -502,7 +502,7 @@ public final class FileTransfer {
         if (sending != null) {
             String name = sending.file.name();
             if (p != null) {
-                p.cancelFile();
+                p.files().cancel();
                 p.send(new Message.FileCancel(sending.id));
             }
             sending = null;
@@ -516,7 +516,7 @@ public final class FileTransfer {
     /** O envio não pode continuar: o outro computador descarta o que já recebeu. */
     private void abortSending(Endpoint p, String reason) {
         if (p != null) {
-            p.cancelFile();
+            p.files().cancel();
             p.send(new Message.FileCancel(sending.id));
         }
         last = Texts.get("files.lastFailed", sending.file.name());
@@ -725,7 +725,7 @@ public final class FileTransfer {
                         case OFFERED -> Texts.get("files.offered", name);
                         case SENDING ->
                                 Texts.get(
-                                        p.filePaused() ? "files.paused" : "files.progress",
+                                        p.files().paused() ? "files.paused" : "files.progress",
                                         name,
                                         Throughput.size(s.file.size()),
                                         pct);

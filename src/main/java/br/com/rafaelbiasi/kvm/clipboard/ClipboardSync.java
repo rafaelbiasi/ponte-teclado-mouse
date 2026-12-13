@@ -358,9 +358,9 @@ public final class ClipboardSync {
             return;
         }
         if (sendingTo == p && sendingTotal > 0) {
-            p.cancelBulk();
+            p.bulk().cancel();
         }
-        if (p.sendBulk(packed)) {
+        if (p.bulk().send(packed)) {
             synced = text;
             sendingTo = p;
             sendingBytes = text.getBytes(StandardCharsets.UTF_8).length;
@@ -385,7 +385,7 @@ public final class ClipboardSync {
             synced = null;
             return;
         }
-        long left = sendingTo.bulkUnconfirmed();
+        long left = sendingTo.bulk().unconfirmed();
         sendingLeft = left;
         if (left == 0) {
             sendingTotal = 0;
@@ -395,7 +395,7 @@ public final class ClipboardSync {
 
     private void stopSending() {
         if (sendingTotal > 0 && sendingTo == peer && sendingTo != null) {
-            sendingTo.cancelBulk();
+            sendingTo.bulk().cancel();
             synced = null; // a outra ponta não recebeu
         }
         sendingTotal = 0;
