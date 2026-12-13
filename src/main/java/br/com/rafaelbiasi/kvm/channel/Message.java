@@ -33,6 +33,7 @@ public sealed interface Message {
     int FILE_ANSWER = 13;
     int FILE_DATA = 14;
     int FILE_CANCEL = 15;
+    int ARRIVAL = 16;
 
     /** Maior mensagem aceita, para que dados estranhos não ocupem a memória. */
     int MAX_SIZE = 4096;
@@ -336,6 +337,17 @@ public sealed interface Message {
         }
     }
 
+    /**
+     * Do computador local: chegada destacada junto à borda {@code facing}, no ponto {@code (x, y)},
+     * na cor {@code rgb}; ver PortalStreak. Fora da especificação de propósito.
+     */
+    record Arrival(Side facing, int x, int y, int rgb) implements Message {
+        @Override
+        public int type() {
+            return ARRIVAL;
+        }
+    }
+
     static byte[] encode(Message m) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(m.type());
@@ -424,6 +436,14 @@ public sealed interface Message {
                 out.writeBytes(d.data);
             }
             case FileCancel c -> int64(out, c.id());
+            case Arrival a -> {
+                out.write(a.facing().ordinal());
+                int32(out, a.x());
+                int32(out, a.y());
+                out.write(a.rgb() >> 16);
+                out.write(a.rgb() >> 8);
+                out.write(a.rgb());
+            }
         }
         return out.toByteArray();
     }
@@ -557,6 +577,14 @@ public sealed interface Message {
                             yield new FileData(id, offset, part);
                         }
                         case FILE_CANCEL -> new FileCancel(b.getLong());
+                        case ARRIVAL ->
+                                new Arrival(
+                                        Side.values()[range(b.get() & 0xFF, 0, 3)],
+                                        coordinate(b.getInt()),
+                                        coordinate(b.getInt()),
+                                        (b.get() & 0xFF) << 16
+                                                | (b.get() & 0xFF) << 8
+                                                | b.get() & 0xFF);
                         default -> throw new IllegalArgumentException("tipo desconhecido");
                     };
             if (b.hasRemaining()) {

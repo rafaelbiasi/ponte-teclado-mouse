@@ -110,7 +110,7 @@ final class Rig implements AutoCloseable {
             local.bind(controller);
             return null;
         });
-        controller.onGlow(localGlows::add);
+        controller.onGlow((g, look) -> localGlows.add(g));
         connection =
                 loop.plug.manager(
                         settings,

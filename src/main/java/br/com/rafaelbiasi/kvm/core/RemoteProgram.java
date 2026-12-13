@@ -197,6 +197,13 @@ final class RemoteProgram {
         }
     }
 
+    /** Chegada destacada no computador remoto; ver PortalStreak. */
+    void arrival(Side facing, Point at, int rgb) {
+        if (channel != null) {
+            channel.arrival(facing, at, rgb);
+        }
+    }
+
     /** Brilho no computador remoto (RF-150); sem o programa, não há onde mostrá-lo. */
     void glow(Side facing, Glow.Look look, int entry, Point spot, int level) {
         if (channel != null) {
