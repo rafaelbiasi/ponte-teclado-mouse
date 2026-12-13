@@ -176,14 +176,18 @@ Controle no computador local.
 Configurações
 leading
 Restaurar todos os padrões
+Opções que dificilmente precisam mudar. Escondidas, continuam valendo; o número indica quantas não estão no padrão.
 Apagar dados e encerrar
 Salvar
 Cancelar
 ScrollBar.width
+Mostrar opções avançadas
+Mostrar opções avançadas (alteradas: %d)
 Padrão
 foreground: $
 Restaurar o padrão de: %s
 Limites: %s
+Opção avançada: só aparece com "Mostrar opções avançadas" marcado.
 Ajuda
 &amp;
 &lt;
@@ -211,7 +215,7 @@ As alterações valem agora, mas não puderam ser gravadas: %s
 Para que o ponteiro seja preciso em todos os monitores, desligue no Windows do computador remoto:
 •  "Aumentar a precisão do ponteiro"
 •  "Facilitar o movimento do cursor entre telas"
-Se preferir mantê-las ligadas, reduza o "Deslocamento máximo por mensagem", em Avançadas.
+Se preferir mantê-las ligadas, reduza o "Deslocamento máximo por mensagem", na aba Avançadas, com "Mostrar opções avançadas" marcado.
 Em seguida, use "Calibrar monitores" na janela principal.
 Vários monitores
 Com o envio absoluto dos botões, não é possível arrastar itens entre os monitores do computador remoto.

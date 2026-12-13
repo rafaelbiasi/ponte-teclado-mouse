@@ -460,82 +460,85 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 - **RF-84.** As alterações valem imediatamente, sem reiniciar a aplicação. As de conexão valem na próxima conexão. As de posição e resolução só são aplicadas com o controle local.
 - **RF-85.** Ao lado de cada configuração, um ícone de interrogação mostra, ao passar o mouse sobre ele, uma ajuda sobre o item e, se houver, seus limites. O padrão não é mostrado: o botão **Padrão** do item o restaura, e **Cancelar** descarta as alterações. Valores inválidos são recusados com explicação.
 - **RF-86.** É possível restaurar o padrão de um item ou de todos.
+- **RF-164.** As configurações que dificilmente mudam são **avançadas**: as marcadas na coluna "Avançada" das tabelas desta seção e todas as da seção 5.5. A janela **Configurações** só as mostra com **Mostrar opções avançadas**, no rodapé, marcado; na primeira vez, ele vem desmarcado. A escolha é da janela, e não um item dela: vale ao ser feita, mesmo que as alterações sejam canceladas, e é lembrada ao reabrir a janela e a aplicação. À vista, cada item avançado tem uma faixa fina na cor de destaque do tema, na margem esquerda, e a ajuda dele informa que é uma opção avançada. Escondidas, as avançadas continuam valendo, e a aba que fica sem itens à vista some. Com elas escondidas, o rodapé informa quantas estão fora do padrão, como em "Mostrar opções avançadas (alteradas: 3)". **Restaurar todos os padrões** vale também para as escondidas. Ao salvar, um valor recusado ou uma incompatibilidade entre valores (RF-85) leva à aba e ao item, e mostra as avançadas se o item for uma delas: nada recusado fica escondido. O atalho de emergência nunca é avançado (seção 1.1).
 
 ### 5.1 Conexão
 
-| Configuração | Padrão | Valores |
-|---|---|---|
-| Porta | COM3 | Portas disponíveis |
-| Velocidade | 115200 | Lista do RF-01 ou outro valor positivo |
-| Endereço do adaptador | 0 | 0 a 254 |
-| Conectar ao iniciar | Ligado | Ligado, desligado |
-| Localizar o adaptador automaticamente | Ligado | Ligado, desligado |
-| Portas excluídas da busca | Nenhuma | Lista de portas |
-| Reconectar automaticamente | Ligado | Ligado, desligado |
-| Intervalo entre reconexões | 5 s | 1 a 300 s |
+| Configuração | Padrão | Valores | Avançada |
+|---|---|---|---|
+| Porta | COM3 | Portas disponíveis | Não |
+| Velocidade | 115200 | Lista do RF-01 ou outro valor positivo | Sim |
+| Endereço do adaptador | 0 | 0 a 254 | Sim |
+| Conectar ao iniciar | Ligado | Ligado, desligado | Não |
+| Localizar o adaptador automaticamente | Ligado | Ligado, desligado | Não |
+| Portas excluídas da busca | Nenhuma | Lista de portas | Sim |
+| Reconectar automaticamente | Ligado | Ligado, desligado | Não |
+| Intervalo entre reconexões | 5 s | 1 a 300 s | Sim |
 
 ### 5.2 Monitores e portais
 
-| Configuração | Padrão | Valores |
-|---|---|---|
-| Monitores do computador remoto | Um, principal, de 1920 × 1080 | 1 a 16 monitores, cada um de 320 × 200 a 15360 × 8640, com posição livre |
-| Alcance do posicionamento exato | Monitor principal | Monitor principal, conjunto dos monitores |
-| Empurrão adicional para voltar, fora do monitor principal | 50 px | 0 a 1.000 px |
-| Lado do computador remoto | Esquerda | Esquerda, direita, acima, abaixo |
-| Bordas que funcionam como portal | Todas | Todas, somente externas |
-| Monitores locais de saída | Todos | Todos ou seleção |
-| Monitores remotos de chegada | Todos | Todos ou seleção, pelo número do monitor (RF-155) |
-| Desarmar portais quando os monitores mudarem | Ligado | Ligado, desligado |
-| Restaurar portais quando a sessão voltar | Ligado | Ligado, desligado |
-| Extremidades excluídas do portal | 8 px | 0 a 200 px |
-| Afastamento para o portal ficar pronto | 32 px | 2 a 500 px |
-| Distância do ponteiro à borda no retorno | 12 px | 1 a 499 px |
-| Brilho na borda ao se aproximar dela | Ligado | Ligado, desligado |
-| Cor do brilho no computador local | `#3AA0FF` (azul) | Qualquer cor, no formato `#RRGGBB` |
-| Mesma cor do brilho nos dois computadores | Ligado | Ligado, desligado |
-| Cor do brilho no computador remoto, sem a mesma cor nos dois | `#3AA0FF` (azul) | Qualquer cor, no formato `#RRGGBB` |
-| Concentração do brilho em volta do ponteiro | 75% | 0% (difuso: toda a borda acesa) a 100% (só em volta do ponteiro) |
-| Espessura do brilho, a partir da borda | 12 px, a 100% de escala (RF-152) | 2 a 200 px |
-| Distância da borda para acender o brilho | 64 px | 8 a 1.000 px |
+| Configuração | Padrão | Valores | Avançada |
+|---|---|---|---|
+| Monitores do computador remoto | Um, principal, de 1920 × 1080 | 1 a 16 monitores, cada um de 320 × 200 a 15360 × 8640, com posição livre | Não |
+| Alcance do posicionamento exato | Monitor principal | Monitor principal, conjunto dos monitores | Sim |
+| Empurrão adicional para voltar, fora do monitor principal | 50 px | 0 a 1.000 px | Sim |
+| Lado do computador remoto | Esquerda | Esquerda, direita, acima, abaixo | Não |
+| Bordas que funcionam como portal | Todas | Todas, somente externas | Não |
+| Monitores locais de saída | Todos | Todos ou seleção | Não |
+| Monitores remotos de chegada | Todos | Todos ou seleção, pelo número do monitor (RF-155) | Não |
+| Desarmar portais quando os monitores mudarem | Ligado | Ligado, desligado | Sim |
+| Restaurar portais quando a sessão voltar | Ligado | Ligado, desligado | Sim |
+| Extremidades excluídas do portal | 8 px | 0 a 200 px | Sim |
+| Afastamento para o portal ficar pronto | 32 px | 2 a 500 px | Sim |
+| Distância do ponteiro à borda no retorno | 12 px | 1 a 499 px | Sim |
+| Brilho na borda ao se aproximar dela | Ligado | Ligado, desligado | Não |
+| Cor do brilho no computador local | `#3AA0FF` (azul) | Qualquer cor, no formato `#RRGGBB` | Não |
+| Mesma cor do brilho nos dois computadores | Ligado | Ligado, desligado | Não |
+| Cor do brilho no computador remoto, sem a mesma cor nos dois | `#3AA0FF` (azul) | Qualquer cor, no formato `#RRGGBB` | Não |
+| Concentração do brilho em volta do ponteiro | 75% | 0% (difuso: toda a borda acesa) a 100% (só em volta do ponteiro) | Sim |
+| Espessura do brilho, a partir da borda | 12 px, a 100% de escala (RF-152) | 2 a 200 px | Sim |
+| Distância da borda para acender o brilho | 64 px | 8 a 1.000 px | Sim |
 
 A distância de retorno deve ser menor que o afastamento. Todas as distâncias devem ser compatíveis com o menor monitor local de saída.
 
 ### 5.3 Mouse, teclado e atalhos
 
-| Configuração | Padrão | Valores |
-|---|---|---|
-| Sensibilidade do ponteiro remoto | 1,0 | 0,1 a 10,0 |
-| Passos da roda por passo físico | 1 | 1 a 10 |
-| Sentido da roda | Normal | Normal, invertido |
-| Botões laterais | Ação equivalente | Ação equivalente, ignorar |
-| Roda horizontal | Ação equivalente | Ação equivalente, ignorar |
-| Movimento de fontes de posição | Automático | Automático, deslocamento, proporcional |
-| Destino das teclas multimídia | Computador remoto | Computador remoto, computador local |
-| Sincronizar Num, Caps e Scroll Lock | Ligado | Ligado, desligado |
-| Atalho de emergência | Ctrl + Alt + Shift + F12 | Combinação válida (RF-65) |
-| Atalho para alternar controle | Ctrl + Alt + Shift + F11 | Combinação válida ou nenhum |
-| Atalho para enviar Ctrl+Alt+Del | Ctrl + Alt + Shift + F10 | Combinação válida ou nenhum |
-| Atalho para reposicionar o ponteiro | Ctrl + Alt + Shift + F9 | Combinação válida ou nenhum |
+| Configuração | Padrão | Valores | Avançada |
+|---|---|---|---|
+| Sensibilidade do ponteiro remoto | 1,0 | 0,1 a 10,0 | Não |
+| Passos da roda por passo físico | 1 | 1 a 10 | Sim |
+| Sentido da roda | Normal | Normal, invertido | Não |
+| Botões laterais | Ação equivalente | Ação equivalente, ignorar | Sim |
+| Roda horizontal | Ação equivalente | Ação equivalente, ignorar | Sim |
+| Movimento de fontes de posição | Automático | Automático, deslocamento, proporcional | Sim |
+| Destino das teclas multimídia | Computador remoto | Computador remoto, computador local | Sim |
+| Sincronizar Num, Caps e Scroll Lock | Ligado | Ligado, desligado | Não |
+| Atalho de emergência | Ctrl + Alt + Shift + F12 | Combinação válida (RF-65) | Não |
+| Atalho para alternar controle | Ctrl + Alt + Shift + F11 | Combinação válida ou nenhum | Não |
+| Atalho para enviar Ctrl+Alt+Del | Ctrl + Alt + Shift + F10 | Combinação válida ou nenhum | Não |
+| Atalho para reposicionar o ponteiro | Ctrl + Alt + Shift + F9 | Combinação válida ou nenhum | Não |
 
 ### 5.4 Aplicação
 
-| Configuração | Padrão | Valores |
-|---|---|---|
-| Iniciar com o Windows | Desligado | Ligado, desligado |
-| Iniciar minimizada na bandeja | Desligado | Ligado, desligado |
-| Ao minimizar | Ir para a bandeja | Bandeja, barra de tarefas |
-| Ao fechar a janela | Encerrar | Encerrar, manter na bandeja |
-| Notificações do Windows | Somente falhas | Nenhuma, somente falhas, todas |
-| Atualizações da janela por segundo | 10 | 1 a 60 |
-| Tamanho do registro | 24.000 caracteres | 1.000 a 1.000.000 |
-| Gravar o registro em arquivo | Desligado | Ligado, desligado (RF-147) |
-| Tamanho de cada arquivo do registro | 1.024 KB | 16 a 102.400 KB |
-| Arquivos anteriores do registro mantidos | 3 | 0 a 10 |
-| Papel deste computador (vale ao reabrir) | Computador local | Computador local, computador remoto |
-| Idioma (vale ao reabrir) | Automático (idioma do sistema) | Automático, English (US), Español (México), Português (Brasil) (RF-149) |
-| Tema | Automático (claro ou escuro, conforme o Windows) | Automático, claro, escuro, Solarized claro, Solarized escuro, alto contraste, suave (baixo contraste), sépia, OLED (preto absoluto), monocromático, Synthwave (retrô), Cyberpunk, Terminal (verde retrô), Nord, Dracula, Gruvbox (RF-157) |
+| Configuração | Padrão | Valores | Avançada |
+|---|---|---|---|
+| Iniciar com o Windows | Desligado | Ligado, desligado | Não |
+| Iniciar minimizada na bandeja | Desligado | Ligado, desligado | Não |
+| Ao minimizar | Ir para a bandeja | Bandeja, barra de tarefas | Não |
+| Ao fechar a janela | Encerrar | Encerrar, manter na bandeja | Não |
+| Notificações do Windows | Somente falhas | Nenhuma, somente falhas, todas | Não |
+| Atualizações da janela por segundo | 10 | 1 a 60 | Sim |
+| Tamanho do registro | 24.000 caracteres | 1.000 a 1.000.000 | Sim |
+| Gravar o registro em arquivo | Desligado | Ligado, desligado (RF-147) | Sim |
+| Tamanho de cada arquivo do registro | 1.024 KB | 16 a 102.400 KB | Sim |
+| Arquivos anteriores do registro mantidos | 3 | 0 a 10 | Sim |
+| Papel deste computador (vale ao reabrir) | Computador local | Computador local, computador remoto | Não |
+| Idioma (vale ao reabrir) | Automático (idioma do sistema) | Automático, English (US), Español (México), Português (Brasil) (RF-149) | Não |
+| Tema | Automático (claro ou escuro, conforme o Windows) | Automático, claro, escuro, Solarized claro, Solarized escuro, alto contraste, suave (baixo contraste), sépia, OLED (preto absoluto), monocromático, Synthwave (retrô), Cyberpunk, Terminal (verde retrô), Nord, Dracula, Gruvbox (RF-157) | Não |
 
 ### 5.5 Avançadas
+
+Todas são avançadas (RF-164). Os pixels por unidade, definidos pela calibração, ficam no editor dos monitores, na aba **Monitores e portais**, sempre à vista.
 
 | Configuração | Padrão | Valores |
 |---|---|---|
@@ -552,19 +555,19 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 
 ### 5.6 Programa do computador remoto
 
-| Configuração | Padrão | Valores |
-|---|---|---|
-| Usar o programa do computador remoto, se houver | Ligado | Ligado, desligado |
-| Velocidade do ponteiro com a posição real | Do computador remoto | Do computador remoto, 1 pixel por unidade |
-| Tempo para perceber a ausência do programa | 3 s | 1 a 30 s |
-| Tempo sem a posição real até usar a estimada | 300 ms | 100 a 3.000 ms |
-| Tamanho máximo dos blocos durante o controle | 16 bytes | 16 a 63 bytes |
-| Copiar e colar do computador local para o remoto | Desligado | Ligado, desligado (RF-134) |
-| Copiar e colar do computador remoto para o local | Desligado | Ligado, desligado (RF-134) |
-| Avisar e pedir confirmação acima de (comprimido; cópia e arquivos) | 256 KB | 1 a 4.096 KB (RF-159) |
-| Enviar arquivos do computador local para o remoto | Desligado | Ligado, desligado (RF-158) |
-| Enviar arquivos do computador remoto para o local | Desligado | Ligado, desligado (RF-158) |
-| Pasta dos arquivos recebidos | Pasta Downloads do usuário | Qualquer pasta, pelo caminho completo (RF-160) |
+| Configuração | Padrão | Valores | Avançada |
+|---|---|---|---|
+| Usar o programa do computador remoto, se houver | Ligado | Ligado, desligado | Não |
+| Velocidade do ponteiro com a posição real | Do computador remoto | Do computador remoto, 1 pixel por unidade | Sim |
+| Tempo para perceber a ausência do programa | 3 s | 1 a 30 s | Sim |
+| Tempo sem a posição real até usar a estimada | 300 ms | 100 a 3.000 ms | Sim |
+| Tamanho máximo dos blocos durante o controle | 16 bytes | 16 a 63 bytes | Sim |
+| Copiar e colar do computador local para o remoto | Desligado | Ligado, desligado (RF-134) | Não |
+| Copiar e colar do computador remoto para o local | Desligado | Ligado, desligado (RF-134) | Não |
+| Avisar e pedir confirmação acima de (comprimido; cópia e arquivos) | 256 KB | 1 a 4.096 KB (RF-159) | Não |
+| Enviar arquivos do computador local para o remoto | Desligado | Ligado, desligado (RF-158) | Não |
+| Enviar arquivos do computador remoto para o local | Desligado | Ligado, desligado (RF-158) | Não |
+| Pasta dos arquivos recebidos | Pasta Downloads do usuário | Qualquer pasta, pelo caminho completo (RF-160) | Não |
 
 No computador remoto, a pasta dos arquivos recebidos fica na janela dele, pois é de cada computador (RF-160). Os dois sentidos são escolhidos só no computador local (RF-158).
 
@@ -586,7 +589,7 @@ A janela principal é atualizada cerca de 10 vezes por segundo ⚙.
 | **Ações** | **Enviar Ctrl+Alt+Del**, **Reposicionar ponteiro**, **Calibrar monitores**, **Velocidade do adaptador** e **Configurações** |
 | **Registro** | Eventos com horário, do mais antigo ao mais recente, rolando automaticamente |
 
-A janela **Configurações** reúne os itens da seção 5, com as abas à esquerda, uma para cada parte da seção, o editor visual do RF-22 e o botão **Apagar dados e encerrar** (RF-148).
+A janela **Configurações** reúne os itens da seção 5, com as abas à esquerda, uma para cada parte da seção, o editor visual do RF-22, a escolha **Mostrar opções avançadas** (RF-164) e o botão **Apagar dados e encerrar** (RF-148).
 
 **Disponibilidade dos controles**
 
@@ -730,6 +733,8 @@ Salvo indicação, valem as configurações padrão.
 | CA-89 | Um arquivo em envio, com copiar e colar permitido | Um texto é copiado | O arquivo fica em pausa enquanto o texto é enviado e depois continua sozinho; o mouse continua fluido |
 | CA-90 | Envio de arquivos permitido nos dois sentidos | O usuário escolhe uma foto de 1 MB | A aplicação avisa que o envio será lento, com o tamanho e o tempo estimado, e só envia depois da confirmação |
 | CA-91 | Programa do computador remoto conectado, cor do brilho vermelha no computador local | Sem a mesma cor nos dois, o usuário escolhe verde para o computador remoto; o ponteiro se aproxima do portal, cruza e se aproxima da borda de retorno; depois, a mesma cor é ligada de novo | O brilho fica vermelho no computador local e verde no remoto, também na volta; com a mesma cor, a cor do computador remoto fica desabilitada na janela, e o brilho fica vermelho nos dois |
+| CA-92 | Aplicação nunca executada | O usuário abre **Configurações**, marca **Mostrar opções avançadas**, muda "Afastamento para o portal ficar pronto" para 40 px, desmarca a escolha, salva e abre a janela de novo; depois, a aplicação é reaberta | Marcada, os itens avançados aparecem com a faixa na margem esquerda, e a ajuda deles diz que são avançados; desmarcada, a aba **Avançadas** e os itens avançados das outras abas somem, e o rodapé mostra "Mostrar opções avançadas (alteradas: 1)"; a janela e a aplicação reabrem com a escolha desmarcada, e o afastamento de 40 px continua valendo |
+| CA-93 | Opções avançadas à vista | O usuário muda "Distância do ponteiro à borda no retorno" para 40 px, desmarca **Mostrar opções avançadas** e salva | A gravação é recusada com a explicação; as avançadas voltam a aparecer, e a janela mostra a aba **Monitores e portais**, no item que resolve a incompatibilidade |
 
 ## 10. Riscos a validar primeiro
 
