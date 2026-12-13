@@ -61,6 +61,14 @@ public final class AdapterLink implements RemoteSink {
      */
     private static final long CHANNEL_SHARE_NANOS = 50_000_000L;
 
+    /**
+     * Sem teclado e mouse na fila, o canal envia um bloco logo depois da resposta do anterior, sem
+     * a espera do laço entre os dois, por até este tempo seguido; depois, a consulta de situação e
+     * o encerramento são atendidos. O bloco seguinte nunca vai antes da resposta: com dois a
+     * caminho, o adaptador perde cinco vezes mais blocos (Anexo A.9).
+     */
+    private static final long CHANNEL_BURST_NANOS = 100_000_000L;
+
     private final Transport transport;
     private final Options options;
     private final List<Report> initial;
@@ -394,8 +402,9 @@ public final class AdapterLink implements RemoteSink {
     }
 
     /**
-     * Lê o que chegou e envia um bloco do canal. Teclado e mouse vêm antes (RF-118): com a fila
-     * ocupada, o canal só envia depois de um intervalo.
+     * Lê o que chegou e envia blocos do canal. Teclado e mouse vêm antes (RF-118): com a fila
+     * ocupada, o canal só envia um bloco depois de um intervalo; sem ela, envia um atrás do outro
+     * até algo entrar na fila.
      */
     private void serviceChannel(DataChannel c, boolean idle) throws IOException {
         exchange.pump();
@@ -403,19 +412,30 @@ public final class AdapterLink implements RemoteSink {
         if (!idle && now - lastChannelSend < CHANNEL_SHARE_NANOS) {
             return;
         }
-        byte[] segment = c.outgoing(now);
-        if (segment == null) {
-            return;
-        }
-        lastChannelSend = now;
-        try {
-            exchange.call(Ch9329.CHANNEL_SEND, segment);
-        } catch (AdapterException e) {
-            if (e.cause != AdapterException.Cause.REFUSED) {
-                throw e; // o adaptador deixou de responder: falha como qualquer outro comando
+        long until = now + CHANNEL_BURST_NANOS;
+        do {
+            byte[] segment = c.outgoing(now);
+            if (segment == null) {
+                return;
             }
-            channel = null;
-            c.refused(e.getMessage());
+            lastChannelSend = now;
+            try {
+                exchange.call(Ch9329.CHANNEL_SEND, segment);
+            } catch (AdapterException e) {
+                if (e.cause != AdapterException.Cause.REFUSED) {
+                    throw e; // o adaptador deixou de responder: falha como qualquer outro comando
+                }
+                channel = null;
+                c.refused(e.getMessage());
+                return;
+            }
+            now = System.nanoTime();
+        } while (idle && now < until && !closing && !hidWaiting());
+    }
+
+    private boolean hidWaiting() {
+        synchronized (lock) {
+            return !queue.isEmpty();
         }
     }
 

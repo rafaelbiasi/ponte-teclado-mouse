@@ -225,4 +225,37 @@ class ReliableStreamTest {
             assertArrayEquals(sent.get(i), completed.get(i), "mensagem " + i);
         }
     }
+
+    @Test
+    void groupedAcksComeEveryFourFragmentsOrAfterTheDelay() { // Anexo A.9 e B
+        receiver.delayAcks(ReliableStream.ACK_DELAY_NANOS);
+        sender.add(message(1_000, 3));
+        List<byte[]> fragments = drain(MAX);
+        for (int i = 0; i < 3; i++) {
+            receiver.receive(Segment.decode(fragments.get(i)), completed, now);
+        }
+        assertFalse(receiver.ackDue(now), "três ainda não pedem confirmação");
+        assertEquals(-1, receiver.ack(now));
+        receiver.receive(Segment.decode(fragments.get(3)), completed, now);
+        assertEquals(4, receiver.ack(now), "a quarta, sim");
+        receiver.receive(Segment.decode(fragments.get(4)), completed, now);
+        assertEquals(-1, receiver.ack(now + ReliableStream.ACK_DELAY_NANOS - 1));
+        assertEquals(5, receiver.ack(now + ReliableStream.ACK_DELAY_NANOS), "no prazo");
+    }
+
+    @Test
+    void groupedAcksConfirmTheEndOfAMessageAtOnce() { // Anexo B
+        receiver.delayAcks(ReliableStream.ACK_DELAY_NANOS);
+        sender.add(message(10, 4));
+        receiver.receive(Segment.decode(drain(MAX).getFirst()), completed, now);
+        assertEquals(1, receiver.ack(now));
+        assertEquals(1, completed.size());
+    }
+
+    @Test
+    void withoutDelayEveryFragmentIsConfirmed() { // RF-116
+        sender.add(message(1_000, 5));
+        receiver.receive(Segment.decode(drain(MAX).getFirst()), completed, now);
+        assertEquals(1, receiver.ack(now));
+    }
 }
