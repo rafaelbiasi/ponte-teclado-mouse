@@ -40,7 +40,7 @@ public final class Controller {
     private volatile RemoteSink sink;
     private volatile List<Monitor> monitors = List.of();
     private volatile Monitor origin;
-    private volatile String hint = "";
+    private final Hints hints = new Hints();
 
     /** O assistente de calibração está aberto: os portais não funcionam (RF-102). */
     private boolean calibrating;
@@ -136,7 +136,7 @@ public final class Controller {
 
     /** Orientação momentânea ao usuário; vazia se não houver. */
     public String hint() {
-        return hint;
+        return hints.text();
     }
 
     public boolean healthy() {
@@ -211,7 +211,7 @@ public final class Controller {
         armed = false;
         failed = false;
         state = ControlState.DISCONNECTED;
-        hint = "";
+        hints.clear();
     }
 
     /**
@@ -230,7 +230,7 @@ public final class Controller {
             state = ControlState.FAILED;
             armed = false;
         }
-        hint = "";
+        hints.clear();
         log.failure(reason);
     }
 
@@ -272,6 +272,8 @@ public final class Controller {
             program.forget();
             togglePending = false;
             recenterPending = false;
+            hints.drop(Hints.Kind.TOGGLE);
+            hints.drop(Hints.Kind.RECENTER);
             calibration.stopTour();
         }
     }
@@ -338,13 +340,14 @@ public final class Controller {
         }
         if (pointer.buttons() != 0) {
             recenterPending = true;
-            hint = Texts.get("controller.hint.recenter");
+            hints.show(Hints.Kind.RECENTER);
             return;
         }
         recenterPending = false;
         crossing.recentered();
         calibration.stopTour();
-        hint = "";
+        hints.drop(Hints.Kind.RECENTER);
+        hints.drop(Hints.Kind.TO_LOCAL); // a volta pendente se perdeu com o reposicionamento
         Point center = pointer.layout().primary().box().center();
         if (pointer.tracking()) {
             place(center);
@@ -364,7 +367,7 @@ public final class Controller {
             return;
         }
         togglePending = true;
-        hint = Texts.get("controller.hint.toggle");
+        hints.show(Hints.Kind.TOGGLE);
     }
 
     // ---------------------------------------------------------------- configurações e monitores
@@ -589,7 +592,7 @@ public final class Controller {
             return;
         }
         togglePending = false;
-        hint = "";
+        hints.drop(Hints.Kind.TOGGLE);
         if (capturing) {
             returnLocal(true, 0);
             return;
@@ -624,9 +627,7 @@ public final class Controller {
         int depth = side.horizontal() ? m.box().w() : m.box().h();
         if (distance >= Math.min(settings.get(Settings.READY_DISTANCE), depth / 2)) {
             crossing.ready();
-            if (crossing.dropReleaseHint()) {
-                hint = "";
-            }
+            hints.drop(Hints.Kind.TO_REMOTE);
         }
         glowToward(m, x, y);
         Point touch = crossing.portalReady() ? portals.crossing(m, from, x, y) : null;
@@ -634,9 +635,8 @@ public final class Controller {
             return false;
         }
         if (!nothingPressed()) {
-            if (crossing.showReleaseHint()) {
-                hint = Texts.get("controller.hint.toRemote");
-                log.info(hint);
+            if (hints.show(Hints.Kind.TO_REMOTE)) {
+                log.info(Hints.Kind.TO_REMOTE.text());
             }
             return false;
         }
@@ -705,7 +705,7 @@ public final class Controller {
         horizontalRest = 0;
         source.start(touch);
         glow.off();
-        hint = "";
+        hints.clear();
         calibration.stopTour();
         synchronized (failureLock) {
             if (failed) {
@@ -809,6 +809,8 @@ public final class Controller {
     private void releaseControl() {
         togglePending = false;
         recenterPending = false;
+        hints.drop(Hints.Kind.TOGGLE);
+        hints.drop(Hints.Kind.RECENTER);
         calibration.stopTour();
         if (capturing) {
             handBack(returnPoint(0));
@@ -883,7 +885,7 @@ public final class Controller {
         drain.hold(keyboard.clear(), physicalButtons, desktop.nanoTime());
         physicalButtons = 0;
         crossing.left();
-        hint = "";
+        hints.clear();
         synchronized (failureLock) {
             if (state == ControlState.REMOTE) {
                 state = ControlState.LOCAL;
@@ -957,11 +959,12 @@ public final class Controller {
             returnLocal(false, carry);
         } else if (back && !crossing.returnPending()) {
             crossing.pending();
-            hint = Texts.get("controller.hint.toLocal");
-            log.info(hint);
+            if (hints.show(Hints.Kind.TO_LOCAL)) {
+                log.info(Hints.Kind.TO_LOCAL.text());
+            }
         } else if (crossing.returnPending() && !atEdge) {
             crossing.dropped();
-            hint = "";
+            hints.drop(Hints.Kind.TO_LOCAL);
         }
     }
 

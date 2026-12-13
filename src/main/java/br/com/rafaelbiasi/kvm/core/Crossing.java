@@ -38,9 +38,6 @@ final class Crossing {
 
     private Stage stage = Stage.LOCAL_NEAR;
 
-    /** A orientação de soltar tudo para atravessar está à mostra. */
-    private boolean releaseHintShown;
-
     /** Posição local do ponteiro na ida, para a volta pelo atalho. */
     private Point lastLocal;
 
@@ -86,29 +83,12 @@ final class Crossing {
         }
     }
 
-    /**
-     * Mostra a orientação de soltar tudo para atravessar. Verdadeiro se ela não estava à mostra.
-     */
-    boolean showReleaseHint() {
-        boolean shown = releaseHintShown;
-        releaseHintShown = true;
-        return !shown;
-    }
-
-    /** Tira a orientação de soltar tudo. Verdadeiro se ela estava à mostra. */
-    boolean dropReleaseHint() {
-        boolean shown = releaseHintShown;
-        releaseHintShown = false;
-        return shown;
-    }
-
     // ---------------------------------------------------------------- ida e volta
 
     /** Ida ao computador remoto, com o ponteiro local em {@code cursor}. */
     void entering(Point cursor) {
         stage = Stage.REMOTE_ARRIVED;
         lastLocal = cursor;
-        releaseHintShown = false;
         pushed = 0;
         restX = 0;
         restY = 0;
