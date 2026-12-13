@@ -159,4 +159,71 @@ class SettingsTest {
                         List.of()));
         assertNull(Settings.conflict(Map.of(), List.of()));
     }
+
+    @Test
+    void aConflictNamesTheSettingToShowFirst() { // RF-164
+        assertEquals(
+                Settings.RETURN_INSET,
+                Settings.conflicting(Map.of(Settings.RETURN_INSET, 32), List.of())
+                        .settings()
+                        .getFirst());
+        assertTrue(
+                Settings.conflicting(
+                                Map.of(Settings.HOTKEY_TOGGLE, Settings.HOTKEY_CAD.defaultValue),
+                                List.of())
+                        .settings()
+                        .contains(Settings.HOTKEY_TOGGLE));
+        assertNull(Settings.conflicting(Map.of(), List.of()));
+    }
+
+    @Test
+    void theAdvancedTabHasOnlyAdvancedSettings() { // RF-164
+        Settings.ALL.stream()
+                .filter(s -> s.group().equals(Settings.CONNECT_TIMEOUT.group()))
+                .forEach(s -> assertTrue(s.advanced, s.key));
+    }
+
+    @Test
+    void everyOtherTabKeepsSomethingInTheBasicView() { // RF-164
+        for (Setting<?> s : Settings.ALL) {
+            if (!s.group().equals(Settings.CONNECT_TIMEOUT.group())) {
+                assertTrue(
+                        Settings.ALL.stream()
+                                .anyMatch(o -> o.group().equals(s.group()) && !o.advanced),
+                        s.group());
+            }
+        }
+    }
+
+    @Test
+    void whatEveryUserNeedsIsNeverHidden() { // RF-164, seção 1.1
+        for (Setting<?> s :
+                List.of(
+                        Settings.PORT,
+                        Settings.SCREENS,
+                        Settings.SIDE,
+                        Settings.HOTKEY_EMERGENCY,
+                        Settings.HOTKEY_TOGGLE,
+                        Settings.ROLE,
+                        Settings.LANGUAGE,
+                        Settings.THEME,
+                        Settings.CLIPBOARD_TO_REMOTE,
+                        Settings.CLIPBOARD_FROM_REMOTE,
+                        Settings.FILES_TO_REMOTE,
+                        Settings.FILES_FROM_REMOTE,
+                        Settings.FILES_FOLDER)) {
+            assertFalse(s.advanced, s.key);
+        }
+        assertTrue(Settings.READY_DISTANCE.advanced);
+        assertTrue(Settings.BAUD.advanced);
+    }
+
+    @Test
+    void theAdvancedOptionsChoiceIsKeptButIsNotAnItem() throws IOException { // RF-164
+        Path file = dir.resolve("config.properties");
+        assertFalse(new Settings(file).get(Settings.SHOW_ADVANCED), "escondidas por padrão");
+        new Settings(file).set(Settings.SHOW_ADVANCED, true);
+        assertTrue(new Settings(file).get(Settings.SHOW_ADVANCED));
+        assertFalse(Settings.ALL.contains(Settings.SHOW_ADVANCED));
+    }
 }

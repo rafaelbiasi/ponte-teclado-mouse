@@ -46,7 +46,7 @@ esquerda, que é o padrão, empurre o ponteiro pela borda esquerda para ir e pel
 
 - **Outros equipamentos seriais:** se o adaptador não responder, a aplicação o procura nas demais portas. Abrir a porta
   pode reiniciar alguns equipamentos, como um Arduino. Desligue-os no primeiro uso e depois os inclua em **Portas
-  excluídas da busca**, nas configurações.
+  excluídas da busca**, nas configurações, com **Mostrar opções avançadas** marcado.
 - **Vários monitores:** a saída pode ser por qualquer monitor. No computador remoto, a chegada é no monitor voltado
   para o portal; no local, sempre no monitor principal. A altura é proporcional à de saída, ao longo de toda a borda: ir e
   voltar sem subir nem descer retorna ao mesmo ponto. Depois de atravessar, afaste o ponteiro da borda antes de voltar
@@ -60,7 +60,8 @@ esquerda, que é o padrão, empurre o ponteiro pela borda esquerda para ir e pel
   forte onde o ponteiro vai passar, para mostrar com antecedência onde ele vai surgir. O mesmo vale na volta. O brilho
   fica acima das janelas, mas não recebe cliques. No computador remoto, ele exige o programa do computador remoto.
   Cor, concentração em volta do ponteiro (de difuso a concentrado), espessura, distância e desligar ficam em
-  **Configurações**, na aba "Monitores e portais". A cor é a mesma nos dois computadores; para dar a cada um a sua,
+  **Configurações**, na aba "Monitores e portais"; concentração, espessura e distância são opções avançadas. A cor é
+  a mesma nos dois computadores; para dar a cada um a sua,
   desmarque "Mesma cor nos dois computadores" e escolha a cor do computador remoto.
 - **Num, Caps e Scroll Lock:** ficam sincronizados. O computador remoto assume a situação do computador local na ida
   e, durante o uso, as luzes do teclado acompanham o computador remoto. Pode ser desligado em **Configurações**.
@@ -215,6 +216,12 @@ Aberta pelo botão **Configurações**, com as abas à esquerda. Passar o mouse 
 limites, e o botão **Padrão** restaura o padrão dele. **Restaurar todos os padrões** vale para todas as abas, e nada
 muda até **Salvar**; **Cancelar** descarta as alterações.
 
+**Mostrar opções avançadas**, no rodapé, mostra ou esconde as opções que dificilmente precisam mudar, inclusive a aba
+Avançadas. Começa desmarcado e é lembrado, mesmo depois de **Cancelar**. Escondidas, as opções continuam valendo:
+enquanto estão escondidas, a escolha informa quantas estão fora do padrão, como em "Mostrar opções avançadas
+(alteradas: 3)", e **Restaurar todos os padrões** também as restaura. Se **Salvar** recusar um valor, a janela mostra
+o item, avançado ou não. As imagens mostram todas as opções, com a escolha marcada.
+
 **Conexão:** porta, velocidade e endereço usados ao iniciar, a busca automática do adaptador, as portas que ela deve
 evitar e a reconexão após uma falha.
 
@@ -250,7 +257,7 @@ pasta.
 ![Aba Programa remoto das configurações](docs/imagens/pt-BR/configuracoes-programa-remoto.png)
 
 **Avançadas:** tempos de espera, limites da fila de envio e a forma de enviar os botões do mouse. Em geral, não
-precisam ser alterados.
+precisam ser alterados, e a aba só aparece com **Mostrar opções avançadas** marcado.
 
 ![Aba Avançadas das configurações](docs/imagens/pt-BR/configuracoes-avancadas.png)
 
@@ -291,8 +298,8 @@ Aparece quando a aplicação é executada com `--papel=remoto`. Fechar a janela 
 ## Privacidade e segurança
 
 - **O que é digitado não é armazenado**, e a aplicação não usa a rede. O registro de eventos fica na memória e, se
-  ativado em **Configurações → Aplicação**, também em `registro.txt`, na pasta de configurações, com o mesmo
-  conteúdo.
+  ativado em **Configurações → Aplicação** (uma opção avançada), também em `registro.txt`, na pasta de configurações,
+  com o mesmo conteúdo.
 - **Copiar e colar** só funciona nos sentidos permitidos no computador local. O texto vai pelo cabo do adaptador, e
   o registro mostra só o tamanho, nunca o conteúdo.
 - **Arquivos** só são enviados quando você os escolhe, e só nos sentidos permitidos no computador local. Chegam
