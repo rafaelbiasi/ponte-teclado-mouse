@@ -17,9 +17,12 @@ import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
+import br.com.rafaelbiasi.kvm.files.FileTransfer;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
 import br.com.rafaelbiasi.kvm.windows.WindowsHidPort;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -58,6 +61,12 @@ final class Rig implements AutoCloseable {
     final ClipboardSync remoteSync;
     final RemoteAgent agent;
 
+    // Envio de arquivos, permitido nos dois sentidos, cada lado com a sua pasta.
+    final Path localFolder;
+    final Path remoteFolder;
+    final FileTransfer localFiles;
+    final FileTransfer remoteFiles;
+
     private final ExecutorService capture =
             Executors.newSingleThreadExecutor(
                     r -> Thread.ofPlatform().daemon().name("captura").unstarted(r));
@@ -86,6 +95,14 @@ final class Rig implements AutoCloseable {
             set(settings, changes[i], changes[i + 1]);
             set(remoteSettings, changes[i], changes[i + 1]);
         }
+        localFolder = Files.createDirectories(loop.directory.resolve("recebidos-local"));
+        remoteFolder = Files.createDirectories(loop.directory.resolve("recebidos-remoto"));
+        for (Settings s : List.of(settings, remoteSettings)) {
+            set(s, Settings.FILES_SEND, true);
+            set(s, Settings.FILES_RECEIVE, true);
+        }
+        set(settings, Settings.FILES_FOLDER, localFolder.toString());
+        set(remoteSettings, Settings.FILES_FOLDER, remoteFolder.toString());
         remote = new VirtualRemote(screens);
         loop.remote = remote;
         local.setLocks(Shield.locks()); // as travas do computador remoto são as deste
@@ -112,11 +129,14 @@ final class Rig implements AutoCloseable {
                         new ActiveLinkFile(loop.directory));
         controller.onFailure(reason -> connection.recover(reason, true));
         localSync = new ClipboardSync(settings, log, localClipboard, false);
+        localFiles = new FileTransfer(settings, log, false);
         connection.useChannels(this::newChannel);
         if (withChannel) {
             localSync.start();
+            localFiles.start();
             remoteSync =
                     new ClipboardSync(remoteSettings, remoteLog, remoteClipboard, true).start();
+            remoteFiles = new FileTransfer(remoteSettings, remoteLog, true).start();
             agent =
                     new RemoteAgent(
                                     new WindowsHidPort(),
@@ -124,10 +144,12 @@ final class Rig implements AutoCloseable {
                                     remoteLog,
                                     settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L,
                                     loop.remotePairing,
-                                    remoteSync)
+                                    remoteSync,
+                                    remoteFiles)
                             .start();
         } else {
             remoteSync = null;
+            remoteFiles = null;
             agent = null;
         }
         watch.scheduleAtFixedRate(() -> post(controller::tick), 100, 100, TimeUnit.MILLISECONDS);
@@ -167,7 +189,8 @@ final class Rig implements AutoCloseable {
                         settings.get(Settings.CHANNEL_BLOCK),
                         settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L,
                         loop.localPairing,
-                        localSync);
+                        localSync,
+                        localFiles);
         channel = c;
         return c;
     }
@@ -342,8 +365,10 @@ final class Rig implements AutoCloseable {
             agent.stop();
         }
         localSync.stop();
+        localFiles.stop();
         if (remoteSync != null) {
             remoteSync.stop();
+            remoteFiles.stop();
         }
         connection.shutdown();
         capture.shutdownNow();
