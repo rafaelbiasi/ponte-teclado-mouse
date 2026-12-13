@@ -116,7 +116,6 @@ final class Bench implements LocalDesktop, RemoteSink {
         key(0xA0, 0x2A, false);
         localModifiers = 0;
         pressed = false;
-        controller.settle();
     }
 
     /** Brilho mostrado agora no computador local; nulo se apagado. */

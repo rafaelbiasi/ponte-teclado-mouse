@@ -6,6 +6,7 @@ import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.*;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.random.RandomGenerator;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -62,9 +63,17 @@ public final class Controller {
     /** Etapa da ida e da volta (RF-31 e RF-57). */
     private final Crossing crossing = new Crossing();
 
-    // Pedidos à espera da soltura, em qualquer etapa.
-    private boolean togglePending;
+    /** Reposicionar espera a soltura dos botões (RF-104). */
     private boolean recenterPending;
+
+    /**
+     * O ponteiro fica no computador em que está (RF-166): com o controle local, os portais não
+     * levam ao computador remoto; com o remoto, a borda de retorno não devolve o controle.
+     */
+    private volatile boolean locked;
+
+    /** Movimento automático do ponteiro do computador remoto (RF-167 a RF-169). */
+    private final Jiggler jiggler;
 
     /**
      * Movimentos do mouse tomados do Windows. Não é {@code capturing}: uma falha em outra thread
@@ -110,6 +119,7 @@ public final class Controller {
         calibration = new CalibrationMoves();
         source = new PositionSource(desktop, settings, log);
         glow = new GlowControl(settings, program, streak, () -> side, this::entry);
+        jiggler = new Jiggler(settings, RandomGenerator.getDefault());
         buildGeometry();
     }
 
@@ -125,6 +135,21 @@ public final class Controller {
 
     public boolean armed() {
         return armed && !session.suspended();
+    }
+
+    /** O ponteiro está travado no computador em que está (RF-166). */
+    public boolean locked() {
+        return locked;
+    }
+
+    /** O movimento automático está ligado (RF-169), mesmo que espere a conexão. */
+    public boolean jiggling() {
+        return jiggler.on();
+    }
+
+    /** Segundos até o próximo movimento automático; 0 se já for a hora (RF-169). */
+    public long secondsToJiggle() {
+        return jiggler.secondsLeft(desktop.nanoTime());
     }
 
     public List<Monitor> monitors() {
@@ -192,6 +217,7 @@ public final class Controller {
         buildGeometry();
         sink = newSink;
         keyboard.takeMediaUsed(); // o estado neutro inicial já soltou as teclas multimídia
+        jiggler.interrupt(); // o ponteiro é outro
         Saved previous = saved;
         saved = null;
         failed = false;
@@ -215,6 +241,7 @@ public final class Controller {
         releaseControl();
         streak.stop();
         glow.off();
+        jiggler.interrupt();
         sink = null;
         program.forget();
         saved = remember ? before : null;
@@ -231,6 +258,9 @@ public final class Controller {
      */
     public void fail(String reason) {
         failed = true;
+        if (capturing) {
+            locked = false; // o controle volta ao computador local, sem a trava (RF-166)
+        }
         capturing = false;
         desktop.showCursor();
         synchronized (failureLock) {
@@ -280,9 +310,8 @@ public final class Controller {
             glow.off();
             sink = null;
             program.forget();
-            togglePending = false;
+            jiggler.interrupt();
             recenterPending = false;
-            hints.drop(Hints.Kind.TOGGLE);
             hints.drop(Hints.Kind.RECENTER);
             calibration.stopTour();
         }
@@ -323,6 +352,7 @@ public final class Controller {
         boolean wasCapturing = capturing;
         releaseControl();
         armed = false;
+        locked = false; // RF-166
         streak.stop();
         if (!wasCapturing && healthy()) {
             send(neutral());
@@ -367,22 +397,83 @@ public final class Controller {
         }
     }
 
-    private void requestToggle() {
-        String missing =
-                !healthy()
-                        ? Texts.get("controller.needsHealthy")
-                        : session.suspended() ? Texts.get("controller.needsSession") : null;
-        if (missing != null) {
-            log.warn(Texts.get("controller.notToggled", missing));
+    /**
+     * Trava o ponteiro no computador em que ele está, ou o destrava (RF-166). A emergência e o
+     * Liberar controle sempre devolvem o controle e tiram a trava (seção 1.1).
+     */
+    public void toggleLock() {
+        locked = !locked;
+        if (!locked) {
+            log.info(Texts.get("controller.unlocked"));
             return;
         }
-        togglePending = true;
-        hints.show(Hints.Kind.TOGGLE);
+        glow.off();
+        if (crossing.returnPending()) {
+            crossing.dropped();
+            hints.drop(Hints.Kind.TO_LOCAL);
+        }
+        hints.drop(Hints.Kind.TO_REMOTE);
+        log.info(
+                Texts.get(
+                        capturing ? "controller.lockedRemote" : "controller.lockedLocal",
+                        settings.get(Settings.HOTKEY_LOCK).label()));
+    }
+
+    /** Liga ou desliga o movimento automático (RF-169). */
+    public void jiggle(boolean on) {
+        if (on == jiggler.on()) {
+            return;
+        }
+        if (!on) {
+            jiggler.stop();
+            log.info(Texts.get("controller.jiggleOff"));
+            return;
+        }
+        jiggler.start(desktop.nanoTime());
+        log.info(
+                settings.get(Settings.JIGGLE_TIMING) == Settings.JiggleTiming.FIXED
+                        ? Texts.get(
+                                "controller.jiggleOnFixed", settings.get(Settings.JIGGLE_INTERVAL))
+                        : Texts.get(
+                                "controller.jiggleOnRandom",
+                                Math.min(
+                                        settings.get(Settings.JIGGLE_MIN),
+                                        settings.get(Settings.JIGGLE_MAX)),
+                                Math.max(
+                                        settings.get(Settings.JIGGLE_MIN),
+                                        settings.get(Settings.JIGGLE_MAX))));
+    }
+
+    /**
+     * Um passo do movimento automático, se for a hora e nada o impedir (RF-168): sem conexão
+     * saudável, com a calibração, um posicionamento ou um reposicionamento em andamento, ou com
+     * algo pressionado no computador remoto, ele espera. Não passa pelas regras do mouse: nunca
+     * leva nem devolve o controle.
+     */
+    private void jiggleStep(long now) {
+        RemoteSink s = sink;
+        if (!jiggler.on()
+                || s == null
+                || !healthy()
+                || calibrating
+                || calibration.touring()
+                || held != null
+                || program.placePending()
+                || recenterPending
+                || capturing && !(keyboard.idle() && mouse.idle())
+                || s.relativeBacklog() > MAX_RELATIVE_BACKLOG) {
+            return;
+        }
+        Point step = jiggler.next(now);
+        if (step != null) {
+            send(pointer.move(step.x(), step.y()).reports());
+        }
     }
 
     // ---------------------------------------------------------------- configurações e monitores
 
     public void settingsChanged() {
+        jiggler.settingsChanged(desktop.nanoTime());
         if (capturing) {
             geometryPending = true;
             return;
@@ -590,35 +681,7 @@ public final class Controller {
                 calibration.stopTour();
             }
         }
-        settle();
-    }
-
-    /** Há uma alternância esperando a soltura de tudo. */
-    public boolean awaitingRelease() {
-        return togglePending;
-    }
-
-    /**
-     * Conclui a alternância que esperava a soltura. Chamado depois que o sistema processou o
-     * evento.
-     */
-    public void settle() {
-        if (!togglePending || !nothingPressed()) {
-            return;
-        }
-        togglePending = false;
-        hints.drop(Hints.Kind.TOGGLE);
-        if (capturing) {
-            returnLocal(true, 0);
-            return;
-        }
-        Point cursor = desktop.cursor();
-        Monitor m = monitorAt(cursor);
-        if (state != ControlState.LOCAL || !healthy() || session.suspended() || m == null) {
-            log.warn(Texts.get("controller.notToggled", Texts.get("controller.situationChanged")));
-            return;
-        }
-        enterRemote(m, cursor, cursor, pointer.position(), false);
+        jiggleStep(now);
     }
 
     // ---------------------------------------------------------------- ida
@@ -628,7 +691,7 @@ public final class Controller {
         if (capturing || lateMoves.late(new Point(x, y), desktop::cursor, desktop.nanoTime())) {
             return true;
         }
-        if (!armed || session.suspended() || calibrating || state != ControlState.LOCAL) {
+        if (!armed || locked || session.suspended() || calibrating || state != ControlState.LOCAL) {
             glow.off();
             return false;
         }
@@ -655,7 +718,7 @@ public final class Controller {
             }
             return false;
         }
-        return enterRemote(m, from, touch, beyond(arrival(m, touch), m, from, x, y), true);
+        return enterRemote(m, from, touch, beyond(arrival(m, touch), m, from, x, y));
     }
 
     /**
@@ -689,12 +752,8 @@ public final class Controller {
         return pointer.layout().entry(settings.get(Settings.ENTRY_SCREENS));
     }
 
-    /**
-     * {@code touch} é a posição informada pela fonte no momento da ida; {@code viaPortal}, falso
-     * pelo atalho.
-     */
-    private boolean enterRemote(
-            Monitor monitor, Point cursor, Point touch, Point destination, boolean viaPortal) {
+    /** {@code touch} é a posição informada pela fonte no momento da ida. */
+    private boolean enterRemote(Monitor monitor, Point cursor, Point touch, Point destination) {
         program.entering(desktop.nanoTime());
         updateTracking();
         boolean viaChannel = pointer.tracking();
@@ -717,8 +776,8 @@ public final class Controller {
             s.takeMotionTimes(); // a medida vale para cada período no computador remoto (RF-133)
         }
         origin = monitor;
-        crossing.entering(cursor);
-        togglePending = false;
+        crossing.entering();
+        jiggler.activity(desktop.nanoTime()); // o usuário passou a usar o computador remoto
         mouse.resetWheels();
         source.start(touch);
         glow.off();
@@ -744,7 +803,7 @@ public final class Controller {
             leaveCapture();
             return false;
         }
-        streak.entered(desktop.nanoTime(), viaPortal);
+        streak.entered(desktop.nanoTime(), true);
         log.info(
                 Texts.get(
                         "controller.toRemote",
@@ -770,30 +829,23 @@ public final class Controller {
     // ---------------------------------------------------------------- volta
 
     /** {@code carry}: quanto o movimento passou da borda de retorno, a continuar no local. */
-    private void returnLocal(boolean toggled, int carry) {
-        Point lastLocal = crossing.lastLocal();
-        Point target =
-                toggled && lastLocal != null && monitorAt(lastLocal) != null
-                        ? lastLocal
-                        : returnPoint(carry);
-        if (!toggled && source.refusesWarp()) {
+    private void returnLocal(int carry) {
+        Point target = returnPoint(carry);
+        if (source.refusesWarp()) {
             target = source.last(); // a fonte não aceita reposicionamento (RF-53)
         }
         Point exit = pointer.position();
         boolean real = pointer.tracking();
         handBack(target);
         Monitor m = target == null ? null : monitorAt(target);
-        streakReturned(toggled, exit, m, target);
+        streakReturned(exit, m, target);
         log.info(
                 m == null || target == null
                         ? Texts.get("controller.toLocal")
                         : Texts.get(
                                 "controller.toLocalMonitor",
                                 m.name(),
-                                Texts.get(
-                                        toggled
-                                                ? "controller.reason.toggle"
-                                                : "controller.reason.edge"),
+                                Texts.get("controller.reason.edge"),
                                 at(exit),
                                 Texts.get(
                                         real
@@ -806,10 +858,9 @@ public final class Controller {
      * Volta contada pelo PortalStreak. É só um enfeite: um erro nele o desliga, sem chegar à
      * captura, que nunca pode falhar por isso (seção 1.1).
      */
-    private void streakReturned(
-            boolean toggled, Point exit, @Nullable Monitor m, @Nullable Point target) {
+    private void streakReturned(Point exit, @Nullable Monitor m, @Nullable Point target) {
         try {
-            if (streak.returned(desktop.nanoTime(), !toggled)) {
+            if (streak.returned(desktop.nanoTime(), true)) {
                 // O texto sai do computador remoto por onde o ponteiro saiu e chega ao local.
                 program.arrival(side.opposite(), exit, PortalStreak.REMOTE_RGB);
                 if (m != null && target != null) {
@@ -828,9 +879,7 @@ public final class Controller {
 
     /** Devolve o controle sem condições: emergência, liberação ou interrupção. */
     private void releaseControl() {
-        togglePending = false;
         recenterPending = false;
-        hints.drop(Hints.Kind.TOGGLE);
         hints.drop(Hints.Kind.RECENTER);
         calibration.stopTour();
         if (capturing) {
@@ -900,6 +949,12 @@ public final class Controller {
             return;
         }
         motionCaptured = false;
+        if (locked) {
+            // Travado no computador remoto, só uma emergência, liberação, falha ou mudança de
+            // sessão devolve o controle; a trava não passa ao computador local (RF-166).
+            locked = false;
+            log.info(Texts.get("controller.unlocked"));
+        }
         desktop.showCursor();
         desktop.captureMotion(false);
         program.controlActive(false);
@@ -939,9 +994,7 @@ public final class Controller {
             recenter();
         }
         if (crossing.returnPending() && nothingPressed()) {
-            returnLocal(false, 0);
-        } else {
-            settle();
+            returnLocal(0);
         }
     }
 
@@ -956,6 +1009,7 @@ public final class Controller {
             return;
         }
         double sensitivity = settings.get(Settings.SENSITIVITY);
+        jiggler.activity(desktop.nanoTime());
         Point step = crossing.scaled(dx, dy, sensitivity);
         if (step == null) {
             return;
@@ -969,14 +1023,15 @@ public final class Controller {
         boolean atEdge = pointer.layout().distanceToReturnEdge(side, pointer.position()) == 0;
         int pushed = crossing.push(atEdge && ready, move.pushedBack());
         int extra = pointer.needsExtraPush() ? settings.get(Settings.EXTRA_PUSH) : 0;
-        boolean back = ready && move.pushedBack() > 0 && pushed > extra;
+        // Travado, a borda de retorno não devolve o controle (RF-166).
+        boolean back = ready && !locked && move.pushedBack() > 0 && pushed > extra;
         // O primeiro pixel além da borda é o da borda local; o resto continua no local.
         returnAtEdge(back && !source.evaluating(), atEdge, pushed - extra - 1);
     }
 
     private void returnAtEdge(boolean back, boolean atEdge, int carry) {
         if (back && nothingPressed()) {
-            returnLocal(false, carry);
+            returnLocal(carry);
         } else if (back && !crossing.returnPending()) {
             crossing.pending();
             if (hints.show(Hints.Kind.TO_LOCAL)) {
@@ -1039,7 +1094,7 @@ public final class Controller {
         glowBack();
         boolean ready = awayFromReturnEdge();
         boolean atEdge = pointer.layout().distanceToReturnEdge(side, pointer.position()) == 0;
-        returnAtEdge(atEdge && ready, atEdge, 0);
+        returnAtEdge(atEdge && ready && !locked, atEdge, 0);
     }
 
     /**
@@ -1067,6 +1122,7 @@ public final class Controller {
         if (!capturing) {
             return false;
         }
+        jiggler.activity(desktop.nanoTime());
         if (!mouse.button(mask, down)) {
             return true;
         }
@@ -1086,6 +1142,7 @@ public final class Controller {
         if (!capturing) {
             return false;
         }
+        jiggler.activity(desktop.nanoTime());
         int steps = mouse.wheel(delta * settings.get(Settings.WHEEL_STEPS));
         if (steps != 0) {
             boolean inverted =
@@ -1100,6 +1157,7 @@ public final class Controller {
         if (!capturing) {
             return false;
         }
+        jiggler.activity(desktop.nanoTime());
         if (settings.get(Settings.HORIZONTAL_WHEEL) == Settings.Extra.IGNORE) {
             return true;
         }
@@ -1146,17 +1204,18 @@ public final class Controller {
         if (!capturing) {
             return false;
         }
+        jiggler.activity(desktop.nanoTime());
         return e.down() ? keyboard.press(e, id) : keyUp(e, id);
     }
 
     private boolean hotkey(KeyInput e) {
         Hotkey emergency = settings.get(Settings.HOTKEY_EMERGENCY);
-        Hotkey toggle = settings.get(Settings.HOTKEY_TOGGLE);
+        Hotkey lock = settings.get(Settings.HOTKEY_LOCK);
         Hotkey ctrlAltDel = settings.get(Settings.HOTKEY_CAD);
         Hotkey recenter = settings.get(Settings.HOTKEY_RECENTER);
         int vk = e.vk();
         if (vk != emergency.vk()
-                && vk != toggle.vk()
+                && vk != lock.vk()
                 && vk != ctrlAltDel.vk()
                 && vk != recenter.vk()) {
             return false;
@@ -1166,8 +1225,8 @@ public final class Controller {
                         capturing ? Hotkey.fromHid(keyboard.modifiers()) : desktop.modifiersDown(),
                         vk);
         Runnable action =
-                pressed.equals(toggle)
-                        ? this::requestToggle
+                pressed.equals(lock)
+                        ? this::toggleLock
                         : pressed.equals(ctrlAltDel)
                                 ? this::sendCtrlAltDel
                                 : pressed.equals(recenter) ? this::recenter : null;
@@ -1270,7 +1329,8 @@ public final class Controller {
         int distance = pointer.layout().distanceToReturnEdge(side, p);
         Monitor primary = monitorAt(new Point(0, 0));
         Point target = returnPoint(0);
-        boolean ready = awayFromReturnEdge() && target != null && settings.get(Settings.GLOW);
+        boolean ready =
+                awayFromReturnEdge() && !locked && target != null && settings.get(Settings.GLOW);
         // O computador remoto, quando sabe, acende o próprio brilho: o ponto não ocupa o canal a
         // cada movimento (RF-152 e CA-46).
         boolean itself = glow.returnGlow(ready);
@@ -1289,12 +1349,13 @@ public final class Controller {
     /** A cada verificação: o brilho só cabe com a captura ou com os portais prontos para uso. */
     private void keepGlow() {
         glow.keep(
-                capturing
-                        || armed
-                                && !session.suspended()
-                                && !calibrating
-                                && state == ControlState.LOCAL
-                                && !failed);
+                !locked
+                        && (capturing
+                                || armed
+                                        && !session.suspended()
+                                        && !calibrating
+                                        && state == ControlState.LOCAL
+                                        && !failed));
     }
 
     // ---------------------------------------------------------------- apoio

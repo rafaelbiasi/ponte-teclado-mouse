@@ -177,6 +177,9 @@ public final class Application {
         startWithWindows = settings.get(Settings.START_WITH_WINDOWS);
         settings.onChange(this::settingsChanged);
         SwingUtilities.invokeAndWait(() -> window = new MainWindow(this));
+        if (settings.get(Settings.JIGGLE_ON_START)) {
+            control(() -> controller.jiggle(true)); // espera a conexão, se preciso (RF-169)
+        }
         if (settings.get(Settings.CONNECT_ON_START)) {
             connection.connect(connection.remembered());
         } else if (unclean && marker.release()) {
