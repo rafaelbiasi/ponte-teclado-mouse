@@ -248,7 +248,7 @@ class ClipboardSyncTest {
 
     @Test
     void largeTextWaitsForTheUserAndCanBeCancelled() { // CA-55, RF-136
-        local.with(Settings.CLIPBOARD_CONFIRM, 1);
+        local.with(Settings.TRANSFER_CONFIRM, 1);
         bothWays();
         local.clipboard.copy(TestText.noise(2_000, 1));
         run(200);
@@ -257,12 +257,16 @@ class ClipboardSyncTest {
         assertTrue(waiting.canSend() && waiting.canCancel(), waiting.toString());
         assertTrue(waiting.text().startsWith("Texto de 2,0 KB copiado ("), waiting.text());
         assertTrue(
-                waiting.text().contains("comprimido, cerca de 1 s com o mouse parado"),
+                waiting.text().contains("comprimido; cerca de 1 s com o mouse parado"),
                 waiting.text());
+        assertEquals(-1, waiting.percent(), "nada em envio");
+        assertTrue(waiting.waiting().startsWith("Texto de 2,0 KB copiado"), waiting.waiting());
+        assertTrue(waiting.waiting().contains("com o mouse em uso"), "para a confirmação (RF-159)");
 
         local.sync.sendWaiting();
         local.sync.step();
         assertTrue(local.sync.status().text().startsWith("Enviando 2,0 KB: 0%"));
+        assertEquals(0, local.sync.status().percent(), "a barra de progresso (RF-163)");
         local.sync.cancel();
         local.sync.step();
         run(500);
@@ -281,14 +285,14 @@ class ClipboardSyncTest {
 
     @Test
     void remoteUsesTheLocalConfirmationLimit() { // RF-136, RF-154
-        local.with(Settings.CLIPBOARD_CONFIRM, 1);
+        local.with(Settings.TRANSFER_CONFIRM, 1);
         bothWays();
         remote.clipboard.copy(TestText.noise(2_000, 3));
         run(200);
-        assertEquals(0, local.clipboard.writes, "o limite do computador remoto, 64 KB, não vale");
+        assertEquals(0, local.clipboard.writes, "o limite do computador remoto, 256 KB, não vale");
         assertTrue(remote.sync.status().canSend(), remote.sync.status().toString());
 
-        local.with(Settings.CLIPBOARD_CONFIRM, 4096);
+        local.with(Settings.TRANSFER_CONFIRM, 4096);
         run(200);
         String other = TestText.noise(2_000, 4);
         remote.clipboard.copy(other);
@@ -299,12 +303,12 @@ class ClipboardSyncTest {
     @Test
     void withAnOlderLocalProgramTheRemoteKeepsItsOwnLimit() { // RF-136, RF-154
         local = new Computer(Endpoint.ROLE_LOCAL, false, Endpoint.FEATURE_CLIPBOARD);
-        local.with(Settings.CLIPBOARD_CONFIRM, 1);
+        local.with(Settings.TRANSFER_CONFIRM, 1);
         bothWays();
         String text = TestText.noise(2_000, 5);
         remote.clipboard.copy(text);
         run(500);
-        assertEquals(text, local.clipboard.text, "abaixo dos 64 KB do computador remoto");
+        assertEquals(text, local.clipboard.text, "abaixo dos 256 KB do computador remoto");
     }
 
     @Test
@@ -323,7 +327,7 @@ class ClipboardSyncTest {
         String repetitive = "linha de log repetida;".repeat(10_000); // 220 KB
         local.clipboard.copy(repetitive);
         run(2_000);
-        assertEquals(repetitive, remote.clipboard.text, "comprimido, fica abaixo de 64 KB");
+        assertEquals(repetitive, remote.clipboard.text, "comprimido, fica abaixo de 256 KB");
         assertTrue(local.log.text().contains("enviada ao outro computador: 214,8 KB ("));
     }
 

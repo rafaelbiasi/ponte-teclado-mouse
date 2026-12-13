@@ -24,7 +24,7 @@ Em caso de conflito entre requisitos, vale a ordem abaixo.
 
 1. **O usuário nunca perde o controle do computador local.** Diante de qualquer problema, teclado e mouse voltam imediatamente para ele.
 2. **Nada fica preso no computador remoto.** Toda saída do computador remoto solta todas as teclas e botões.
-3. **Entradas separadas.** O que é digitado ou clicado para o computador remoto não produz efeito no computador local, e vice-versa. As exceções são a sincronização do RF-107 e, nos sentidos que o usuário permitir no computador local, copiar e colar texto (RF-134).
+3. **Entradas separadas.** O que é digitado ou clicado para o computador remoto não produz efeito no computador local, e vice-versa. As exceções são a sincronização do RF-107, copiar e colar texto, nos sentidos que o usuário permitir no computador local (RF-134), e o envio de arquivos que o usuário pedir, nos sentidos que ele permitir no computador local (RF-158).
 4. **Fluidez.** O ponteiro remoto acompanha a mão sem atraso acumulado.
 5. **Transparência.** O usuário sempre consegue ver quem está no controle e por quê.
 
@@ -35,13 +35,14 @@ Com o programa do computador remoto (seção 4.18), valem também, depois desses
 | Incluído | Não incluído |
 |---|---|
 | Teclado, inclusive teclas multimídia e sincronização de Num, Caps e Scroll Lock | Transmissão de vídeo ou áudio |
-| Movimento, botões e rodas do mouse | Imagens na área de transferência e arquivos compartilhados |
+| Movimento, botões e rodas do mouse | Imagens na área de transferência e pastas compartilhadas |
 | Um computador remoto, com um ou mais monitores, em qualquer lado | Mais de um computador remoto |
 | Um ou mais monitores locais | Toque e caneta usados diretamente no computador local |
 | | Controle do computador remoto por entradas geradas por programas, inclusive acesso remoto ao computador local e teclado virtual (RF-50) |
 | Configuração do adaptador | |
 | Programa opcional no computador remoto com Windows: monitores, configurações e posição real do ponteiro | Programa do computador remoto em outros sistemas, como o Linux |
 | Copiar e colar texto entre os computadores, opcional, com o programa do computador remoto | |
+| Envio de arquivos pequenos entre os computadores, opcional, com o programa do computador remoto (RF-158) | |
 
 ### 1.3 Premissas
 
@@ -377,8 +378,8 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 **Papel e conexão**
 
 - **RF-110.** O mesmo `.jar` funciona nos dois computadores. O papel, **computador local** (padrão ⚙) ou **computador remoto**, é escolhido nas configurações ou pela linha de comando (`--papel=local` ou `--papel=remoto`), é memorizado e vale ao reabrir a aplicação. Ao mudar o papel nas configurações, a aplicação oferece reabrir.
-- **RF-111.** No papel de computador remoto, a aplicação não captura teclado e mouse, não usa portas seriais e roda como usuário comum. Ela fica na bandeja, e fechar a janela não a encerra. A janela mostra se encontrou o adaptador, se há conexão com o computador local e se o teclado e o mouse dele estão em uso ali, os monitores informados e o registro. Ela mostra a situação de copiar e colar, com **Enviar cópia** e **Cancelar cópia** (RF-134 e RF-136), e permite confirmar o pareamento (RF-142), voltar ao papel de computador local, escolher o idioma (RF-149), encerrar e apagar os dados da aplicação (RF-148).
-- **RF-154.** As configurações do uso conjunto dos dois computadores ficam somente no computador local, que as informa ao computador remoto pelo canal, ao conectar e a cada mudança: copiar e colar (RF-134), com o limite para enviar sem confirmação (RF-136), e o brilho na borda (RF-152). A janela do computador remoto mantém só o que diz respeito a ele mesmo: o papel, o idioma, o tema (RF-157), o pareamento, encerrar e apagar os dados. Uma configuração nova que valha para os dois computadores segue a mesma regra.
+- **RF-111.** No papel de computador remoto, a aplicação não captura teclado e mouse, não usa portas seriais e roda como usuário comum. Ela fica na bandeja, e fechar a janela não a encerra. A janela mostra se encontrou o adaptador, se há conexão com o computador local e se o teclado e o mouse dele estão em uso ali, os monitores informados e o registro. Ela mostra copiar e colar e o envio de arquivos, com as barras de progresso, **Enviar cópia**, **Cancelar cópia**, **Enviar arquivo** e **Cancelar arquivo** (RF-134, RF-136, RF-158 e RF-163), e a pasta dos arquivos recebidos neste computador (RF-160), e permite confirmar o pareamento (RF-142), voltar ao papel de computador local, escolher o idioma (RF-149), encerrar e apagar os dados da aplicação (RF-148).
+- **RF-154.** As configurações do uso conjunto dos dois computadores ficam somente no computador local, que as informa ao computador remoto pelo canal, ao conectar e a cada mudança: copiar e colar (RF-134), os sentidos do envio de arquivos (RF-158), o limite acima do qual o envio pede confirmação, igual para o texto copiado e os arquivos (RF-136 e RF-159), e o brilho na borda (RF-152). A janela do computador remoto mantém só o que diz respeito a ele mesmo: o papel, o idioma, o tema (RF-157), a pasta dos arquivos recebidos (RF-160), o pareamento, encerrar e apagar os dados. Uma configuração nova que valha para os dois computadores segue a mesma regra.
 - **RF-140.** No computador remoto, a aplicação usa o canal do adaptador com exclusividade: enquanto ela o usa, nenhum outro programa lê o que chega nem envia por ele. Se outro programa já o estiver usando, a aplicação não se conecta e informa que o canal está em uso.
 - **RF-112.** Os dois lados se reconhecem sozinhos, em qualquer ordem de início e após reinícios de qualquer um deles, e trocam a versão do protocolo e os recursos que suportam. Um recurso só é usado se os dois lados o suportarem.
 - **RF-113.** Versões incompatíveis desativam o canal, com um aviso nos dois lados. Teclado e mouse continuam funcionando.
@@ -397,7 +398,7 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 
 - **RF-116.** Cada mensagem tem tipo e verificação. As que não podem se perder, como monitores e configurações, são numeradas, confirmadas e reenviadas, e as repetidas são ignoradas. Durante o controle do computador remoto, o reenvio é mais rápido, pois com os dois sentidos em uso o adaptador perde blocos (Anexo A.9) e o posicionamento na chegada tem prazo (RF-130).
 - **RF-117.** Posições não são reenviadas. Vale sempre a mais recente.
-- **RF-118.** Ordem de prioridade: teclado e mouse; confirmações e apresentação do canal; posição; demais mensagens; o ponto do brilho na borda (RF-152), que muda a cada movimento do mouse e, à frente das demais mensagens, não as deixaria passar. Com comandos de teclado e mouse na fila, o canal usa o adaptador no máximo a cada 50 ms.
+- **RF-118.** Ordem de prioridade: teclado e mouse; confirmações e apresentação do canal; posição; demais mensagens; o ponto do brilho na borda (RF-152), que muda a cada movimento do mouse e, à frente das demais mensagens, não as deixaria passar; o texto copiado (RF-135); e, por último, os arquivos (RF-162). As confirmações do texto copiado e dos arquivos se alternam com as demais mensagens, para que dados chegando sem parar não impeçam um lado de enviar as suas, como a resposta a um arquivo. Com comandos de teclado e mouse na fila, o canal usa o adaptador no máximo a cada 50 ms.
 - **RF-119.** Durante o controle do computador remoto, os blocos do canal têm até 16 bytes ⚙. Blocos maiores só são usados com o controle local. Um bloco maior enviado antes do controle e ainda sem confirmação é reenviado como está, se preciso, pois a sequência é reenviada em ordem, e esperar o fim do controle pararia tudo o que vem depois dele, como o posicionamento na chegada (RF-130). O restante da mensagem segue em blocos pequenos.
 - **RF-120.** O limite vale nos dois sentidos, pois os dados vindos do computador remoto também atrasam o mouse. O computador local informa ao computador remoto quando o controle está com ele e o limite em vigor.
 - **RF-121.** Dados corrompidos ou inesperados no canal são descartados e contados, com um aviso no registro. Não são falha do adaptador e não devolvem o controle. Se o adaptador recusar o envio de dados, o canal deixa de ser usado até a próxima conexão, sem falha.
@@ -427,9 +428,18 @@ Opcional. Esta seção só vale com a aplicação também em execução no compu
 
 - **RF-134.** Copiar e colar texto entre os dois computadores vem desligado ⚙ e é permitido em cada sentido, nas configurações do computador local (RF-154): do computador local para o remoto e do computador remoto para o local. O computador local informa ao remoto o que permite, ao conectar e a cada mudança. O computador remoto o segue, enviando só o que o computador local recebe e recebendo só o que ele envia, e confirma o que passou a valer; antes de ser informado, não envia nem recebe. Só é enviado o que for copiado com isso em vigor, e o conteúdo só é lido quando poderia ser enviado. Com um programa do computador remoto anterior, que tem a própria escolha, um texto só vai de um computador ao outro se o primeiro permitir enviar e o segundo permitir receber. A escolha única gravada por uma versão anterior passa aos dois sentidos.
 - **RF-135.** A primeira versão trata texto. Ele é enviado em segundo plano, abaixo de todas as demais mensagens do canal (RF-118), sem atrasar teclado, mouse ou posicionamento. Durante o controle do computador remoto, valem os blocos do RF-119, no máximo um a cada 20 ms, nos dois sentidos. O texto chega exatamente igual, inclusive acentos, emojis e quebras de linha.
-- **RF-136.** Acima de 64 KB ⚙ depois da compressão (RF-144), o texto só é enviado se o usuário pedir, pelo botão **Enviar cópia**. O limite é definido no computador local e vale também para o que for copiado no computador remoto, que o recebe com as permissões (RF-154); com um programa do computador local anterior, o computador remoto usa 64 KB. Enquanto espera o pedido, a janela mostra o tamanho comprimido e o tempo estimado com o mouse parado, a cerca de 6 KB/s; com o mouse em uso, o envio fica de 5 a 9 vezes mais lento. Durante o envio, a janela mostra o progresso, e **Cancelar cópia** o interrompe; o outro computador descarta o que já recebeu. Acima de 4 MB (4.096 KB, antes da compressão), o texto não é enviado. Uma nova cópia, local ou recebida, substitui a que estava em envio ou esperando o pedido.
+- **RF-136.** Acima de 256 KB ⚙ depois da compressão (RF-144), o texto só é enviado se o usuário pedir, pelo botão **Enviar cópia**, e confirmar o aviso de que o envio será lento (RF-159). O limite é o mesmo dos arquivos (RF-159), definido no computador local, e vale também para o que for copiado no computador remoto, que o recebe com as permissões (RF-154); com um programa do computador local anterior, o computador remoto usa o próprio limite. Enquanto espera o pedido, a janela mostra o tamanho comprimido e o tempo estimado, como no RF-159. Durante o envio, a janela mostra o progresso, também numa barra (RF-163), e **Cancelar cópia** o interrompe; o outro computador descarta o que já recebeu. Acima de 4 MB (4.096 KB, antes da compressão), o texto não é enviado. Uma nova cópia, local ou recebida, substitui a que estava em envio ou esperando o pedido.
 - **RF-137.** Conteúdo marcado pelo programa de origem como confidencial, como o de gerenciadores de senhas, não é enviado. No Windows, essa marca é a presença dos formatos `ExcludeClipboardContentFromMonitorProcessing` ou `Clipboard Viewer Ignore`, ou `CanIncludeInClipboardHistory` ou `CanUploadToCloudClipboard` com valor zero.
 - **RF-138.** Um texto recebido não é devolvido ao computador de origem. O registro informa o tamanho de cada texto enviado ou recebido, nunca o conteúdo.
+
+**Envio de arquivos**
+
+- **RF-158.** Enviar arquivos vem desligado ⚙, com cada sentido ligado à parte, como em copiar e colar: do computador local para o remoto e do computador remoto para o local. Os dois sentidos ficam só no computador local, que os informa ao computador remoto, ao conectar e a cada mudança (RF-154); o computador remoto segue essa escolha e não tem uma própria. Ele guarda a última escolha recebida até receber outra, para que uma queda do canal não interrompa o que está a caminho (RF-161). O envio é sempre iniciado pelo usuário, que escolhe o arquivo pelo botão **Enviar arquivo**, e só começa no sentido permitido. O computador local também confere a própria escolha antes de enviar e de aceitar um arquivo. Vai um arquivo por vez, de até 64 MB. Desligar um sentido interrompe o que estiver em andamento nele. A aplicação continua sem usar a rede (RQ-04), e o registro mostra o nome e o tamanho de cada arquivo, nunca o conteúdo.
+- **RF-159.** Um só limite ⚙, de 256 KB depois da compressão, vale para os arquivos e para copiar e colar (RF-136). Ele é definido no computador local, que o informa ao computador remoto. Acima dele, antes de começar, a aplicação avisa que o envio será lento e pode levar vários minutos, mostra o tamanho e o tempo estimado, com o mouse parado, a cerca de 7 KB/s (Anexo A.9), e com o mouse em uso, de 5 a 9 vezes mais, e só envia se o usuário confirmar. O limite avisa, mas não impede o envio. Abaixo dele, o envio começa na hora, e o registro mostra o tamanho e o tempo estimado. A escolha anterior do limite de copiar e colar é mantida, exceto o antigo padrão de 64 KB, que passa a 256 KB.
+- **RF-160.** Os arquivos chegam a uma única pasta ⚙, por padrão a pasta Downloads do usuário. A pasta é de cada computador: no computador remoto, ela é escolhida na janela dele. Do nome recebido sobra só um nome simples: sem pastas, unidades ou caminhos de rede, sem `..`, sem os caracteres proibidos no Windows, como `:` e `\`, nem os de controle e de formatação, sem pontos e espaços nas pontas e sem nomes de dispositivos, como `CON`; assim, nada é gravado fora da pasta. Um arquivo existente nunca é substituído: o recebido ganha um número, como `foto (1).png`. Nada recebido é aberto ou executado.
+- **RF-161.** O arquivo vai em partes de 16 KB, comprimidas e cifradas como o texto copiado (RF-141 e RF-144), com o SHA-256 do conteúdo. Enquanto chega, fica num arquivo temporário da pasta, sem o nome final (`~ponte-<identificação>.parcial`), e só ganha o nome final depois de o conteúdo conferir; se não conferir, é apagado, e quem enviou é avisado. Depois de uma queda do cabo ou do canal, ou de o programa de quem recebe ser reaberto, a transferência continua de onde parou quando o canal volta, sem pedido do usuário. **Cancelar arquivo**, em qualquer um dos computadores, interrompe a transferência, e quem recebe apaga o arquivo temporário.
+- **RF-162.** Copiar e colar e os arquivos usam sequências próprias do canal, abaixo de teclado, mouse e todas as demais mensagens (RF-118), com os blocos e o intervalo do RF-135 durante o controle. Só uma transmite por vez, e a área de transferência tem prioridade: um texto copiado durante o envio de um arquivo deixa o arquivo em pausa até o texto chegar, e então o arquivo continua sozinho. Há no máximo um texto e um arquivo em transferência; uma nova cópia cancela e substitui a que estava em envio (RF-136).
+- **RF-163.** A janela principal e a do computador remoto mostram, na área **Transferências**, copiar e colar e arquivos separados, cada um com a situação, uma barra de progresso e o próprio botão de cancelar: **Cancelar cópia** e **Cancelar arquivo**.
 
 **Teste do canal**
 
@@ -549,7 +559,12 @@ A distância de retorno deve ser menor que o afastamento. Todas as distâncias d
 | Tamanho máximo dos blocos durante o controle | 16 bytes | 16 a 63 bytes |
 | Copiar e colar do computador local para o remoto | Desligado | Ligado, desligado (RF-134) |
 | Copiar e colar do computador remoto para o local | Desligado | Ligado, desligado (RF-134) |
-| Enviar sem pedir confirmação até (comprimido) | 64 KB | 1 a 4.096 KB |
+| Avisar e pedir confirmação acima de (comprimido; cópia e arquivos) | 256 KB | 1 a 4.096 KB (RF-159) |
+| Enviar arquivos do computador local para o remoto | Desligado | Ligado, desligado (RF-158) |
+| Enviar arquivos do computador remoto para o local | Desligado | Ligado, desligado (RF-158) |
+| Pasta dos arquivos recebidos | Pasta Downloads do usuário | Qualquer pasta, pelo caminho completo (RF-160) |
+
+No computador remoto, a pasta dos arquivos recebidos fica na janela dele, pois é de cada computador (RF-160). Os dois sentidos são escolhidos só no computador local (RF-158).
 
 ### 5.7 O que não é configurável
 
@@ -563,8 +578,9 @@ A janela principal é atualizada cerca de 10 vezes por segundo ⚙.
 |---|---|
 | **Cabeçalho** | O estado em destaque, com o ícone do RF-88 e a situação dos portais, a última mensagem e o lembrete do atalho de emergência em vigor; os botões **Armar portais**, que passa a **Desarmar portais** com os portais armados (RF-27), e **Liberar controle** |
 | **Conexão** | Porta, velocidade, endereço, **Conectar**, **Desconectar** e **Localizar** |
-| **Situação** | Monitor de origem, monitor atual do computador remoto, posição virtual (exata, estimada ou real), comandos confirmados, comandos pendentes, luzes do teclado do computador remoto, situação do programa do computador remoto (RF-115) e área de transferência (RF-134), com **Enviar cópia** e **Cancelar cópia** (RF-136) |
+| **Situação** | Monitor de origem, monitor atual do computador remoto, posição virtual (exata, estimada ou real), comandos confirmados, comandos pendentes, luzes do teclado do computador remoto, situação do programa do computador remoto (RF-115) |
 | **Monitores** | Ao lado da situação: identificação, posição e tamanho de cada monitor local |
+| **Transferências** | Copiar e colar (RF-134) e arquivos (RF-158), cada um com a situação, uma barra de progresso e o cancelamento: **Enviar cópia** e **Cancelar cópia** (RF-136), **Enviar arquivo** e **Cancelar arquivo** (RF-163) |
 | **Ações** | **Enviar Ctrl+Alt+Del**, **Reposicionar ponteiro**, **Calibrar monitores**, **Velocidade do adaptador** e **Configurações** |
 | **Registro** | Eventos com horário, do mais antigo ao mais recente, rolando automaticamente |
 
@@ -583,6 +599,8 @@ A janela **Configurações** reúne os itens da seção 5, com as abas à esquer
 | Calibrar monitores | Conexão saudável e controle local |
 | Enviar cópia | Há um texto copiado esperando o pedido de envio (RF-136) |
 | Cancelar cópia | Há um texto em envio ou esperando o pedido |
+| Enviar arquivo | O sentido deste computador para o outro está ligado no computador local, e nenhum arquivo está em transferência (RF-158) |
+| Cancelar arquivo | Há um arquivo em envio ou em recebimento (RF-161) |
 
 - **RF-87.** O botão da área de segurança e o estado mostrado refletem sempre a situação real dos portais, inclusive quando ela muda sem ação do usuário.
 - **RF-88.** Um ícone na bandeja do sistema distingue, por cor e forma, os quatro estados e a situação dos portais.
@@ -608,7 +626,7 @@ A janela principal não tem mais testes do adaptador: a calibração (RF-102) e 
 - **RQ-01. Segurança de uso:** a devolução do controle nunca depende do adaptador, da porta ou da janela.
 - **RQ-02. Responsividade:** a captura de teclado e mouse nunca espera pelo adaptador, e o uso do computador local não fica lento com a aplicação aberta.
 - **RQ-03. Fluidez:** o atraso do ponteiro remoto não cresce durante movimentos longos, mesmo na velocidade de 9600.
-- **RQ-04. Privacidade:** a aplicação não armazena o que é digitado e não usa a rede. A Área de Trabalho Remota e programas semelhantes são externos a ela.
+- **RQ-04. Privacidade:** a aplicação não armazena o que é digitado e não usa a rede. O conteúdo copiado e o dos arquivos enviados nunca vão para o registro. A Área de Trabalho Remota e programas semelhantes são externos a ela.
 - **RQ-05. Testabilidade:** as regras de travessia, retorno, teclado, sessão e falha podem ser verificadas sem adaptador nem computador remoto, nos quatro lados.
 - **RQ-06. Configurabilidade:** nenhum valor da seção 5 é fixo. Sem alterações do usuário, valem os padrões.
 - **RQ-07. Idioma:** interface e mensagens em português do Brasil, inglês dos Estados Unidos e espanhol do México, conforme o RF-149, com os mesmos textos nos três.
@@ -673,7 +691,7 @@ Salvo indicação, valem as configurações padrão.
 | CA-52 | Dois monitores, posição real em uso | Uma janela é arrastada de um ao outro e de volta | Não é solta no caminho |
 | CA-53 | Copiar e colar permitido nos dois sentidos, no computador local | Um texto com acentos e emojis é copiado em um e colado no outro | O texto é idêntico, nos dois sentidos |
 | CA-54 | Copiar e colar permitido só do computador local para o remoto | Um texto é copiado no computador remoto | Nada é enviado, e o conteúdo nem é lido |
-| CA-55 | Copiar e colar permitido nos dois sentidos | Um texto de 200 KB é copiado | Só é enviado com **Enviar cópia**, com progresso, e **Cancelar cópia** o interrompe sem nada chegar ao outro computador |
+| CA-55 | Copiar e colar permitido nos dois sentidos | Um texto de 300 KB, pouco compressível, é copiado | Só é enviado com **Enviar cópia** e a confirmação do aviso, com progresso, e **Cancelar cópia** o interrompe sem nada chegar ao outro computador |
 | CA-56 | Copiar e colar permitido nos dois sentidos | Uma senha é copiada de um gerenciador de senhas | Nada é enviado, e o registro informa o motivo |
 | CA-57 | Controle no computador local | Um programa gera teclas e cliques, ou segura uma tecla enquanto o usuário atravessa o portal | Agem só no computador local, sem acionar atalhos nem portais, e nada fica preso |
 | CA-58 | Programa do computador remoto informando `<html><img src=...>` como nome do sistema | A janela principal mostra a situação do canal | O texto aparece sem o `<`, como texto simples, e nada é buscado na rede |
@@ -705,6 +723,10 @@ Salvo indicação, valem as configurações padrão.
 | CA-84 | Programa do computador remoto conectado, com três monitores | A janela **Configurações** é aberta | O editor da posição mostra os três monitores, numerados como no editor dos monitores, e destaca a borda por onde o ponteiro chega |
 | CA-85 | Dois monitores locais empilhados e computador remoto à direita, com dois monitores empilhados, todos escolhidos na saída e na chegada | Na janela **Configurações**, o usuário clica no monitor local de baixo e no remoto de cima | Os dois ficam esmaecidos e desmarcados nas escolhas; o monitor remoto de baixo passa a ficar de frente para o local de cima, ligado a ele por uma faixa |
 | CA-86 | Tema Automático, com o Windows no modo escuro | O usuário abre as configurações, escolhe Sépia e cancela; depois escolhe Alto contraste e salva | As janelas abrem no tema escuro; Sépia aparece na hora e some ao cancelar; o alto contraste vale em todas as janelas, sem reabrir, e continua ao reabrir a aplicação |
+| CA-87 | Envio de arquivos permitido nos dois sentidos, com um arquivo de 500 KB em transferência | O cabo é removido e religado | A transferência continua, e o arquivo chega idêntico; só no fim ele ganha o nome final |
+| CA-88 | Recebimento permitido, com `nota.txt` já na pasta | Chega um arquivo com o nome `..\nota.txt` | Ele fica dentro da pasta, como `nota (1).txt`, sem substituir nada |
+| CA-89 | Um arquivo em envio, com copiar e colar permitido | Um texto é copiado | O arquivo fica em pausa enquanto o texto é enviado e depois continua sozinho; o mouse continua fluido |
+| CA-90 | Envio de arquivos permitido nos dois sentidos | O usuário escolhe uma foto de 1 MB | A aplicação avisa que o envio será lento, com o tamanho e o tempo estimado, e só envia depois da confirmação |
 
 ## 10. Riscos a validar primeiro
 
@@ -890,14 +912,29 @@ Mouse no ritmo máximo junto com o canal, a 115200:
 | Enviando 63 B a cada 10 movimentos | 248 | 11,7 ms | 1.561 B/s |
 | 63 B nos dois sentidos, com teclas e cliques | 98 | 47,9 ms | 591 B/s enviando, 7.957 B/s recebendo |
 
-Nenhum dos 12.600 eventos de mouse e 500 de teclado dos testes combinados se perdeu. A 115200, com o mouse parado, um texto chega a cerca de 6 KB/s, e com o mouse em uso o envio ao computador remoto fica de 5 a 9 vezes mais lento (RF-136). 115200 é o limite do CH9329; a variante CH9329F aceita velocidades maiores, mas não foi testada.
+Nenhum dos 12.600 eventos de mouse e 500 de teclado dos testes combinados se perdeu. A 115200, com o mouse parado, um texto chega a cerca de 6 KB/s, e com o mouse em uso o envio ao computador remoto fica de 5 a 9 vezes mais lento (RF-136). As estimativas de tempo da aplicação usam 7 KB/s, a vazão medida no sentido serial → USB (RF-159). A vazão de um arquivo, com a aplicação, está na tabela abaixo.
+
+**Vazão de um arquivo na aplicação**
+
+Medida em 12/12/2026, a 115200, com os testes em laço (Anexo C.8): um arquivo de 128 KB pouco compressível em cada sentido, com o controle local e o mouse parado. As rodadas de reenvio são as do sentido local → remoto, cada uma depois de 200 ms sem confirmação.
+
+| Forma de envio | Local → remoto | Remoto → local |
+|---|---|---|
+| Anterior: um bloco por vez, com a espera do laço (cerca de 2,6 ms) depois de cada resposta; 4 fragmentos sem confirmação; uma confirmação por fragmento | 4,6 KB/s | 4,0 KB/s |
+| Dois blocos a caminho, sem esperar a resposta, e 8 fragmentos | 1,4 KB/s, com 360 rodadas de reenvio | 7,0 KB/s |
+| Um bloco por vez, logo depois da resposta, e 8 fragmentos | 4,3 KB/s, com 40 rodadas | 6,8 KB/s |
+| O mesmo, com as confirmações acumuladas (Anexo B), **em uso** | 5,5 a 6,0 KB/s, com 8 rodadas | 7,3 KB/s |
+| Dois blocos a caminho, com as confirmações acumuladas | 5,5 KB/s, com 42 rodadas | 7,4 KB/s |
+
+Com dois blocos a caminho, cada bloco leva cerca de 5,6 ms, perto do tempo no fio, mas o adaptador perde cinco vezes mais blocos (item 4 abaixo), e o reenvio anula o ganho. Com um arquivo a caminho durante o controle, 99% dos intervalos entre movimentos ficaram em 10,1 ms, contra 10,6 ms na forma anterior.
 
 **Defeitos observados**
 
 1. **Mensagem sem cabeçalho.** No sentido USB → serial, com o mouse em uso, 4 de 6.014 mensagens de 8 bytes se perderam. Nas três gravadas em detalhe, faltavam os bytes `57 AB`, logo após a confirmação de um movimento, e o quadro terminava com 2 bytes do anterior. Não ocorreu em 5.366 mensagens de 63 bytes, o que não garante que não possa ocorrer. Justifica o RF-116, o RF-121 e o descarte descrito no A.4.
 2. **Travamento do sentido serial → USB.** Ocorreu uma vez, depois de mudar para 115200 e reiniciar o chip por comando (`0F`). O chip confirmava os envios, mas nada chegava ao USB. Após religar o cabo, 7.400 de 7.400 mensagens passaram. A causa não foi determinada; a suspeita é a controladora USB usada no teste ou o próprio reinício por comando, que a aplicação também usa no RF-19 (seção 10, risco 7).
 
-3. **Perda de blocos com os dois sentidos em uso.** Medido em 12/12/2026, a 115200, com os testes em laço (Anexo C.8). Sozinho, o sentido serial → USB não perdeu nenhum de 2.000 blocos, de 16 e 63 bytes, com e sem pausa. Com o computador remoto enviando um bloco de 16 bytes a cada 8 ms, como as posições durante o controle, perderam-se de 10% a 29% dos blocos serial → USB e até 15% dos USB → serial; a cada 30 ms, de 0,5% a 10% e até 17%. O adaptador confirma o envio (`86`) do bloco perdido. A sequência confiável (RF-116) os recupera, com o atraso do reenvio: 40 ms durante o controle e 200 ms fora dele.
+3. **Perda de blocos com os dois sentidos em uso.** Medido em 12/12/2026, a 115200, com os testes em laço (Anexo C.8). Sozinho, o sentido serial → USB não perdeu nenhum de 2.000 blocos, de 16 e 63 bytes, com e sem pausa. Com o computador remoto enviando um bloco de 16 bytes a cada 8 ms, como as posições durante o controle, perderam-se de 10% a 29% dos blocos serial → USB e até 15% dos USB → serial; a cada 30 ms, de 0,5% a 10% e até 17%. O adaptador confirma o envio (`86`) do bloco perdido. A sequência confiável (RF-116) os recupera, com o atraso do reenvio: 40 ms durante o controle e 200 ms fora dele. As confirmações de cada fragmento também ocupam o sentido USB → serial: acumulá-las fora do controle (Anexo B) reduziu as rodadas de reenvio de um arquivo de 40 para 8.
+4. **Perda de blocos enviados sem esperar a resposta.** Medido em 12/12/2026, a 115200, com os testes em laço. Com um bloco do canal (`06`) enviado antes da resposta do anterior, o adaptador responde `86` aos dois, mas perde cerca de cinco vezes mais blocos serial → USB do que com um bloco por vez. Por isso, a aplicação só envia um bloco depois da resposta do anterior, logo em seguida, sem outra espera.
 
 **Ainda não testado:** outros adaptadores, Linux, teclas multimídia a 115200 e uso por horas.
 
@@ -910,16 +947,17 @@ Formato próprio da aplicação, versão `02`, carregado nos dados do comando `0
 | Campo | Tamanho | Conteúdo |
 |---|---|---|
 | Marca | 1 byte | `4B` |
-| Tipo e indicações | 1 byte | Tipo nos 4 bits altos: `1` apresentação, `3` dados, `4` confirmação aberta, `5` dados de menor prioridade, `6` confirmação aberta deles, `7` posição, `8` confirmação com marca, `9` confirmação com marca dos de menor prioridade. O `2`, avulsa aberta da versão `01`, não é mais aceito. Nos dados: bit 0, último fragmento; bit 1, mensagem cancelada. Na posição: bit 0, posição disponível; bit 1, brilho na borda no lugar da posição |
+| Tipo e indicações | 1 byte | Tipo nos 4 bits altos: `1` apresentação, `3` dados, `4` confirmação aberta, `5` dados de menor prioridade, `6` confirmação aberta deles, `7` posição, `8` confirmação com marca, `9` confirmação com marca dos de menor prioridade, `A` dados dos arquivos, `B` confirmação com marca deles. O `2`, avulsa aberta da versão `01`, não é mais aceito. Nos dados: bit 0, último fragmento; bit 1, mensagem cancelada. Na posição: bit 0, posição disponível; bit 1, brilho na borda no lugar da posição |
 | Corpo | Variável | Conforme o tipo |
 | Verificação | 2 bytes | CRC-16 CCITT (polinômio `1021`, início `FFFF`) dos campos anteriores |
 
-- **Apresentação**, a cada 0,5 s, aberta: versão (`02`), papel (`01` local, `02` remoto), sessão própria (4 bytes, aleatória a cada execução), última sessão recebida da outra ponta (4 bytes) e recursos (bit 0 monitores, bit 1 posição, bit 2 área de transferência, bit 3 brilho na borda, bit 4 brilho de retorno calculado pelo computador remoto, bit 5 limite de copiar e colar informado pelo computador local, bit 6 monitores de chegada). As pontas se reconhecem quando cada uma devolve a sessão da outra, e então começa a troca de chaves (B.3); uma sessão nova da outra ponta reinicia o canal.
-- **Dados**: número do fragmento (1 byte) e parte de uma mensagem. Até 4 fragmentos sem confirmação; sem confirmação em 200 ms, ou em 40 ms durante o controle (RF-116), o envio recomeça do primeiro não confirmado.
-- **Confirmação**: número do próximo fragmento esperado. Aberta (`4` e `6`) só durante a troca de chaves; depois, com marca (`8` e `9`), e as abertas são recusadas.
+- **Apresentação**, a cada 0,5 s, aberta: versão (`02`), papel (`01` local, `02` remoto), sessão própria (4 bytes, aleatória a cada execução), última sessão recebida da outra ponta (4 bytes) e recursos (bit 0 monitores, bit 1 posição, bit 2 área de transferência, bit 3 brilho na borda, bit 4 brilho de retorno calculado pelo computador remoto, bit 5 limite de copiar e colar informado pelo computador local, bit 6 monitores de chegada, bit 7 envio de arquivos). As pontas se reconhecem quando cada uma devolve a sessão da outra, e então começa a troca de chaves (B.3); uma sessão nova da outra ponta reinicia o canal.
+- **Dados**: número do fragmento (1 byte) e parte de uma mensagem. Até 8 fragmentos sem confirmação; sem confirmação em 200 ms, ou em 40 ms durante o controle (RF-116), o envio recomeça do primeiro não confirmado.
+- **Confirmação**: número do próximo fragmento esperado. Fora do controle, a dos dados de menor prioridade e a dos arquivos são acumuladas: vão a cada 4 fragmentos recebidos em ordem, no fim de uma mensagem ou 30 ms depois do primeiro fragmento ainda não confirmado, pois cada confirmação ocupa o outro sentido do adaptador (Anexo A.9, item 3). Durante o controle, e sempre na sequência dos dados, vão a cada fragmento. Aberta (`4` e `6`) só durante a troca de chaves; depois, com marca (`8` e `9`), e as abertas são recusadas.
 - **Dados de menor prioridade** (`5` e `6`): igual aos dados, em uma sequência própria, que só usa o canal quando nada mais tem a enviar (RF-135). Um fragmento com o bit 1 cancela a mensagem em andamento: a outra ponta descarta o que já recebeu dela.
+- **Arquivos** (`A` e `B`): igual aos dados de menor prioridade, em outra sequência, que só usa o canal quando a deles não tem nada a enviar nem a confirmar (RF-162). A sequência só é usada com a conexão estabelecida, e a confirmação vai sempre com marca.
 - **Posição** (`7`): número de envio (1 byte), a posição cifrada em 7 bytes (X e Y com 3 bytes cada e o último pedido atendido) e a marca de 4 bytes, sem reenvio: 16 bytes no total. Com o bit 1, o mesmo bloco leva o ponto do brilho na borda (B.2, `09`): X e Y com 3 bytes cada e a intensidade.
-- **Com marca curta** (`7`, `8` e `9`): o número de envio tem só os 8 bits mais baixos; a ponta completa o número a partir do último aceito. Conteúdo cifrado com ChaCha20 e marca de HMAC-SHA256 cortada em 4 bytes, que cobre também a marca do bloco, o tipo, as indicações e o número (RF-145).
+- **Com marca curta** (`7`, `8`, `9` e `B`): o número de envio tem só os 8 bits mais baixos; a ponta completa o número a partir do último aceito. Conteúdo cifrado com ChaCha20 e marca de HMAC-SHA256 cortada em 4 bytes, que cobre também a marca do bloco, o tipo, as indicações e o número (RF-145).
 
 ### B.2 Mensagens
 
@@ -934,9 +972,14 @@ Formato próprio da aplicação, versão `02`, carregado nos dados do comando `0
 | `07` | Área de transferência: texto | Nos dois | Menor prioridade | Texto em UTF-8 válido, até 4 MB (RF-135 e RF-136) |
 | `08` | Brilho: borda e cor | Local → remoto | Confiável | Borda do computador remoto voltada para o computador local (`00` esquerda, `01` direita, `02` acima, `03` abaixo), cor em 3 bytes, concentração, de 0 a 100, e espessura, de 2 a 200 pixels (RF-150 e RF-152). Se os dois lados suportarem os monitores de chegada (RF-112), seguem 2 bytes com eles, um bit por monitor, na ordem da mensagem `03`, de 1 a `FFFF`; sem eles, todos (RF-155) |
 | `09` | Brilho: ponto | Local → remoto | Bloco `7`, com o bit 1 | X, Y e intensidade, de 1 a 255; 0 apaga (RF-150) |
+| `0B` | Arquivos: permissões | Nos dois | Confiável | Se este computador envia e recebe arquivos. O computador local informa os sentidos que permite: envia o que vai para o remoto e recebe o que vem dele, seguidos em 2 bytes do limite de confirmação, de 1 a 4.096 KB (RF-159). O computador remoto informa o que passou a valer, o contrário: envia o que o local recebe e recebe o que o local envia (RF-158) |
+| `0C` | Arquivo: oferta | De quem envia | Confiável | Identificação da transferência (8 bytes, aleatória), tamanho (4 bytes, até 64 MB), SHA-256 do conteúdo (32 bytes) e nome em UTF-8 válido, até 255 bytes, sem caracteres de controle e de formatação e sem `<` (RF-139). Repetida a cada conexão até o fim, para continuar de onde parou (RF-161) |
+| `0D` | Arquivo: resposta | De quem recebe | Confiável | Identificação, situação (`00` aceito, `01` recebido e conferido, `02` recebimento não permitido, `03` grande demais, `04` outra transferência em andamento, `05` não gravado ou não conferido, `06` cancelado) e, se aceito, a partir de que byte enviar (4 bytes) |
+| `0E` | Arquivo: parte | De quem envia | Arquivos | Identificação, posição no arquivo (4 bytes) e de 1 a 16.384 bytes do conteúdo (RF-161) |
+| `0F` | Arquivo: cancelamento | De quem envia | Confiável | Identificação. Quem recebe apaga o arquivo temporário |
 | `0A` | Brilho de retorno | Local → remoto | Confiável | Durante o controle, distância do brilho em 2 bytes, de 1 a 1.000 pixels: o computador remoto acende o brilho da borda de retorno a partir do próprio ponteiro; 0 deixa de acender (RF-152) |
 
-Mensagens de até 4.096 bytes (decimal), exceto o texto (`07`), de até 4 MB (4.194.304 bytes), antes da compressão. Valores fora dos limites e textos longos tornam a mensagem inválida, e ela é descartada (RF-121). Dos textos, exceto o da área de transferência, são retirados os caracteres de controle e de formatação e o `<` (RF-139). Durante o controle, a posição é enviada a cada mudança, no máximo a cada 8 ms, e ao menos a cada 100 ms; fora dele, só as mudanças, no máximo a cada 100 ms. O ponto do brilho vai a cada mudança e é repetido a cada 100 ms enquanto o brilho está aceso; o pedido para apagar vai quatro vezes. As mensagens `08` e `09` só são usadas se os dois lados suportarem o brilho (RF-112), e a `0A`, se suportarem o brilho de retorno calculado pelo computador remoto. Enquanto ela vale, o ponto do brilho não é enviado, e o computador remoto desconsidera os pontos recebidos; ela deixa de valer com o fim do controle, a perda do canal ou o valor 0.
+Mensagens de até 4.096 bytes (decimal), exceto o texto (`07`), de até 4 MB (4.194.304 bytes), e a parte de arquivo (`0E`), de até 16.416 bytes, antes da compressão. As mensagens `0B` a `0F` só são usadas se os dois lados suportarem o envio de arquivos (RF-112). Valores fora dos limites e textos longos tornam a mensagem inválida, e ela é descartada (RF-121). Dos textos, exceto o da área de transferência, são retirados os caracteres de controle e de formatação e o `<` (RF-139). Durante o controle, a posição é enviada a cada mudança, no máximo a cada 8 ms, e ao menos a cada 100 ms; fora dele, só as mudanças, no máximo a cada 100 ms. O ponto do brilho vai a cada mudança e é repetido a cada 100 ms enquanto o brilho está aceso; o pedido para apagar vai quatro vezes. As mensagens `08` e `09` só são usadas se os dois lados suportarem o brilho (RF-112), e a `0A`, se suportarem o brilho de retorno calculado pelo computador remoto. Enquanto ela vale, o ponto do brilho não é enviado, e o computador remoto desconsidera os pontos recebidos; ela deixa de valer com o fim do controle, a perda do canal ou o valor 0.
 
 ### B.3 Troca de chaves e cifra
 
@@ -948,7 +991,7 @@ Cada ponta tem uma identidade X25519 (RF-143) e cria um par temporário a cada c
 4. As duas pontas fazem três acordos X25519: entre as temporárias e entre cada temporária e a identidade do outro lado. Com eles, e com as sessões, identidades e chaves temporárias das duas pontas, o HKDF-SHA256 dá uma chave de cifra e uma de marca por sentido e o código de 6 dígitos (RF-142).
 5. Cada ponta, quando confia na identidade da outra, pareada antes ou confirmada pelo usuário, envia a confirmação cifrada. A conexão começa ao receber a da outra ponta.
 
-Depois disso, cada mensagem da sequência dos dados e da de menor prioridade vai como número de envio (2 bytes, os 16 bits mais baixos), seguido do conteúdo cifrado com ChaCha20-Poly1305 e da marca de 16 bytes. O conteúdo é um byte de tipo (`00` confirmação da troca, `01` mensagem, `02` mensagem comprimida com Deflate) e a mensagem do B.2. O nonce reúne a sequência e o número de envio, que nunca se repete com a mesma chave; um número menor ou igual ao último aceito é recusado.
+Depois disso, cada mensagem da sequência dos dados, da de menor prioridade e da dos arquivos vai como número de envio (2 bytes, os 16 bits mais baixos), seguido do conteúdo cifrado com ChaCha20-Poly1305 e da marca de 16 bytes. O conteúdo é um byte de tipo (`00` confirmação da troca, `01` mensagem, `02` mensagem comprimida com Deflate) e a mensagem do B.2. O nonce reúne a sequência e o número de envio, que nunca se repete com a mesma chave; um número menor ou igual ao último aceito é recusado.
 
 ## Anexo C: Validação com o computador remoto
 
@@ -1003,7 +1046,7 @@ Preparação: o programa do computador remoto conectado. No computador local, em
 | CA-53 | Com os dois sentidos ligados, copiar no Bloco de Notas de um computador um texto com acentos, emojis e várias linhas, e colar no outro. Repetir no sentido contrário | Texto idêntico. O registro mostra só o tamanho |
 | CA-54 | Deixar ligado só "do computador local para o remoto" e copiar um texto no computador remoto | Nada chega. A Situação mostra "Ativa: só envia" no computador local e "Ativa: só recebe" no remoto |
 | CA-80 | Deixar ligado só "do computador remoto para o local" e copiar um texto no computador remoto | O texto chega. A janela do computador remoto mostra "Ativa: só envia" e não oferece escolha |
-| CA-81 | No computador local, mudar "Enviar sem pedir confirmação até" para 1 KB e copiar no computador remoto um texto de cerca de 2 KB | A janela do computador remoto pede **Enviar cópia**, e o texto só chega depois dele |
+| CA-81 | No computador local, mudar "Avisar e pedir confirmação acima de" para 1 KB e copiar no computador remoto um texto de cerca de 2 KB | A janela do computador remoto pede **Enviar cópia**, e o texto só chega depois dele |
 | CA-55 | Copiar um texto de cerca de 200 KB | Só é enviado com **Enviar cópia**. A Situação mostra o progresso, e **Cancelar cópia** interrompe o envio sem nada chegar |
 | CA-56 | Copiar uma senha de um gerenciador de senhas, como o KeePass ou o 1Password | Nada é enviado, e o registro informa que o conteúdo é confidencial |
 | Fluidez (RF-135) | Copiar um texto de cerca de 50 KB e passar logo ao computador remoto, movendo o mouse sem parar | O ponteiro não perde fluidez: a linha "Movimentos enviados" continua abaixo de 10 ms |
@@ -1038,7 +1081,7 @@ Com as duas pontas do cabo no mesmo computador, os testes `LoopbackAcceptance` u
 Preparação: a Ponte fechada e as duas pontas do cabo no mesmo computador. Execução: `./mvnw test -Dtest=LoopbackAcceptance -Dkvm.laco=true`, que não roda no commit nem no CI.
 
 - **Proteção:** antes de qualquer envio, os testes conferem a resposta do adaptador, o USB reconhecido e o canal. Uma janela cobre os monitores, e ganchos de teclado e mouse retêm toda entrada enquanto os testes rodam. **Esc** cancela; os testes também param se os ganchos deixarem de responder, se a janela perder o primeiro plano ou depois de 15 minutos. Todo quadro passa por um filtro que recusa gravação de configuração, reinício, teclas multimídia, a tecla Windows, Ctrl+Alt+Del, Esc, Print Screen e Alt com Tab, F4 ou espaço. No fim, ou no cancelamento, o adaptador é levado ao estado neutro antes de o teclado e o mouse serem devolvidos.
-- **Cobertura:** consulta de situação e luzes (CA-01, A.4); deslocamentos e posição absoluta (A.3 e A.8); todas as teclas da tabela, exceto as reservadas (CA-06, A.5); atalhos com modificadoras (CA-07); travessia e retorno pelos quatro lados (CA-03, CA-18); botões e roda (CA-06); movimento longo (CA-15); segundo monitor (CA-31); emergência (CA-11); remoção e religação do cabo serial, simuladas na porta (CA-12, CA-13); encerramento (CA-16); travas e situação espontânea (CA-39, CA-40); pareamento e monitores (CA-60, CA-47); posição real (CA-34, CA-50, CA-77); brilho (CA-70, CA-73); copiar e colar (CA-53, CA-55, CA-56); intervalos entre movimentos com o canal (CA-46).
+- **Cobertura:** consulta de situação e luzes (CA-01, A.4); deslocamentos e posição absoluta (A.3 e A.8); todas as teclas da tabela, exceto as reservadas (CA-06, A.5); atalhos com modificadoras (CA-07); travessia e retorno pelos quatro lados (CA-03, CA-18); botões e roda (CA-06); movimento longo (CA-15); segundo monitor (CA-31); emergência (CA-11); remoção e religação do cabo serial, simuladas na porta (CA-12, CA-13); encerramento (CA-16); travas e situação espontânea (CA-39, CA-40); pareamento e monitores (CA-60, CA-47); posição real (CA-34, CA-50, CA-77); brilho (CA-70, CA-73); copiar e colar (CA-53, CA-55, CA-56); intervalos entre movimentos com o canal (CA-46); arquivos nos dois sentidos, com a vazão de cada um e os intervalos entre movimentos com um arquivo a caminho (RF-161, CA-89).
 - **Fora do alcance:** o que depende do Windows do computador remoto (aceleração, "Facilitar o movimento do cursor entre telas", tela de bloqueio, Ctrl+Alt+Del) e a captura do computador local (`WindowsInput`), substituída pela simulação.
 
 **Resultado** em 12/12/2026, a 115200, com a versão `02` do canal: 18 dos 19 testes passaram, em cerca de 50 s com a compilação. Nenhum quadro foi recusado pelo filtro. Depois das correções abaixo, os 19 passaram em seis de sete rodadas completas. Na outra, a volta ao computador local não aconteceu no fim do teste da posição real (CA-50), e o registro não mostrou a causa; não se repetiu em 45 execuções desse teste e em mais quatro rodadas completas.
@@ -1048,3 +1091,17 @@ Preparação: a Ponte fechada e as duas pontas do cabo no mesmo computador. Exec
 | CA-46 | Não atendido por pouco: 99% dos intervalos até 10,1 a 10,4 ms, com o maior entre 12 e 25 ms, em seis medições de 6 s, com o movimento perto da borda de retorno. Sem o canal, 6,5 ms, com o maior em 7,0 ms. A causa principal é o ponto do brilho (RF-152): com o ponteiro perto da borda, ele muda a cada movimento e usa toda vaga do canal (RF-118), cerca de 14 blocos por segundo, cada um com 4 ms em média, somados ao intervalo em que caem. Sem o brilho, 8,3 ms. As posições do computador remoto, a cada 8 ms, também alongam a resposta dos movimentos em que chegam, de 3,2 para cerca de 5,7 ms; com elas a cada 16 ms e sem o brilho, 7,3 ms. **Corrigido:** com o brilho da borda de retorno calculado pelo computador remoto (RF-152), 99% até 8,6 a 9,2 ms, com o maior entre 12 e 13,4 ms, em cinco medições |
 | CA-77, intermitente | Em cerca de 1 de 8 idas, o pedido de posicionamento chegou depois do prazo de 300 ms (RF-130), e o clique foi ao ponto anterior. Duas causas: a perda de blocos do Anexo A.9, item 3, que atrasa o pedido em 200 ms por reenvio; e um bloco de até 63 bytes enviado antes do controle e perdido, cujo reenvio esperava o fim do controle e parava tudo o que vinha depois, até o fim do controle. **Corrigidos** os dois: o bloco maior é reenviado como está (RF-119), e o reenvio leva 40 ms durante o controle (RF-116). Depois disso, o posicionamento chegou a tempo em 45 de 45 execuções do teste |
 | Demais | Atendidos |
+
+### C.9 Envio de arquivos (CA-87 a CA-90)
+
+Preparação: o programa do computador remoto conectado. No computador local, em **Configurações → Programa remoto**, ligar "Enviar arquivos do computador local para o remoto" e "Enviar arquivos do computador remoto para o local". A área **Transferências** mostra, nas duas janelas, os sentidos em vigor.
+
+| Critério | Como fazer | Esperado |
+|---|---|---|
+| CA-87 | Enviar um arquivo de cerca de 500 KB, pouco compressível, e, no meio do envio, remover e religar o cabo USB do computador remoto | A barra para e a situação informa que continua quando o canal voltar; depois, o envio continua de onde parou, e o arquivo recebido é idêntico ao original (conferir com `certutil -hashfile <arquivo> SHA256` nos dois). Antes do fim, a pasta só tem o `~ponte-....parcial` |
+| CA-88 | Na pasta do computador remoto, criar `nota.txt`; enviar do computador local outro `nota.txt` | Chega como `nota (1).txt`, sem alterar o original. Um nome com `..\` é coberto pelos testes (`FileTransferTest`, `FileNamesTest`) |
+| CA-89 | Durante o envio de um arquivo grande, copiar um texto, com copiar e colar permitido, e mover o mouse no computador remoto | A situação do arquivo mostra a pausa pela área de transferência; o texto chega, e o arquivo continua sozinho. A linha "Movimentos enviados" continua abaixo de 10 ms |
+| CA-90 | Enviar uma foto de cerca de 1 MB | Antes de começar, a aplicação avisa que o envio será lento, com o tamanho e o tempo estimado, e só envia depois de **Sim** |
+| Cancelar | Durante um envio, usar **Cancelar arquivo** em um computador; repetir no outro | O envio para nos dois, e o arquivo temporário é apagado |
+
+**Resultado:** ainda não testado com o computador remoto. Os critérios foram conferidos pela simulação do canal, com perdas e quedas (`FileTransferTest` e `EndpointFileTest`). Nos testes em laço (Anexo C.8), em 12/12/2026, um arquivo de 128 KB chegou idêntico nos dois sentidos, com a vazão do Anexo A.9. O CA-89 não foi atendido por pouco: com um arquivo a caminho durante o controle, 99% dos intervalos entre movimentos ficaram em 10,1 ms.

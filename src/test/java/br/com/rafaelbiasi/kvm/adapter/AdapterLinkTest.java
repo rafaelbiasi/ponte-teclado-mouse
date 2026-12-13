@@ -448,6 +448,46 @@ class AdapterLinkTest {
     }
 
     @Test
+    void channelSendsBlocksOneAfterAnotherButKeysGoFirst() throws Exception { // RF-118, A.9
+        connectWithChannel();
+        fake.delay = 1; // cada resposta leva cerca de 1 ms
+        for (int i = 0; i < 2_000; i++) {
+            channel.toSend.add(new byte[] {(byte) i});
+        }
+        long start = System.nanoTime();
+        while (fake.channelSent.size() < 100) {
+            Thread.sleep(1);
+        }
+        long millis = (System.nanoTime() - start) / 1_000_000;
+        // Com a espera do laço entre os blocos, 100 levariam mais de 300 ms.
+        assertTrue(millis < 300, "100 blocos em " + millis + " ms");
+        channelLink.send(List.of(new Report.Keyboard(0, List.of(4))));
+        drainLink(channelLink);
+        int key = -1;
+        int channelFrames = 0;
+        for (byte[] f : fake.received) {
+            if (f[3] == Ch9329.KEYBOARD && f[7] == 4) {
+                key = channelFrames;
+                break;
+            }
+            channelFrames += f[3] == Ch9329.CHANNEL_SEND ? 1 : 0;
+        }
+        assertTrue(key >= 0 && key < 1_500, "a tecla não esperou os blocos: " + key);
+        assertTrue(channelLink.healthy());
+    }
+
+    @Test
+    void silentAdapterDuringTheChannelIsAFailure() throws Exception { // RF-73
+        connectWithChannel();
+        fake.silent = true;
+        for (int i = 0; i < 4; i++) {
+            channel.toSend.add(new byte[] {(byte) i});
+        }
+        assertNotNull(failure.get(3, TimeUnit.SECONDS));
+        assertFalse(channelLink.healthy());
+    }
+
+    @Test
     void refusedChannelIsNotAFailure() throws Exception { // RF-121
         fake.refuse = Ch9329.CHANNEL_SEND;
         connectWithChannel();

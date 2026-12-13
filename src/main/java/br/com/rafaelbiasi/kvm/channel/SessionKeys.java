@@ -31,6 +31,9 @@ final class SessionKeys {
     static final int BULK = 2;
     static final int SHORT = 3;
 
+    /** Arquivos, abaixo da área de transferência (RF-158). */
+    static final int FILE = 4;
+
     private static final byte[] LABEL =
             "PonteTecladoMouse canal 2".getBytes(StandardCharsets.US_ASCII);
 
@@ -41,8 +44,8 @@ final class SessionKeys {
     private final SecretKeySpec receiveKey;
     private final SecretKeySpec sendMac;
     private final SecretKeySpec receiveMac;
-    private final long[] sent = new long[4];
-    private final long[] received = {-1, -1, -1, -1};
+    private final long[] sent = new long[5];
+    private final long[] received = {-1, -1, -1, -1, -1};
 
     private SessionKeys(byte[] okm, int role) {
         boolean local = role == Endpoint.ROLE_LOCAL;

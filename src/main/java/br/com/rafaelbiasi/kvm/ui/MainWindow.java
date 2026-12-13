@@ -10,7 +10,6 @@ import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Phase;
 import br.com.rafaelbiasi.kvm.adapter.SerialTransport;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.LocalChannel;
-import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Controller;
@@ -86,7 +85,6 @@ public final class MainWindow {
     private final JLabel commands = new JLabel();
     private final JLabel leds = new JLabel();
     private final JLabel channel = new JLabel();
-    private final JLabel clipboard = new JLabel();
     private final JLabel message = new JLabel();
     private final JLabel stateIcon = new JLabel();
     private String shownIcon = "";
@@ -95,11 +93,10 @@ public final class MainWindow {
     private final JButton recenter = new JButton(Texts.get("mainWindow.recenter"));
     private final JButton calibrate = new JButton(Texts.get("mainWindow.calibrate"));
     private final JButton adapterBaud = new JButton(Texts.get("mainWindow.adapterBaud"));
-    private final JButton sendCopy = new JButton(Texts.get("mainWindow.sendCopy"));
-    private final JButton cancelCopy = new JButton(Texts.get("mainWindow.cancelCopy"));
     private final JTextArea monitors = new JTextArea(3, 40);
     private final JTextArea log = new JTextArea(10, 70);
 
+    private final TransfersPanel transfers;
     private Parameters shownParameters;
     private long shownLog = -1;
     private final PairingPrompt pairing = new PairingPrompt(false);
@@ -107,6 +104,7 @@ public final class MainWindow {
     public MainWindow(Application app) {
         this.app = app;
         this.controller = app.controller;
+        transfers = new TransfersPanel(frame, app.clipboard, app.files, null);
         buildContent();
         tray = Tray.install(app, this);
         connectActions();
@@ -177,6 +175,8 @@ public final class MainWindow {
                                 locate)));
         top.add(Box.createVerticalStrut(GAP));
         top.add(details());
+        top.add(Box.createVerticalStrut(GAP));
+        top.add(Appearance.card(Texts.get("mainWindow.transfers"), transfers.component()));
         top.add(Box.createVerticalStrut(GAP));
         JPanel actions = Appearance.clear(new BorderLayout());
         actions.add(row(ctrlAltDel, recenter, calibrate, adapterBaud), BorderLayout.WEST);
@@ -266,23 +266,6 @@ public final class MainWindow {
                         c);
             }
         }
-        // Texto grande copiado espera o pedido de envio, ao lado da situação da cópia (RF-136).
-        c.gridx = 0;
-        c.gridy = cells.length;
-        c.weightx = 0;
-        c.fill = GridBagConstraints.NONE;
-        p.add(Appearance.muted(Texts.get("mainWindow.clipboard")), c);
-        c.gridx = 1;
-        c.gridwidth = 3;
-        c.weightx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        JPanel copy = Appearance.clear(new BorderLayout(6, 0));
-        copy.add(clipboard, BorderLayout.CENTER);
-        JPanel copyButtons = Appearance.clear(new FlowLayout(FlowLayout.LEFT, 6, 0));
-        copyButtons.add(sendCopy);
-        copyButtons.add(cancelCopy);
-        copy.add(copyButtons, BorderLayout.EAST);
-        p.add(copy, c);
         return p;
     }
 
@@ -311,8 +294,6 @@ public final class MainWindow {
         recenter.addActionListener(e -> app.control(controller::recenter));
         calibrate.addActionListener(e -> new CalibrationDialog(frame, app).open());
         adapterBaud.addActionListener(e -> changeAdapterBaud());
-        sendCopy.addActionListener(e -> app.clipboard.sendWaiting());
-        cancelCopy.addActionListener(e -> app.clipboard.cancel());
         frame.addWindowListener(
                 new WindowAdapter() {
                     @Override
@@ -524,11 +505,8 @@ public final class MainWindow {
         if (current != null) {
             pairing.check(frame, current.pairingRequest(), current::confirmPairing);
         }
-        // Texto grande copiado só vai com o pedido do usuário, que pode cancelar o envio (RF-136).
-        ClipboardSync.Status copy = app.clipboard.status();
-        clipboard.setText(copy.text());
-        sendCopy.setVisible(copy.canSend());
-        cancelCopy.setVisible(copy.canCancel());
+        // Copiar e colar e arquivos, com o progresso e o cancelamento de cada um (RF-163).
+        transfers.refresh();
         AdapterLink link = app.connection.link();
         commands.setText(
                 link == null

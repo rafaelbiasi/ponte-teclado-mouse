@@ -107,6 +107,31 @@ class SettingsTest {
     }
 
     @Test
+    void oneConfirmationLimitOf256KbReplacesTheClipboardOne() throws IOException { // RF-159
+        assertEquals(256, new Settings(null).get(Settings.TRANSFER_CONFIRM));
+        Path file = dir.resolve("limite.properties");
+        Files.writeString(file, "area.transferencia.confirmar=64\n");
+        assertEquals(256, new Settings(file).get(Settings.TRANSFER_CONFIRM), "o padrão antigo");
+        Files.writeString(file, "area.transferencia.confirmar=1024\n");
+        assertEquals(1024, new Settings(file).get(Settings.TRANSFER_CONFIRM), "do usuário");
+    }
+
+    @Test
+    void filesAreOffByDefaultAndTheFolderMustBeAbsolute() { // RF-158, RF-160
+        Settings s = new Settings(null);
+        assertFalse(s.get(Settings.FILES_TO_REMOTE));
+        assertFalse(s.get(Settings.FILES_FROM_REMOTE));
+        assertEquals("", s.get(Settings.FILES_FOLDER));
+        assertEquals("", Settings.FILES_FOLDER.parse("  "));
+        assertThrows(IllegalArgumentException.class, () -> Settings.FILES_FOLDER.parse("relativa"));
+        String absolute = dir.resolve("recebidos").toString();
+        assertEquals(
+                absolute,
+                Settings.FILES_FOLDER.parse(dir.resolve("x").resolve("..") + "/recebidos"));
+        assertEquals(absolute, Settings.FILES_FOLDER.parse(absolute));
+    }
+
+    @Test
     void invalidFileFallsBackToDefaults() throws IOException { // RF-83
         Path file = dir.resolve("config.properties");
         Files.writeString(file, "endereco=999\nremoto.lado=RIGHT\n");
