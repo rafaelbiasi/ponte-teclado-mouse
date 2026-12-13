@@ -17,13 +17,6 @@ import java.util.function.Consumer;
  * devolvem boolean informam se o evento deve ser retido, isto é, não agir no computador local.
  */
 public final class Controller {
-    private static final long MILLI = 1_000_000L;
-
-    /** Maior intervalo entre repetições de uma tecla mantida; acima disso, é um novo toque. */
-    private static final long REPEAT_LIMIT = 1_100 * MILLI;
-
-    private static final long DRAIN_LIMIT = 10_000 * MILLI;
-
     /**
      * Mensagens relativas na fila a partir das quais a velocidade do ponteiro é contida (RQ-03,
      * RF-103).
@@ -82,9 +75,8 @@ public final class Controller {
     private int wheelRest;
     private int horizontalRest;
 
-    // Teclas e botões retidos até a soltura: já não pertencem a nenhum dos computadores.
-    private final Map<Integer, Long> drainKeys = new HashMap<>();
-    private int drainButtons;
+    /** Teclas e botões retidos até a soltura: já não pertencem a nenhum dos computadores. */
+    private final Drain drain = new Drain();
 
     private final LateMoves lateMoves = new LateMoves();
 
@@ -543,28 +535,20 @@ public final class Controller {
         releaseControl();
         streak.stop();
         glow.off();
-        forgetPressed();
+        drain.forget(); // vale o que o sistema informa (RF-69)
     }
 
     private void resumeSession() {
         session.resume(desktop.nanoTime());
         portalReady = false;
         source.forget();
-        forgetPressed();
+        drain.forget(); // vale o que o sistema informa (RF-69)
         if (!settings.get(Settings.RESTORE_ON_SESSION)) {
             armed = false;
         }
         log.info(
                 Texts.get(
                         armed ? "controller.sessionBackArmed" : "controller.sessionBackDisarmed"));
-    }
-
-    /**
-     * Esquece o que foi acompanhado por eventos; no local, vale o que o sistema informa (RF-69).
-     */
-    private void forgetPressed() {
-        drainKeys.clear();
-        drainButtons = 0;
     }
 
     /** Chamado periodicamente. */
@@ -582,7 +566,7 @@ public final class Controller {
         } else if (session.settled(now) && desktop.sessionAvailable()) {
             resumeSession();
         }
-        drainKeys.values().removeIf(t -> now - t > DRAIN_LIMIT);
+        drain.expire(now);
         keepGlow();
         program.expirePlace(now);
         releaseHeldIfPlaced();
@@ -909,9 +893,7 @@ public final class Controller {
         desktop.showCursor();
         desktop.captureMotion(false);
         program.controlActive(false);
-        long now = desktop.nanoTime();
-        keyboard.clear().forEach(id -> drainKeys.putIfAbsent(id, now));
-        drainButtons |= physicalButtons;
+        drain.hold(keyboard.clear(), physicalButtons, desktop.nanoTime());
         physicalButtons = 0;
         returnPending = false;
         pushed = 0;
@@ -935,8 +917,7 @@ public final class Controller {
     }
 
     private boolean nothingPressed() {
-        return drainKeys.isEmpty()
-                && drainButtons == 0
+        return drain.empty()
                 && (capturing
                         ? keyboard.idle() && physicalButtons == 0
                         : !desktop.anythingPressed());
@@ -1072,12 +1053,9 @@ public final class Controller {
 
     /** Botões: 1 esquerdo, 2 direito, 4 central, 8 lateral voltar, 16 lateral avançar. */
     public boolean onButton(int mask, boolean down) {
-        if ((drainButtons & mask) != 0) {
-            drainButtons &= ~mask;
-            if (!down) {
-                afterRelease();
-                return true;
-            }
+        if (drain.button(mask) && !down) {
+            afterRelease();
+            return true;
         }
         if (!capturing) {
             return false;
@@ -1150,22 +1128,18 @@ public final class Controller {
             return swallow;
         }
         int id = e.id();
-        Long drained = drainKeys.get(id);
-        if (drained != null) {
-            long now = desktop.nanoTime();
-            if (!e.down()) {
-                drainKeys.remove(id);
+        switch (drain.key(id, e.down(), desktop.nanoTime())) {
+            case RELEASED -> {
                 afterRelease();
                 return true;
             }
-            if (now - drained < REPEAT_LIMIT) {
-                drainKeys.put(id, now);
+            case REPEATED -> {
                 return true;
             }
-            drainKeys.remove(id); // a soltura se perdeu: este é um novo toque
+            case FREE -> {}
         }
         if (e.down() && !keyboard.holds(id) && hotkey(e)) {
-            drainKeys.put(id, desktop.nanoTime());
+            drain.holdKey(id, desktop.nanoTime());
             return true;
         }
         if (!capturing) {
