@@ -16,6 +16,12 @@ final class Bench implements LocalDesktop, RemoteSink {
     /** Brilhos pedidos ao computador local, em ordem; nulo apaga (RF-150). */
     final List<Glow> glows = new ArrayList<>();
 
+    /** Aparência de cada brilho de {@link #glows}; nula ao apagar. */
+    final List<Glow.Look> looks = new ArrayList<>();
+
+    /** Chegadas destacadas no computador local, cada uma pelo ponto. */
+    final List<Point> arrivals = new ArrayList<>();
+
     final Controller controller;
     Point cursor = new Point(1000, 500);
     boolean hidden;
@@ -32,7 +38,19 @@ final class Bench implements LocalDesktop, RemoteSink {
             set(changes[i], changes[i + 1]);
         }
         controller = new Controller(this, settings, log);
-        controller.onGlow(glows::add);
+        controller.onGlow(
+                new Controller.GlowDisplay() {
+                    @Override
+                    public void glow(Glow glow, Glow.Look look) {
+                        glows.add(glow);
+                        looks.add(look);
+                    }
+
+                    @Override
+                    public void arrived(Side side, Box screen, Point at, int rgb) {
+                        arrivals.add(at);
+                    }
+                });
         controller.monitorsChanged(monitors);
         controller.attach(this);
     }

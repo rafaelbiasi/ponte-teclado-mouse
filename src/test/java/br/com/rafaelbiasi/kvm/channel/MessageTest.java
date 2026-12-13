@@ -49,7 +49,9 @@ class MessageTest {
                         new Message.FileAnswer(Long.MAX_VALUE, Message.FileStatus.ACCEPTED, 12345),
                         new Message.FileAnswer(1, Message.FileStatus.CANCELLED),
                         new Message.FileData(3, 16384, new byte[] {1, 2, 3}),
-                        new Message.FileCancel(-1));
+                        new Message.FileCancel(-1),
+                        new Message.Arrival(
+                                br.com.rafaelbiasi.kvm.core.Side.RIGHT, -1920, 1079, 0xFF8A1E));
         for (Message m : all) {
             assertEquals(m, Message.decode(Message.encode(m), Message.MAX_FILE_MESSAGE));
         }

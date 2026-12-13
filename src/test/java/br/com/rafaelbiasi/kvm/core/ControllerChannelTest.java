@@ -34,6 +34,14 @@ class ControllerChannelTest {
         /** Alcances do brilho de retorno pedidos, a cada mudança. */
         final List<Integer> returnReaches = new ArrayList<>();
 
+        /** Chegadas destacadas pedidas: a borda, o ponto e a cor. */
+        final List<List<Object>> arrivals = new ArrayList<>();
+
+        @Override
+        public void arrival(Side facing, Point at, int rgb) {
+            arrivals.add(List.of(facing, at, rgb));
+        }
+
         @Override
         public int place(Point p) {
             places.add(p);

@@ -1,0 +1,76 @@
+package br.com.rafaelbiasi.kvm.core;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+/**
+ * Idas e voltas seguidas pelo portal. {@link #ROUNDS} delas em {@link #WINDOW} ligam as cores
+ * próprias do brilho, azul no computador local e laranja no remoto, e a chegada é destacada na
+ * borda. Outra sequência igual as desliga, assim como desarmar os portais, a emergência, a
+ * liberação, uma falha ou uma mudança de sessão. Nada é gravado.
+ *
+ * <p>Fora da especificação e do {@code Texts} de propósito; não documentar.
+ */
+final class PortalStreak {
+    static final int ROUNDS = 3;
+    static final long WINDOW = 6_000_000_000L;
+    static final int LOCAL_RGB = 0x2D9CFF;
+    static final int REMOTE_RGB = 0xFF8A1E;
+
+    /** Horários das idas das voltas completas, as mais antigas primeiro. */
+    private final Deque<Long> rounds = new ArrayDeque<>();
+
+    /** Horário da ida pelo portal em andamento; nulo se a ida foi pelo atalho ou não houve. */
+    private Long entered;
+
+    private boolean on;
+
+    boolean on() {
+        return on;
+    }
+
+    /** Ida ao computador remoto; só a pelo portal conta. */
+    void entered(long now, boolean viaPortal) {
+        entered = viaPortal ? now : null;
+        if (!viaPortal) {
+            rounds.clear();
+        }
+    }
+
+    /**
+     * Volta ao computador local; só a pela borda, depois de uma ida pelo portal, conta. Verdadeiro
+     * se as cores acabaram de ser ligadas.
+     */
+    boolean returned(long now, boolean viaEdge) {
+        Long start = entered;
+        entered = null;
+        if (!viaEdge || start == null) {
+            rounds.clear();
+            return false;
+        }
+        rounds.addLast(start);
+        while (now - rounds.getFirst() > WINDOW) {
+            rounds.removeFirst();
+        }
+        if (rounds.size() < ROUNDS) {
+            return false;
+        }
+        rounds.clear();
+        on = !on;
+        return on;
+    }
+
+    void stop() {
+        on = false;
+        entered = null;
+        rounds.clear();
+    }
+
+    Glow.Look local(Glow.Look look) {
+        return on ? new Glow.Look(LOCAL_RGB, look.concentration(), look.thickness()) : look;
+    }
+
+    Glow.Look remote(Glow.Look look) {
+        return on ? new Glow.Look(REMOTE_RGB, look.concentration(), look.thickness()) : look;
+    }
+}
