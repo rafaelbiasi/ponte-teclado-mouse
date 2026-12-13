@@ -52,17 +52,18 @@ public final class Controller {
     private String pointerKey = "";
     private boolean geometryPending;
 
-    // Travessia e retorno.
-    private boolean portalReady;
-    private boolean returnPending;
+    /** Etapa da ida e da volta (RF-31 e RF-57). */
+    private final Crossing crossing = new Crossing();
+
+    // Pedidos à espera da soltura, em qualquer etapa.
     private boolean togglePending;
     private boolean recenterPending;
-    private boolean releaseHintShown;
+
+    /**
+     * Movimentos do mouse tomados do Windows. Não é {@code capturing}: uma falha em outra thread
+     * encerra a captura, mas só a thread de captura devolve os movimentos.
+     */
     private boolean motionCaptured;
-    private int pushed;
-    private Point lastLocal;
-    private double restX;
-    private double restY;
 
     private final RemoteKeyboard keyboard;
     private final LockSync locks;
@@ -85,12 +86,6 @@ public final class Controller {
      * enviadas antes, agiriam a partir do ponto antigo (RF-130). Nulo se nada espera.
      */
     private List<Report> held;
-
-    /**
-     * Desde a ida, o ponteiro remoto já se afastou da borda de retorno: só então ela devolve o
-     * controle (RF-57), como o afastamento do RF-31 na ida.
-     */
-    private boolean leftReturnEdge;
 
     /** Brilho na borda (RF-150): o mostrado no computador local e o pedido ao remoto. */
     private final GlowControl glow;
@@ -307,7 +302,7 @@ public final class Controller {
             return;
         }
         armed = true;
-        portalReady = false;
+        crossing.notReady();
         log.info(Texts.get("controller.armed", side.label().toLowerCase(Texts.locale())));
     }
 
@@ -347,8 +342,7 @@ public final class Controller {
             return;
         }
         recenterPending = false;
-        returnPending = false;
-        pushed = 0;
+        crossing.recentered();
         calibration.stopTour();
         hint = "";
         Point center = pointer.layout().primary().box().center();
@@ -384,7 +378,7 @@ public final class Controller {
         RemotePointer oldPointer = pointer;
         buildGeometry();
         if (oldSide != side) {
-            portalReady = false;
+            crossing.notReady();
         }
         if (oldPointer != pointer && healthy() && !program.positionsAvailable()) {
             send(pointer.placeAt(pointer.position()));
@@ -521,7 +515,7 @@ public final class Controller {
                                     ? "controller.monitorsChangedDisarmed"
                                     : "controller.monitorsChanged"));
         }
-        portalReady = false;
+        crossing.notReady();
         buildGeometry();
         monitors.forEach(m -> log.info(Texts.get("controller.monitor", m)));
     }
@@ -540,7 +534,7 @@ public final class Controller {
 
     private void resumeSession() {
         session.resume(desktop.nanoTime());
-        portalReady = false;
+        crossing.notReady();
         source.forget();
         drain.forget(); // vale o que o sistema informa (RF-69)
         if (!settings.get(Settings.RESTORE_ON_SESSION)) {
@@ -629,20 +623,18 @@ public final class Controller {
         int distance = m.box().distanceToEdge(side, from.x(), from.y());
         int depth = side.horizontal() ? m.box().w() : m.box().h();
         if (distance >= Math.min(settings.get(Settings.READY_DISTANCE), depth / 2)) {
-            portalReady = true;
-            if (releaseHintShown) {
-                releaseHintShown = false;
+            crossing.ready();
+            if (crossing.dropReleaseHint()) {
                 hint = "";
             }
         }
         glowToward(m, x, y);
-        Point touch = portalReady ? portals.crossing(m, from, x, y) : null;
+        Point touch = crossing.portalReady() ? portals.crossing(m, from, x, y) : null;
         if (touch == null) {
             return false;
         }
         if (!nothingPressed()) {
-            if (!releaseHintShown) {
-                releaseHintShown = true;
+            if (crossing.showReleaseHint()) {
                 hint = Texts.get("controller.hint.toRemote");
                 log.info(hint);
             }
@@ -707,23 +699,17 @@ public final class Controller {
         }
         sink.takeMotionTimes(); // a medida vale para cada período no computador remoto (RF-133)
         origin = monitor;
-        lastLocal = cursor;
-        portalReady = false;
-        returnPending = false;
+        crossing.entering(cursor);
         togglePending = false;
-        releaseHintShown = false;
-        pushed = 0;
-        restX = 0;
-        restY = 0;
         wheelRest = 0;
         horizontalRest = 0;
         source.start(touch);
-        leftReturnEdge = false;
         glow.off();
         hint = "";
         calibration.stopTour();
         synchronized (failureLock) {
             if (failed) {
+                crossing.left(); // a captura nem começou
                 return false;
             }
             state = ControlState.REMOTE;
@@ -768,6 +754,7 @@ public final class Controller {
 
     /** {@code carry}: quanto o movimento passou da borda de retorno, a continuar no local. */
     private void returnLocal(boolean toggled, int carry) {
+        Point lastLocal = crossing.lastLocal();
         Point target = toggled && monitorAt(lastLocal) != null ? lastLocal : returnPoint(carry);
         if (!toggled && source.refusesWarp()) {
             target = source.last(); // a fonte não aceita reposicionamento (RF-53)
@@ -895,9 +882,7 @@ public final class Controller {
         program.controlActive(false);
         drain.hold(keyboard.clear(), physicalButtons, desktop.nanoTime());
         physicalButtons = 0;
-        returnPending = false;
-        pushed = 0;
-        portalReady = false;
+        crossing.left();
         hint = "";
         synchronized (failureLock) {
             if (state == ControlState.REMOTE) {
@@ -933,7 +918,7 @@ public final class Controller {
         if (recenterPending && pointer.buttons() == 0) {
             recenter();
         }
-        if (returnPending && nothingPressed()) {
+        if (crossing.returnPending() && nothingPressed()) {
             returnLocal(false, 0);
         } else {
             settle();
@@ -949,23 +934,18 @@ public final class Controller {
             return;
         }
         double sensitivity = settings.get(Settings.SENSITIVITY);
-        restX += dx * sensitivity;
-        restY += dy * sensitivity;
-        int px = (int) (restX + Math.copySign(1e-9, restX));
-        int py = (int) (restY + Math.copySign(1e-9, restY));
-        if (px == 0 && py == 0) {
+        Point step = crossing.scaled(dx, dy, sensitivity);
+        if (step == null) {
             return;
         }
-        restX -= px;
-        restY -= py;
-        RemotePointer.Move move = pointer.move(px, py);
+        RemotePointer.Move move = pointer.move(step.x(), step.y());
         if (!send(move.reports())) {
             return;
         }
         glowBack();
         boolean ready = awayFromReturnEdge();
         boolean atEdge = pointer.layout().distanceToReturnEdge(side, pointer.position()) == 0;
-        pushed = atEdge && ready ? pushed + move.pushedBack() : 0;
+        int pushed = crossing.push(atEdge && ready, move.pushedBack());
         int extra = pointer.needsExtraPush() ? settings.get(Settings.EXTRA_PUSH) : 0;
         boolean back = ready && move.pushedBack() > 0 && pushed > extra;
         // O primeiro pixel além da borda é o da borda local; o resto continua no local.
@@ -975,12 +955,12 @@ public final class Controller {
     private void returnAtEdge(boolean back, boolean atEdge, int carry) {
         if (back && nothingPressed()) {
             returnLocal(false, carry);
-        } else if (back && !returnPending) {
-            returnPending = true;
+        } else if (back && !crossing.returnPending()) {
+            crossing.pending();
             hint = Texts.get("controller.hint.toLocal");
             log.info(hint);
-        } else if (returnPending && !atEdge) {
-            returnPending = false;
+        } else if (crossing.returnPending() && !atEdge) {
+            crossing.dropped();
             hint = "";
         }
     }
@@ -1042,13 +1022,15 @@ public final class Controller {
      * ida, pelo afastamento do RF-31, limitado à metade da extensão das telas (RF-57).
      */
     private boolean awayFromReturnEdge() {
-        if (!leftReturnEdge) {
+        if (crossing.stage() == Crossing.Stage.REMOTE_ARRIVED) {
             Box all = pointer.layout().bounds();
             int depth = side.horizontal() ? all.w() : all.h();
             int distance = pointer.layout().distanceToReturnEdge(side, pointer.position());
-            leftReturnEdge = distance >= Math.min(settings.get(Settings.READY_DISTANCE), depth / 2);
+            if (distance >= Math.min(settings.get(Settings.READY_DISTANCE), depth / 2)) {
+                crossing.away();
+            }
         }
-        return leftReturnEdge;
+        return crossing.returnEdgeWorks();
     }
 
     /** Botões: 1 esquerdo, 2 direito, 4 central, 8 lateral voltar, 16 lateral avançar. */
@@ -1248,7 +1230,7 @@ public final class Controller {
         }
         int along = side.horizontal() ? p.y() : p.x();
         double strength =
-                portalReady && portals.contains(m, along)
+                crossing.portalReady() && portals.contains(m, along)
                         ? glow.strength(m.box().distanceToEdge(side, p.x(), p.y()))
                         : 0;
         if (strength == 0) {
