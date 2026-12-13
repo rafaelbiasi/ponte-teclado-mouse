@@ -1,6 +1,6 @@
 package br.com.rafaelbiasi.kvm.files;
 
-import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.channel.Message.FileStatus;

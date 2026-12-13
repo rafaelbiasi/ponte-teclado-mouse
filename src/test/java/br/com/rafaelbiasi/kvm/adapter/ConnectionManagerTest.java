@@ -2,8 +2,8 @@ package br.com.rafaelbiasi.kvm.adapter;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Phase;
+import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Controller;

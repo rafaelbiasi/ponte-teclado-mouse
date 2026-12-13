@@ -3,8 +3,9 @@ package br.com.rafaelbiasi.kvm.ui;
 import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.rafaelbiasi.kvm.Application;
-import br.com.rafaelbiasi.kvm.Version;
+import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.core.Box;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Monitor;

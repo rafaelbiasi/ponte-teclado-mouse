@@ -1,6 +1,5 @@
 package br.com.rafaelbiasi.kvm.i18n;
 
-import br.com.rafaelbiasi.kvm.core.Labeled;
 import java.util.Locale;
 
 /** Idioma da interface (RF-149). */

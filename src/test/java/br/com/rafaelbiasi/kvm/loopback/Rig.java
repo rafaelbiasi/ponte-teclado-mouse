@@ -2,11 +2,11 @@ package br.com.rafaelbiasi.kvm.loopback;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
-import br.com.rafaelbiasi.kvm.EventLog;
 import br.com.rafaelbiasi.kvm.adapter.ActiveLinkFile;
 import br.com.rafaelbiasi.kvm.adapter.AdapterLink;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager;
-import br.com.rafaelbiasi.kvm.channel.LocalChannel;
+import br.com.rafaelbiasi.kvm.adapter.LocalChannel;
+import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;

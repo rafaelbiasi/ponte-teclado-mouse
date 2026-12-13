@@ -9,20 +9,20 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
-class EndpointTest {
+public class EndpointTest {
     private static final long MILLI = 1_000_000L;
     private static final long ABSENCE = 3_000 * MILLI;
 
     /** Uma ponta com o que recebeu e as mudanças de situação. */
-    static final class Side implements Endpoint.Listener {
-        final List<Message> messages = new ArrayList<>();
+    public static final class Side implements Endpoint.Listener {
+        public final List<Message> messages = new ArrayList<>();
         final List<Endpoint.State> states = new ArrayList<>();
-        Endpoint endpoint;
+        public Endpoint endpoint;
         int max = 63;
 
         final List<String> warnings = new ArrayList<>();
 
-        Side(int role) {
+        public Side(int role) {
             this(role, TestKeys.of(role));
         }
 

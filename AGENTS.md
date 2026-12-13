@@ -39,18 +39,23 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 
 | Pacote | Conteúdo |
 |---|---|
-| raiz | `Main`, `Application` (liga as partes, vigia a captura e encerra), `EventLog` e `StoredData` (arquivos gravados pela aplicação e sua remoção) |
+| raiz | `Main` e `Application` (liga as partes, vigia a captura e encerra) |
+| `base` | `EventLog` e `LogFile` (registro na memória e em arquivo), `Version` e `StoredData` (arquivos gravados pela aplicação e sua remoção) |
 | `core` | Regras. `Controller` decide, com `RemoteKeyboard` (teclado no computador remoto), `LockSync` (Num, Caps e Scroll Lock), `RemoteProgram` (o que o programa do computador remoto informa), `PositionSource` (fontes de posição), `LateMoves` (movimentos em trânsito), `CalibrationMoves` (movimentos da calibração), `GlowControl` (brilho mostrado e pedido ao computador remoto), `SessionWatch` (sessão do Windows suspensa e sua volta), `Drain` (teclas e botões retidos até a soltura), `Crossing` (etapas da ida e da volta) e `Hints` (orientações enquanto algo espera a soltura); `RemotePointer` e `ScreenLayout` cuidam do ponteiro e das telas remotas; `Glow` descreve o brilho na borda |
-| `adapter` | `Ch9329` e `Exchange` (protocolo), `AdapterLink` (fila de envio), `ConnectionManager` (conexão, busca e reconexão) |
+| `adapter` | `Ch9329` e `Exchange` (protocolo), `AdapterLink` (fila de envio), `ConnectionManager` (conexão, busca e reconexão), `LocalChannel` (o canal pelo adaptador, no computador local) |
 | `windows` | `WindowsInput` (ganchos, Raw Input e eventos do sistema), `SystemCursor`, `SingleInstance`, `Guard`, `WindowsClipboard`, `WindowsVault` e `EdgeGlowWindow` (brilho na borda) (nos dois papéis); no papel de computador remoto, `WindowsHidPort` e `WindowsRemoteDesktop` |
-| `channel` | Canal com o programa do computador remoto: `Segment` e `Message` (formato), `Endpoint` (apresentação e cifra), `ReliableStream` (fragmentos, confirmação e reenvio), `Handshake` (troca de chaves), `Pairing` (identidade e pareamento), `SessionKeys` (cifra), `LocalChannel` (lado local) |
+| `channel` | Canal com o programa do computador remoto: `Segment` e `Message` (formato), `Endpoint` (apresentação e cifra), `ReliableStream` (fragmentos, confirmação e reenvio), `Handshake` (troca de chaves), `Pairing` (identidade e pareamento) e `SessionKeys` (cifra) |
 | `remote` | Papel de computador remoto: `RemoteAgent` e `RemoteApplication`, sem dependência do Windows |
 | `clipboard` | `ClipboardSync`: copiar e colar pelo canal, igual nos dois papéis e sem dependência do Windows |
 | `files` | `FileTransfer` (envio e recebimento, com a retomada) e `FileNames` (nomes recebidos): arquivos pelo canal, iguais nos dois papéis e sem dependência do Windows |
-| `config` | `Settings`: todas as configurações, com padrão, limites e conflitos |
-| `ui` | Janelas e bandeja; `Theme` (paletas dos temas) e `Appearance` (aplica o tema e reúne cartões, títulos e botões de destaque) |
-| `i18n` | `Language` (idiomas e o do sistema) e `Texts` (textos de `textos_<idioma>.properties`, em `src/main/resources`) |
+| `config` | `Settings`: todas as configurações, com padrão, limites e conflitos; `Theme` (temas que podem ser escolhidos) |
+| `ui` | Janelas e bandeja; `Palette` (cores de cada tema) e `Appearance` (aplica o tema e reúne cartões, títulos e botões de destaque) |
+| `i18n` | `Language` (idiomas e o do sistema) e `Texts` (textos de `textos_<idioma>.properties`, em `src/main/resources`); `Labeled` (opção com texto) |
 
+- Cada pacote só usa os das camadas abaixo dele: `i18n`, `base`, `core` e `config`, `channel`, `clipboard` e
+  `files`, `adapter`, `remote`, `windows` e, por último, `ui` e a raiz. Na mesma camada, só `core` e `config`, e
+  `ui` e a raiz, usam um ao outro. `ArchitectureTest` confere isso e onde cada biblioteca pode ser usada; um pacote
+  novo precisa entrar nas camadas dele.
 - `core` não usa Windows nem porta serial. Ele fala com o exterior por `LocalDesktop` e `RemoteSink`, simulados nos
   testes por `Bench`.
 - Uma configuração nova é uma constante em `Settings`, incluída em `Settings.ALL`. A janela de configurações a mostra

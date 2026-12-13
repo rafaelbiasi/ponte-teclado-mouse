@@ -1,11 +1,12 @@
 package br.com.rafaelbiasi.kvm.ui;
 
 import br.com.rafaelbiasi.kvm.Main;
-import br.com.rafaelbiasi.kvm.Version;
+import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.config.Settings;
-import br.com.rafaelbiasi.kvm.core.Labeled;
+import br.com.rafaelbiasi.kvm.config.Theme;
+import br.com.rafaelbiasi.kvm.i18n.Labeled;
 import br.com.rafaelbiasi.kvm.i18n.Language;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
@@ -292,7 +293,7 @@ public final class RemoteWindow {
 
     /** Cor do estado na janela, no tema em uso (RF-157). */
     private static Color themed(RemoteAgent.State s) {
-        Theme.Palette p = Appearance.palette();
+        Palette p = Appearance.palette();
         return switch (s) {
             case NO_ADAPTER -> p.idle();
             case WAITING, PAIRING -> p.warning();

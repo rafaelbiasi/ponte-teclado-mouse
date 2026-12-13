@@ -1,4 +1,4 @@
-package br.com.rafaelbiasi.kvm;
+package br.com.rafaelbiasi.kvm.base;
 
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;

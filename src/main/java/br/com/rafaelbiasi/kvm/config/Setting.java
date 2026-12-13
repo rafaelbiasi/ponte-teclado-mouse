@@ -1,7 +1,7 @@
 package br.com.rafaelbiasi.kvm.config;
 
 import br.com.rafaelbiasi.kvm.core.Hotkey;
-import br.com.rafaelbiasi.kvm.core.Labeled;
+import br.com.rafaelbiasi.kvm.i18n.Labeled;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;

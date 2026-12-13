@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.ui;
 
+import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.windows.SystemTheme;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.FlatDarkLaf;
@@ -37,7 +38,7 @@ public final class Appearance {
     static final String DANGER = "Kvm.danger";
 
     private static Theme applied;
-    private static Theme.Palette palette = Theme.LIGHT.palette();
+    private static Palette palette = Palette.of(Theme.LIGHT);
 
     private Appearance() {}
 
@@ -57,7 +58,7 @@ public final class Appearance {
             return;
         }
         applied = theme;
-        palette = theme.palette();
+        palette = Palette.of(theme);
         FlatLaf.updateUI();
     }
 
@@ -67,7 +68,7 @@ public final class Appearance {
     }
 
     /** As cores do tema em uso. */
-    static synchronized Theme.Palette palette() {
+    static synchronized Palette palette() {
         return palette;
     }
 
@@ -85,13 +86,13 @@ public final class Appearance {
 
     /** O FlatLaf claro ou escuro, com as cores do tema. */
     static FlatLaf lookAndFeel(Theme theme) {
-        Theme.Palette p = theme.palette();
+        Palette p = Palette.of(theme);
         FlatLaf laf = p.dark() ? new FlatDarkLaf() : new FlatLightLaf();
         laf.setExtraDefaults(defaults(p));
         return laf;
     }
 
-    static Map<String, String> defaults(Theme.Palette p) {
+    static Map<String, String> defaults(Palette p) {
         Map<String, String> d = new HashMap<>();
         d.put("@background", hex(p.background()));
         d.put("@foreground", hex(p.foreground()));
@@ -99,7 +100,7 @@ public final class Appearance {
         d.put("@accentColor", hex(p.accent()));
         d.put("@accentBaseColor", hex(p.accent()));
         d.put("@componentBackground", hex(p.dark() ? p.background() : p.surface()));
-        d.put("@buttonBackground", hex(Theme.Palette.mix(p.surface(), p.foreground(), 0.04)));
+        d.put("@buttonBackground", hex(Palette.mix(p.surface(), p.foreground(), 0.04)));
         d.put("Button.default.background", hex(p.accent()));
         d.put("Button.default.foreground", hex(p.onAccent()));
         d.put("Button.default.borderColor", hex(p.accent()));
@@ -197,7 +198,7 @@ public final class Appearance {
         protected void paintComponent(Graphics graphics) {
             Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            Theme.Palette p = palette();
+            Palette p = palette();
             g.setColor(p.surface());
             g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ARC, ARC);
             g.setColor(p.border());
