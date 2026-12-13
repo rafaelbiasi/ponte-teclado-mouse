@@ -44,6 +44,11 @@ final class CalibrationMoves {
         tour.clear();
     }
 
+    /** A volta pelas telas ainda tem paradas. */
+    boolean touring() {
+        return !tour.isEmpty();
+    }
+
     /** Leva o ponteiro à borda inicial da tela e o desloca em direção à oposta (RF-102). */
     static List<Report> step(Calibration c, Side side, int units) {
         // Usa as relações já obtidas nas telas anteriores, ainda não gravadas.

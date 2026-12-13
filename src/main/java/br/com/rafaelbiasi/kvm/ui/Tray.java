@@ -11,12 +11,13 @@ import java.awt.PopupMenu;
 import java.awt.SystemTray;
 import java.awt.TrayIcon;
 
-/** Ícone da bandeja e seu menu (RF-88 e RF-89). */
+/** Ícone da bandeja e seu menu (RF-88, RF-89 e RF-169). */
 final class Tray {
     private final TrayIcon icon;
     private final MenuItem connect = new MenuItem();
     private final MenuItem arm = new MenuItem();
     private final MenuItem ctrlAltDel = new MenuItem(Texts.get("mainWindow.ctrlAltDel"));
+    private final MenuItem jiggle = new MenuItem();
     private String shown = "";
 
     private Tray(Application app, MainWindow window) throws AWTException {
@@ -33,6 +34,7 @@ final class Tray {
         MenuItem release = new MenuItem(Texts.get("mainWindow.release"));
         release.addActionListener(e -> window.releaseControl());
         ctrlAltDel.addActionListener(e -> app.control(app.controller::sendCtrlAltDel));
+        jiggle.addActionListener(e -> window.toggleJiggle());
         MenuItem exit = new MenuItem(Texts.get("tray.exit"));
         exit.addActionListener(e -> app.exit());
 
@@ -43,6 +45,7 @@ final class Tray {
         menu.add(arm);
         menu.add(release);
         menu.add(ctrlAltDel);
+        menu.add(jiggle);
         menu.addSeparator();
         menu.add(exit);
         icon =
@@ -68,7 +71,10 @@ final class Tray {
         boolean armed = app.controller.armed();
         boolean idle = app.connection.phase() == Phase.IDLE;
         boolean healthy = app.controller.healthy();
-        String now = state + "/" + armed + "/" + idle + "/" + healthy;
+        boolean locked = app.controller.locked();
+        boolean jiggling = app.controller.jiggling();
+        String now =
+                state + "/" + armed + "/" + idle + "/" + healthy + "/" + locked + "/" + jiggling;
         if (now.equals(shown)) {
             return;
         }
@@ -79,7 +85,9 @@ final class Tray {
                         + "\n"
                         + state.label()
                         + Texts.get(
-                                armed ? "mainWindow.portalsArmed" : "mainWindow.portalsDisarmed"));
+                                armed ? "mainWindow.portalsArmed" : "mainWindow.portalsDisarmed")
+                        + (locked ? Texts.get("mainWindow.locked") : ""));
+        jiggle.setLabel(Texts.get(jiggling ? "mainWindow.jiggleStop" : "mainWindow.jiggleStart"));
         connect.setLabel(Texts.get(idle ? "mainWindow.connect" : "mainWindow.disconnect"));
         arm.setLabel(Texts.get(armed ? "mainWindow.disarm" : "mainWindow.arm"));
         arm.setEnabled(healthy);

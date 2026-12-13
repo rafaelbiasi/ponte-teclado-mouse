@@ -553,9 +553,6 @@ public final class WindowsInput implements LocalDesktop {
                             scan &= 0xFF;
                         }
                         swallow = controller.onKey(new KeyInput(vk, scan, extended, down));
-                        if (!swallow) {
-                            settleLater();
-                        }
                     } catch (Throwable e) {
                         fail(Texts.get("input.unexpectedKeyboard", e));
                     }
@@ -585,9 +582,6 @@ public final class WindowsInput implements LocalDesktop {
                         } else {
                             drainMotion();
                             swallow = buttonOrWheel((int) wParam, p.getInt(8) >> 16);
-                            if (!swallow) {
-                                settleLater();
-                            }
                         }
                     } catch (Throwable e) {
                         fail(Texts.get("input.unexpectedMouse", e));
@@ -611,14 +605,6 @@ public final class WindowsInput implements LocalDesktop {
                 case 0x020E -> controller.onHorizontalWheel(data);
                 default -> controller.capturing();
             };
-        }
-
-        /** O sistema só atualiza o que está pressionado depois que o gancho retorna. */
-        void settleLater() {
-            if (controller.awaitingRelease()) {
-                tasks.add(controller::settle);
-                wake();
-            }
         }
 
         /**

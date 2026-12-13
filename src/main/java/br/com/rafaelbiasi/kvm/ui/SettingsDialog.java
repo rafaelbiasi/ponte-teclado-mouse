@@ -8,6 +8,8 @@ import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.core.ButtonMode;
 import br.com.rafaelbiasi.kvm.core.Hotkey;
+import br.com.rafaelbiasi.kvm.core.JigglePath;
+import br.com.rafaelbiasi.kvm.core.JigglePattern;
 import br.com.rafaelbiasi.kvm.core.Monitor;
 import br.com.rafaelbiasi.kvm.core.PortalEdges;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
@@ -21,6 +23,7 @@ import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -47,6 +50,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
@@ -104,6 +108,9 @@ final class SettingsDialog {
     /** Um tema foi mostrado sem ser salvo ainda. */
     private boolean previewed;
 
+    /** Habilitam as linhas que dependem de uma escolha; refeitas a cada valor escrito. */
+    private final List<Runnable> dependencies = new ArrayList<>();
+
     SettingsDialog(JFrame owner, Application app) {
         this.app = app;
         dialog = new JDialog(owner, Texts.get("settingsDialog.title"), true);
@@ -139,11 +146,23 @@ final class SettingsDialog {
                 rows.get(Settings.GLOW_REMOTE_COLOR).stream()
                         .filter(c -> !(c instanceof JLabel l && l.getIcon() == HELP_ICON))
                         .forEach(c -> c.setEnabled(!sameColor.isSelected())));
+        // Do movimento automático, só o que a escolha usa fica habilitado (RF-167 e RF-168).
+        enableWhen(Settings.JIGGLE_PATTERN, v -> v == JigglePattern.CUSTOM, Settings.JIGGLE_CUSTOM);
+        enableWhen(
+                Settings.JIGGLE_TIMING,
+                v -> v == Settings.JiggleTiming.FIXED,
+                Settings.JIGGLE_INTERVAL);
+        enableWhen(
+                Settings.JIGGLE_TIMING,
+                v -> v == Settings.JiggleTiming.RANDOM,
+                Settings.JIGGLE_MIN,
+                Settings.JIGGLE_MAX);
 
         // Restaura também as opções avançadas escondidas (RF-164).
         JButton restore = new JButton(Texts.get("settingsDialog.restoreAll"));
         restore.addActionListener(e -> {
             Settings.ALL.forEach(s -> editors.get(s).write().accept(s.defaultValue));
+            dependencies.forEach(Runnable::run);
             showRows();
         });
         showAdvanced.setToolTipText(Texts.get("settingsDialog.showAdvancedTip"));
@@ -186,6 +205,7 @@ final class SettingsDialog {
                 });
         Map<Setting<?>, Object> current = app.settings.snapshot();
         Settings.ALL.forEach(s -> editors.get(s).write().accept(current.get(s)));
+        dependencies.forEach(Runnable::run);
         // Com as telas informadas pelo computador remoto, o que servia para estimá-las fica oculto
         // (RF-125).
         RemoteInfo remote = app.controller.remoteInfo();
@@ -213,6 +233,35 @@ final class SettingsDialog {
                 // Só a escolha da janela; a próxima gravação das configurações a inclui.
             }
         });
+    }
+
+    /**
+     * As linhas {@code dependents} ficam habilitadas só quando o valor em edição de {@code source},
+     * uma escolha, satisfaz {@code when}; a ajuda continua à mão.
+     */
+    private void enableWhen(Setting<?> source, Predicate<Object> when, Setting<?>... dependents) {
+        JComboBox<?> box = (JComboBox<?>) editors.get(source).component();
+        Runnable apply =
+                () -> {
+                    boolean on = when.test(box.getSelectedItem());
+                    for (Setting<?> d : dependents) {
+                        rows.get(d).stream()
+                                .filter(c -> !(c instanceof JLabel l && l.getIcon() == HELP_ICON))
+                                .forEach(c -> enable(c, on));
+                    }
+                };
+        box.addActionListener(e -> apply.run());
+        dependencies.add(apply);
+    }
+
+    /** Habilita o componente e o que estiver dentro dele. */
+    private static void enable(Component c, boolean on) {
+        c.setEnabled(on);
+        if (c instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                enable(child, on);
+            }
+        }
     }
 
     /**
@@ -487,6 +536,7 @@ final class SettingsDialog {
             case MONITORS -> monitors();
             case ENTRY_SCREENS -> entryScreens();
             case COLOR -> color(s);
+            case PATH -> path(s);
             case FOLDER -> {
                 FolderField folder = new FolderField();
                 yield new Editor(
@@ -507,6 +557,48 @@ final class SettingsDialog {
                         });
             }
         };
+    }
+
+    /**
+     * Movimento personalizado (RF-167): os passos em texto, editáveis, e o botão que abre o quadro
+     * para desenhá-los.
+     */
+    private Editor path(Setting<?> s) {
+        JTextField field = new JTextField(22);
+        JButton draw = new JButton(Texts.get("settingsDialog.drawPath"));
+        draw.addActionListener(e -> {
+            JigglePath current;
+            try {
+                current = (JigglePath) s.parse(field.getText());
+            } catch (IllegalArgumentException ex) {
+                current = null; // o texto em edição é inválido: o quadro começa vazio
+            }
+            JigglePath drawn = JigglePad.ask(dialog, current, padLayout());
+            if (drawn != null) {
+                field.setText(drawn.format());
+            }
+        });
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        panel.add(field);
+        panel.add(draw);
+        return new Editor(
+                panel, () -> s.parse(field.getText()), v -> field.setText(s.formatObject(v)));
+    }
+
+    /**
+     * Monitores do computador remoto para a folha de desenho: os informados pelo programa dele ou,
+     * sem ele, os da aba Monitores e portais, mesmo ainda não salvos.
+     */
+    private ScreenLayout padLayout() {
+        RemoteInfo remote = app.controller.remoteInfo();
+        if (automatic && remote != null && remote.layout() != null) {
+            return remote.layout();
+        }
+        try {
+            return layout.layoutValue();
+        } catch (IllegalArgumentException e) {
+            return app.settings.get(Settings.SCREENS);
+        }
     }
 
     /** Botão com a cor e o código dela; o clique abre a escolha de cor do Java. */

@@ -23,38 +23,39 @@ class HintsTest {
 
     @Test
     void droppingAHintShowsTheOneStillActive() {
-        hints.show(TOGGLE);
+        hints.show(TO_REMOTE);
         hints.show(RECENTER);
         hints.drop(RECENTER);
-        assertEquals(TOGGLE.text(), hints.text());
+        assertEquals(TO_REMOTE.text(), hints.text());
+        hints.drop(TO_LOCAL);
+        assertEquals(
+                TO_REMOTE.text(), hints.text(), "tirar uma que não está em vigor não muda nada");
         hints.drop(TO_REMOTE);
-        assertEquals(TOGGLE.text(), hints.text(), "tirar uma que não está em vigor não muda nada");
-        hints.drop(TOGGLE);
         assertEquals("", hints.text());
     }
 
     @Test
     void droppingAnOlderHintKeepsTheNewerOne() {
-        hints.show(TOGGLE);
+        hints.show(TO_REMOTE);
         hints.show(TO_LOCAL);
-        hints.drop(TOGGLE);
+        hints.drop(TO_REMOTE);
         assertEquals(TO_LOCAL.text(), hints.text());
     }
 
     @Test
     void showingAgainDoesNotMoveTheHint() {
-        hints.show(TOGGLE);
+        hints.show(TO_REMOTE);
         hints.show(TO_LOCAL);
-        assertFalse(hints.show(TOGGLE), "já em vigor");
+        assertFalse(hints.show(TO_REMOTE), "já em vigor");
         assertEquals(TO_LOCAL.text(), hints.text());
     }
 
     @Test
     void clearingDropsEveryHint() {
-        hints.show(TOGGLE);
+        hints.show(TO_REMOTE);
         hints.show(RECENTER);
         hints.clear();
         assertEquals("", hints.text());
-        assertTrue(hints.show(TOGGLE), "nada ficou em vigor");
+        assertTrue(hints.show(TO_REMOTE), "nada ficou em vigor");
     }
 }

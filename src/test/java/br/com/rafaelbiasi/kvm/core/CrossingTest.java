@@ -14,7 +14,7 @@ class CrossingTest {
 
     private void atReturnEdgeWithSomethingPressed() {
         crossing.ready();
-        crossing.entering(new Point(10, 20));
+        crossing.entering();
         crossing.away();
         crossing.pending();
     }
@@ -32,7 +32,7 @@ class CrossingTest {
     @Test
     void theReturnEdgeWorksOnlyAfterMovingAwayFromItSinceTheCrossing() { // RF-57
         crossing.ready();
-        crossing.entering(new Point(10, 20));
+        crossing.entering();
         assertEquals(REMOTE_ARRIVED, crossing.stage());
         assertFalse(crossing.portalReady(), "o portal não funciona no computador remoto");
         assertFalse(crossing.returnEdgeWorks());
@@ -40,7 +40,6 @@ class CrossingTest {
         assertFalse(crossing.returnPending(), "sem afastamento, não há volta a esperar");
         crossing.away();
         assertTrue(crossing.returnEdgeWorks());
-        assertEquals(new Point(10, 20), crossing.lastLocal());
     }
 
     @Test
@@ -88,7 +87,7 @@ class CrossingTest {
         assertEquals(new Point(1, 0), crossing.scaled(1, 0, 0.5));
         assertEquals(new Point(-1, 3), crossing.scaled(-1, 2, 1.5));
         assertEquals(new Point(1, 0), crossing.scaled(3, 0, 0.5), "sobrou -0,5 em x");
-        crossing.entering(new Point(0, 0));
+        crossing.entering();
         assertNull(crossing.scaled(1, 1, 0.5), "a ida recomeça as frações");
     }
 }

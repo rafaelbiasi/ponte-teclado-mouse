@@ -16,8 +16,6 @@ final class Hints {
     enum Kind {
         /** Reposicionar o ponteiro espera a soltura dos botões (RF-104). */
         RECENTER("controller.hint.recenter"),
-        /** Alternar o controle espera a soltura de tudo (RF-62). */
-        TOGGLE("controller.hint.toggle"),
         /** A ida pelo portal não acontece com algo pressionado (RF-33). */
         TO_REMOTE("controller.hint.toRemote"),
         /** A volta pela borda espera a soltura de tudo (RF-58). */

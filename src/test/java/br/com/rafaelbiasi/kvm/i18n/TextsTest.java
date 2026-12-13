@@ -8,6 +8,7 @@ import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.core.ButtonMode;
 import br.com.rafaelbiasi.kvm.core.ControlState;
+import br.com.rafaelbiasi.kvm.core.JigglePattern;
 import br.com.rafaelbiasi.kvm.core.MotionMode;
 import br.com.rafaelbiasi.kvm.core.PortalEdges;
 import br.com.rafaelbiasi.kvm.core.Side;
@@ -139,6 +140,8 @@ class TextsTest {
                         Settings.Reach.class,
                         Settings.Role.class,
                         Settings.PointerSpeed.class,
+                        Settings.JiggleTiming.class,
+                        JigglePattern.class,
                         Side.class,
                         MotionMode.class,
                         ButtonMode.class,
