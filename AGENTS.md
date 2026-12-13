@@ -98,9 +98,6 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 - **Canal:** nunca é falha (RF-121). O canal é atendido pela thread `adaptador` entre os comandos, e o `Controller`
   recebe as informações dele pela thread de captura, por `input.post`. Mensagens grandes, como o texto da área de
   transferência, vão por `Endpoint.sendBulk`, que só usa o canal quando nada mais tem a enviar (RF-135).
-- **Respostas dos blocos do canal:** os blocos (`06`) são enviados sem esperar a resposta (`Exchange.post`), e as
-  respostas `86` chegam depois, antes da resposta do comando seguinte. Nenhuma delas é resposta de outro comando, nem
-  quando chega depois do prazo.
 - **Travas:** o computador local repete só as *mudanças* informadas pelo computador remoto, para não desfazer o
   que ele ainda não confirmou.
 - **Mensagens absolutas:** fora da tela principal do computador remoto, qualquer uma puxa o ponteiro de volta. Use

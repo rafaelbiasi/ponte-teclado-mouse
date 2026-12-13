@@ -448,10 +448,15 @@ class LoopbackAcceptance {
             long t = System.nanoTime();
             loop.plug.unplug();
             try {
-                r.await(() -> !r.controller.capturing(), 1_000, "controle devolvido");
+                // A falha devolve o controle antes de mudar o estado, em outra thread.
+                r.await(
+                        () ->
+                                !r.controller.capturing()
+                                        && r.controller.state() == ControlState.FAILED,
+                        1_000,
+                        "controle devolvido, com falha");
                 long returned = (System.nanoTime() - t) / 1_000_000;
                 assertFalse(r.local.hidden(), "ponteiro local visível");
-                assertEquals(ControlState.FAILED, r.controller.state());
                 report("controle devolvido %d ms depois da remoção", returned);
                 Thread.sleep(1_500);
             } finally {
