@@ -51,7 +51,7 @@ to come back.
 
 - **Other serial devices:** if the adapter does not respond, the application looks for it on the other ports. Opening
   a port can reset some devices, such as an Arduino. Unplug them the first time and then add them to **Ports excluded
-  from the search**, in the settings.
+  from the search**, in the settings, with **Show advanced options** checked.
 - **Multiple monitors:** you can leave through any monitor. On the remote computer, you arrive on the monitor facing
   the portal; on the local one, always on the primary monitor. The height is proportional to the one you left from,
   along the whole edge: going and coming back without moving up or down returns to the same point. After crossing,
@@ -66,8 +66,8 @@ to come back.
   stronger where the pointer will cross, to show in advance where it will appear. The same happens on the way back.
   The glow stays above the windows but does not take clicks. On the remote computer, it requires the remote
   computer's program. Color, concentration around the pointer (from diffuse to concentrated), thickness, distance and
-  turning it off are in **Settings**, on the "Monitors and portals" tab. The color is the same on both computers; to
-  give each one its own, clear "Same color on both computers" and choose the remote computer's color.
+  turning it off are in **Settings**, on the "Monitors and portals" tab; concentration, thickness and distance are
+  advanced options. The color is the same on both computers; to give each one its own, clear "Same color on both computers" and choose the remote computer's color.
 - **Num, Caps and Scroll Lock:** they stay synchronized. The remote computer takes on the local computer's state when
   you go there and, while it is in use, the keyboard lights follow the remote computer. This can be turned off in
   **Settings**.
@@ -224,6 +224,12 @@ Opened with the **Settings** button, with the tabs on the left. Hovering over th
 the **Default** button restores its default. **Restore all defaults** applies to every tab, and nothing changes until
 **Save**; **Cancel** discards the changes.
 
+**Show advanced options**, at the bottom, shows or hides the options that rarely need to change, the Advanced tab
+included. It starts unchecked and is remembered, even after **Cancel**. Hidden options still apply: while they are
+hidden, the checkbox tells how many are not at their default, as in "Show advanced options (changed: 3)", and
+**Restore all defaults** restores them too. If **Save** refuses a value, the window shows the item, advanced or not.
+The images show every option, with the checkbox checked.
+
 **Connection:** port, baud rate and address used on startup, the automatic search for the adapter, the ports it
 should avoid and reconnection after a failure.
 
@@ -257,7 +263,7 @@ computers are only here, and the local computer sends them to the remote one; ea
 ![Remote program tab of the settings](docs/imagens/en-US/configuracoes-programa-remoto.png)
 
 **Advanced:** timeouts, limits of the send queue and how mouse buttons are sent. In general, they do not need to be
-changed.
+changed, and the tab only appears with **Show advanced options** checked.
 
 ![Advanced tab of the settings](docs/imagens/en-US/configuracoes-avancadas.png)
 
@@ -298,7 +304,8 @@ Appears when the application runs with `--papel=remoto`. Closing the window does
 ## Privacy and security
 
 - **What is typed is not stored**, and the application does not use the network. The event log stays in memory and,
-  if enabled in **Settings → Application**, also in `registro.txt`, in the settings folder, with the same content.
+  if enabled in **Settings → Application** (an advanced option), also in `registro.txt`, in the settings folder, with
+  the same content.
 - **Copy and paste** only works in the directions allowed on the local computer. The text goes through the adapter's
   cable, and the log shows only its size, never its content.
 - **Files** are only sent when you choose them, and only in the directions allowed on the local computer. They

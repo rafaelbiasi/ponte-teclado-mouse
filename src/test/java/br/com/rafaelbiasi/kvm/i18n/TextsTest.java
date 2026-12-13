@@ -79,7 +79,9 @@ class TextsTest {
                         .filter(p -> Character.isLowerCase(p.charAt(0)))
                         .collect(Collectors.toSet());
         Set<String> settingKeys =
-                Stream.concat(Settings.ALL.stream(), Stream.of(Settings.ADAPTER_SEEN))
+                Stream.concat(
+                                Settings.ALL.stream(),
+                                Stream.of(Settings.ADAPTER_SEEN, Settings.SHOW_ADVANCED))
                         .map(s -> s.key)
                         .collect(Collectors.toSet());
         Set<String> missing = new TreeSet<>();

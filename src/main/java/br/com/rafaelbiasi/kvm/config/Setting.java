@@ -39,6 +39,12 @@ public final class Setting<T> {
     /** Opções, para {@link Kind#CHOICE}. */
     public final List<T> choices;
 
+    /**
+     * Opção que dificilmente muda: a janela de configurações só a mostra com as opções avançadas à
+     * vista (RF-164).
+     */
+    public final boolean advanced;
+
     /** Aba: o nome do texto {@code group.<nome>}. */
     private final String group;
 
@@ -56,7 +62,21 @@ public final class Setting<T> {
             List<T> choices,
             Function<String, T> parser,
             Function<T, String> formatter) {
+        this(key, group, limits, defaultValue, kind, choices, parser, formatter, false);
+    }
+
+    private Setting(
+            String key,
+            String group,
+            Supplier<String> limits,
+            T defaultValue,
+            Kind kind,
+            List<T> choices,
+            Function<String, T> parser,
+            Function<T, String> formatter,
+            boolean advanced) {
         this.key = key;
+        this.advanced = advanced;
         this.group = group;
         this.limits = limits != null ? limits : () -> Texts.get("setting." + key + ".limits");
         this.defaultValue = defaultValue;
@@ -64,6 +84,12 @@ public final class Setting<T> {
         this.choices = choices;
         this.parser = parser;
         this.formatter = formatter;
+    }
+
+    /** A mesma configuração, marcada como avançada (RF-164). */
+    Setting<T> advanced() {
+        return new Setting<>(
+                key, group, limits, defaultValue, kind, choices, parser, formatter, true);
     }
 
     public String label() {

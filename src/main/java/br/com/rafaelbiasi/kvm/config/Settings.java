@@ -95,51 +95,54 @@ public final class Settings {
                     s -> s);
     public static final Setting<Integer> BAUD =
             new Setting<>(
-                    "velocidade",
-                    CONNECTION,
-                    null,
-                    115200,
-                    Setting.Kind.BAUD,
-                    BAUDS,
-                    s -> {
-                        try {
-                            int v = Integer.parseInt(s);
-                            if (v > 0) {
-                                return v;
-                            }
-                        } catch (NumberFormatException e) {
-                            // Explicado abaixo.
-                        }
-                        throw new IllegalArgumentException(Texts.get("setting.velocidade.invalid"));
-                    },
-                    String::valueOf);
+                            "velocidade",
+                            CONNECTION,
+                            null,
+                            115200,
+                            Setting.Kind.BAUD,
+                            BAUDS,
+                            s -> {
+                                try {
+                                    int v = Integer.parseInt(s);
+                                    if (v > 0) {
+                                        return v;
+                                    }
+                                } catch (NumberFormatException e) {
+                                    // Explicado abaixo.
+                                }
+                                throw new IllegalArgumentException(
+                                        Texts.get("setting.velocidade.invalid"));
+                            },
+                            String::valueOf)
+                    .advanced();
     public static final Setting<Integer> ADDRESS =
-            Setting.integer("endereco", CONNECTION, "", 0, 0, 254);
+            Setting.integer("endereco", CONNECTION, "", 0, 0, 254).advanced();
     public static final Setting<Boolean> CONNECT_ON_START =
             Setting.toggle("conectar.ao.iniciar", CONNECTION, true);
     public static final Setting<Boolean> AUTO_LOCATE =
             Setting.toggle("localizar.automaticamente", CONNECTION, true);
     public static final Setting<List<String>> EXCLUDED_PORTS =
-            new Setting<>(
-                    "portas.excluidas",
-                    CONNECTION,
-                    null,
-                    List.of(),
-                    Setting.Kind.PORT_LIST,
-                    List.of(),
-                    s ->
-                            s.isBlank()
-                                    ? List.of()
-                                    : Arrays.stream(s.split("[,;\\s]+"))
-                                            .filter(p -> !p.isBlank())
-                                            .map(PORT::parse)
-                                            .distinct()
-                                            .toList(),
-                    l -> String.join(", ", l));
+            new Setting<List<String>>(
+                            "portas.excluidas",
+                            CONNECTION,
+                            null,
+                            List.of(),
+                            Setting.Kind.PORT_LIST,
+                            List.of(),
+                            s ->
+                                    s.isBlank()
+                                            ? List.of()
+                                            : Arrays.stream(s.split("[,;\\s]+"))
+                                                    .filter(p -> !p.isBlank())
+                                                    .map(PORT::parse)
+                                                    .distinct()
+                                                    .toList(),
+                            l -> String.join(", ", l))
+                    .advanced();
     public static final Setting<Boolean> AUTO_RECONNECT =
             Setting.toggle("reconectar", CONNECTION, true);
     public static final Setting<Integer> RECONNECT_SECONDS =
-            Setting.integer("reconectar.intervalo", CONNECTION, "s", 5, 1, 300);
+            Setting.integer("reconectar.intervalo", CONNECTION, "s", 5, 1, 300).advanced();
 
     public static final Setting<ScreenLayout> SCREENS =
             new Setting<>(
@@ -152,9 +155,9 @@ public final class Settings {
                     ScreenLayout::parse,
                     ScreenLayout::format);
     public static final Setting<Reach> ABSOLUTE_REACH =
-            Setting.choice("remoto.alcance", PORTALS, Reach.PRIMARY);
+            Setting.choice("remoto.alcance", PORTALS, Reach.PRIMARY).advanced();
     public static final Setting<Integer> EXTRA_PUSH =
-            Setting.integer("remoto.empurrao", PORTALS, "px", 50, 0, 1000);
+            Setting.integer("remoto.empurrao", PORTALS, "px", 50, 0, 1000).advanced();
     public static final Setting<Side> SIDE = Setting.choice("remoto.lado", PORTALS, Side.LEFT);
     public static final Setting<PortalEdges.Scope> PORTAL_SCOPE =
             Setting.choice("portal.bordas", PORTALS, PortalEdges.Scope.ALL);
@@ -187,15 +190,15 @@ public final class Settings {
                     l -> String.join(",", l.stream().map(String::valueOf).toList()));
 
     public static final Setting<Boolean> DISARM_ON_MONITORS =
-            Setting.toggle("desarmar.monitores", PORTALS, true);
+            Setting.toggle("desarmar.monitores", PORTALS, true).advanced();
     public static final Setting<Boolean> RESTORE_ON_SESSION =
-            Setting.toggle("restaurar.sessao", PORTALS, true);
+            Setting.toggle("restaurar.sessao", PORTALS, true).advanced();
     public static final Setting<Integer> CORNER =
-            Setting.integer("portal.extremidades", PORTALS, "px", 8, 0, 200);
+            Setting.integer("portal.extremidades", PORTALS, "px", 8, 0, 200).advanced();
     public static final Setting<Integer> READY_DISTANCE =
-            Setting.integer("portal.afastamento", PORTALS, "px", 32, 2, 500);
+            Setting.integer("portal.afastamento", PORTALS, "px", 32, 2, 500).advanced();
     public static final Setting<Integer> RETURN_INSET =
-            Setting.integer("portal.retorno", PORTALS, "px", 12, 1, 499);
+            Setting.integer("portal.retorno", PORTALS, "px", 12, 1, 499).advanced();
 
     /** Brilho na borda dos dois computadores ao se aproximar dela (RF-150 a RF-152). */
     public static final Setting<Boolean> GLOW = Setting.toggle("portal.brilho", PORTALS, true);
@@ -213,32 +216,35 @@ public final class Settings {
             Setting.color("portal.brilho.cor.remoto", PORTALS, 0x3AA0FF);
 
     public static final Setting<Integer> GLOW_CONCENTRATION =
-            Setting.integer("portal.brilho.concentracao", PORTALS, "concentration", 75, 0, 100);
+            Setting.integer("portal.brilho.concentracao", PORTALS, "concentration", 75, 0, 100)
+                    .advanced();
     public static final Setting<Integer> GLOW_THICKNESS =
             Setting.integer(
-                    "portal.brilho.espessura",
-                    PORTALS,
-                    "px",
-                    12,
-                    Glow.Look.MIN_THICKNESS,
-                    Glow.Look.MAX_THICKNESS);
+                            "portal.brilho.espessura",
+                            PORTALS,
+                            "px",
+                            12,
+                            Glow.Look.MIN_THICKNESS,
+                            Glow.Look.MAX_THICKNESS)
+                    .advanced();
     public static final Setting<Integer> GLOW_DISTANCE =
-            Setting.integer("portal.brilho.distancia", PORTALS, "px", 64, 8, Glow.MAX_REACH);
+            Setting.integer("portal.brilho.distancia", PORTALS, "px", 64, 8, Glow.MAX_REACH)
+                    .advanced();
 
     public static final Setting<Double> SENSITIVITY =
             Setting.decimal("mouse.sensibilidade", INPUT, "", 1, 0.1, 10);
     public static final Setting<Integer> WHEEL_STEPS =
-            Setting.integer("mouse.roda.passos", INPUT, "", 1, 1, 10);
+            Setting.integer("mouse.roda.passos", INPUT, "", 1, 1, 10).advanced();
     public static final Setting<WheelDirection> WHEEL_DIRECTION =
             Setting.choice("mouse.roda.sentido", INPUT, WheelDirection.NORMAL);
     public static final Setting<Extra> SIDE_BUTTONS =
-            Setting.choice("mouse.laterais", INPUT, Extra.EQUIVALENT);
+            Setting.choice("mouse.laterais", INPUT, Extra.EQUIVALENT).advanced();
     public static final Setting<Extra> HORIZONTAL_WHEEL =
-            Setting.choice("mouse.roda.horizontal", INPUT, Extra.EQUIVALENT);
+            Setting.choice("mouse.roda.horizontal", INPUT, Extra.EQUIVALENT).advanced();
     public static final Setting<MotionMode> MOTION_MODE =
-            Setting.choice("mouse.fontes.posicao", INPUT, MotionMode.AUTO);
+            Setting.choice("mouse.fontes.posicao", INPUT, MotionMode.AUTO).advanced();
     public static final Setting<MediaTarget> MEDIA_TARGET =
-            Setting.choice("teclado.multimidia", INPUT, MediaTarget.REMOTE);
+            Setting.choice("teclado.multimidia", INPUT, MediaTarget.REMOTE).advanced();
     public static final Setting<Boolean> SYNC_LOCKS = Setting.toggle("teclado.travas", INPUT, true);
     public static final Setting<Hotkey> HOTKEY_EMERGENCY = hotkey("atalho.emergencia", 0x7B, true);
     public static final Setting<Hotkey> HOTKEY_TOGGLE = hotkey("atalho.alternar", 0x7A, false);
@@ -257,15 +263,16 @@ public final class Settings {
     public static final Setting<Notify> NOTIFICATIONS =
             Setting.choice("app.notificacoes", APP, Notify.FAILURES);
     public static final Setting<Integer> REFRESH_RATE =
-            Setting.integer("app.atualizacoes", APP, "", 10, 1, 60);
+            Setting.integer("app.atualizacoes", APP, "", 10, 1, 60).advanced();
     public static final Setting<Integer> LOG_SIZE =
-            Setting.integer("app.registro", APP, "characters", 24_000, 1_000, 1_000_000);
+            Setting.integer("app.registro", APP, "characters", 24_000, 1_000, 1_000_000).advanced();
     public static final Setting<Boolean> LOG_FILE =
-            Setting.toggle("app.registro.arquivo", APP, false);
+            Setting.toggle("app.registro.arquivo", APP, false).advanced();
     public static final Setting<Integer> LOG_FILE_SIZE =
-            Setting.integer("app.registro.arquivo.tamanho", APP, "KB", 1_024, 16, 102_400);
+            Setting.integer("app.registro.arquivo.tamanho", APP, "KB", 1_024, 16, 102_400)
+                    .advanced();
     public static final Setting<Integer> LOG_FILE_KEEP =
-            Setting.integer("app.registro.arquivo.anteriores", APP, "", 3, 0, 10);
+            Setting.integer("app.registro.arquivo.anteriores", APP, "", 3, 0, 10).advanced();
 
     /** Idioma da interface (RF-149): o do Windows, até o usuário escolher outro. */
     public static final Setting<Language> LANGUAGE =
@@ -279,13 +286,13 @@ public final class Settings {
     public static final Setting<Boolean> CHANNEL_ENABLED =
             Setting.toggle("canal.usar", CHANNEL, true);
     public static final Setting<PointerSpeed> CHANNEL_SPEED =
-            Setting.choice("canal.velocidade", CHANNEL, PointerSpeed.REMOTE);
+            Setting.choice("canal.velocidade", CHANNEL, PointerSpeed.REMOTE).advanced();
     public static final Setting<Integer> CHANNEL_ABSENCE =
-            Setting.integer("canal.ausencia", CHANNEL, "s", 3, 1, 30);
+            Setting.integer("canal.ausencia", CHANNEL, "s", 3, 1, 30).advanced();
     public static final Setting<Integer> CHANNEL_POSITION_WAIT =
-            Setting.integer("canal.posicao.espera", CHANNEL, "ms", 300, 100, 3000);
+            Setting.integer("canal.posicao.espera", CHANNEL, "ms", 300, 100, 3000).advanced();
     public static final Setting<Integer> CHANNEL_BLOCK =
-            Setting.integer("canal.bloco", CHANNEL, "bytes", 16, 16, 63);
+            Setting.integer("canal.bloco", CHANNEL, "bytes", 16, 16, 63).advanced();
 
     /**
      * Copiar e colar em cada sentido, definido só no computador local, que o informa ao computador
@@ -322,23 +329,23 @@ public final class Settings {
     public static final Setting<String> FILES_FOLDER = Setting.folder("arquivos.pasta", CHANNEL);
 
     public static final Setting<Integer> CONNECT_TIMEOUT =
-            Setting.integer("avancado.conexao", ADVANCED, "s", 5, 1, 30);
+            Setting.integer("avancado.conexao", ADVANCED, "s", 5, 1, 30).advanced();
     public static final Setting<Integer> REPLY_TIMEOUT =
-            Setting.integer("avancado.resposta", ADVANCED, "ms", 500, 100, 2000);
+            Setting.integer("avancado.resposta", ADVANCED, "ms", 500, 100, 2000).advanced();
     public static final Setting<Integer> HEALTH_INTERVAL =
-            Setting.integer("avancado.saude", ADVANCED, "ms", 250, 100, 5000);
+            Setting.integer("avancado.saude", ADVANCED, "ms", 250, 100, 5000).advanced();
     public static final Setting<Integer> MAX_PENDING =
-            Setting.integer("avancado.fila", ADVANCED, "", 128, 16, 1024);
+            Setting.integer("avancado.fila", ADVANCED, "", 128, 16, 1024).advanced();
     public static final Setting<Double> CAPTURE_STALL =
-            Setting.decimal("avancado.captura.reacao", ADVANCED, "s", 1.5, 0.5, 5);
+            Setting.decimal("avancado.captura.reacao", ADVANCED, "s", 1.5, 0.5, 5).advanced();
     public static final Setting<Integer> CAPTURE_START =
-            Setting.integer("avancado.captura.inicio", ADVANCED, "s", 10, 1, 60);
+            Setting.integer("avancado.captura.inicio", ADVANCED, "s", 10, 1, 60).advanced();
     public static final Setting<Integer> EXIT_TIMEOUT =
-            Setting.integer("avancado.encerrar", ADVANCED, "s", 3, 0, 10);
+            Setting.integer("avancado.encerrar", ADVANCED, "s", 3, 0, 10).advanced();
     public static final Setting<Integer> MAX_RELATIVE =
-            Setting.integer("avancado.deslocamento", ADVANCED, "units", 127, 1, 127);
+            Setting.integer("avancado.deslocamento", ADVANCED, "units", 127, 1, 127).advanced();
     public static final Setting<ButtonMode> BUTTON_MODE =
-            Setting.choice("avancado.botoes", ADVANCED, ButtonMode.AUTO);
+            Setting.choice("avancado.botoes", ADVANCED, ButtonMode.AUTO).advanced();
 
     public static final List<Setting<?>> ALL =
             List.of(
@@ -422,8 +429,15 @@ public final class Settings {
     public static final Setting<Boolean> ADAPTER_SEEN =
             Setting.toggle("adaptador.conhecido", CONNECTION, false);
 
+    /**
+     * As opções avançadas à vista na janela de configurações (RF-164). Gravado pela própria janela,
+     * mesmo ao cancelar, e não aparece como item dela.
+     */
+    public static final Setting<Boolean> SHOW_ADVANCED =
+            Setting.toggle("janela.avancadas", APP, false);
+
     private static final List<Setting<?>> STORED =
-            Stream.concat(ALL.stream(), Stream.of(ADAPTER_SEEN)).toList();
+            Stream.concat(ALL.stream(), Stream.of(ADAPTER_SEEN, SHOW_ADVANCED)).toList();
 
     private final Path file;
     private final Map<Setting<?>, Object> values = new ConcurrentHashMap<>();
@@ -597,13 +611,26 @@ public final class Settings {
         listeners.add(listener);
     }
 
+    /**
+     * Incompatibilidade entre valores individualmente válidos: a explicação e as configurações que
+     * a resolvem, a primeira delas a mostrar ao usuário (RF-164).
+     */
+    public record Conflict(String message, List<Setting<?>> settings) {}
+
     /** Explica a incompatibilidade entre valores individualmente válidos, ou {@code null}. */
     public static String conflict(Map<Setting<?>, Object> candidate, List<Monitor> monitors) {
+        Conflict c = conflicting(candidate, monitors);
+        return c == null ? null : c.message();
+    }
+
+    /** A incompatibilidade entre valores individualmente válidos, ou {@code null}. */
+    public static Conflict conflicting(Map<Setting<?>, Object> candidate, List<Monitor> monitors) {
         int ready = value(candidate, READY_DISTANCE);
         int corner = value(candidate, CORNER);
         Side side = value(candidate, SIDE);
         if (value(candidate, RETURN_INSET) >= ready) {
-            return Texts.get("settings.conflict.return");
+            return new Conflict(
+                    Texts.get("settings.conflict.return"), List.of(RETURN_INSET, READY_DISTANCE));
         }
         List<String> chosen = value(candidate, MONITORS);
         for (Monitor m : monitors) {
@@ -612,19 +639,20 @@ public final class Settings {
             }
             int depth = side.horizontal() ? m.box().w() : m.box().h();
             if (ready * 2 >= depth || corner * 2 >= m.box().alongLength(side)) {
-                return Texts.get("settings.conflict.monitor", m.name());
+                return new Conflict(
+                        Texts.get("settings.conflict.monitor", m.name()),
+                        ready * 2 >= depth
+                                ? List.of(READY_DISTANCE, RETURN_INSET, MONITORS)
+                                : List.of(CORNER, MONITORS));
             }
         }
-        List<Hotkey> hotkeys =
-                List.of(
-                        value(candidate, HOTKEY_EMERGENCY),
-                        value(candidate, HOTKEY_TOGGLE),
-                        value(candidate, HOTKEY_CAD),
-                        value(candidate, HOTKEY_RECENTER));
-        List<Hotkey> used = hotkeys.stream().filter(h -> !h.none()).toList();
+        List<Setting<Hotkey>> shortcuts =
+                List.of(HOTKEY_EMERGENCY, HOTKEY_TOGGLE, HOTKEY_CAD, HOTKEY_RECENTER);
+        List<Hotkey> used =
+                shortcuts.stream().map(s -> value(candidate, s)).filter(h -> !h.none()).toList();
         return used.stream().collect(Collectors.toSet()).size() == used.size()
                 ? null
-                : Texts.get("settings.conflict.hotkeys");
+                : new Conflict(Texts.get("settings.conflict.hotkeys"), List.copyOf(shortcuts));
     }
 
     @SuppressWarnings("unchecked")
