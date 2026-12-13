@@ -234,6 +234,21 @@ Chegada
 Remoto %d, principal
 
 [TransfersPanel]
+Desligada neste computador
+Desligada no outro computador
+Desligada nas configurações do computador local
+Sem o programa do outro computador
+Aguardando o outro computador
+Ativa: envia e recebe
+Ativa: só envia
+Ativa: só recebe
+Desligado neste computador
+Desligado nas configurações do computador local
+Sem o programa do outro computador
+Aguardando o outro computador
+Ativo: envia e recebe
+Ativo: só envia
+Ativo: só recebe
 Enviar cópia
 Cancelar cópia
 Enviar arquivo...

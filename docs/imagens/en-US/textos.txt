@@ -234,6 +234,21 @@ Arrival
 Remote %d, primary
 
 [TransfersPanel]
+Off on this computer
+Off on the other computer
+Off in the local computer's settings
+Without the other computer's program
+Waiting for the other computer
+Active: sends and receives
+Active: sends only
+Active: receives only
+Off on this computer
+Off in the local computer's settings
+Without the other computer's program
+Waiting for the other computer
+Active: sends and receives
+Active: sends only
+Active: receives only
 Send copy
 Cancel copy
 Send file...
