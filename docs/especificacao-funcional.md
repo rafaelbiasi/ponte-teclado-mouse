@@ -299,6 +299,7 @@ Só o teclado e o mouse do computador local controlam o computador remoto. Assim
   - cada atalho combina ao menos uma modificadora e uma tecla, sem repetir outro atalho nem usar uma combinação reservada pelo Windows;
   - o de emergência pode ser trocado, mas não desativado.
 - **RF-66.** O botão **Liberar controle** tem o mesmo efeito da emergência e está sempre disponível. Ambos levam o computador remoto ao estado neutro, mostram o ponteiro local, no monitor principal, e desarmam os portais. A conexão é mantida.
+- **RF-165.** Cada orientação para soltar teclas e botões, na travessia (RF-33), no retorno pendente (RF-58), na alternância (RF-62) e no reposicionamento (RF-104), fica na janela principal enquanto o que ela pede ainda espera. Ela some quando isso acontece ou é cancelado, quando o controle muda de computador, na falha e ao desconectar; o fim de uma não tira as outras. Com mais de uma à espera, aparece a mais recente; quando ela some, volta a anterior.
 
 ### 4.13 Sessão do Windows e energia
 

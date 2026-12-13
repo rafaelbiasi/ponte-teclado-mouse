@@ -83,17 +83,6 @@ class CrossingTest {
     }
 
     @Test
-    void theReleaseHintIsShownAndDroppedOnce() {
-        assertFalse(crossing.dropReleaseHint());
-        assertTrue(crossing.showReleaseHint());
-        assertFalse(crossing.showReleaseHint(), "já à mostra");
-        assertTrue(crossing.dropReleaseHint());
-        assertTrue(crossing.showReleaseHint());
-        crossing.entering(new Point(0, 0));
-        assertFalse(crossing.dropReleaseHint(), "a ida tira a orientação");
-    }
-
-    @Test
     void fractionsOfAPixelAreKeptForTheNextMove() {
         assertNull(crossing.scaled(1, 0, 0.5));
         assertEquals(new Point(1, 0), crossing.scaled(1, 0, 0.5));
