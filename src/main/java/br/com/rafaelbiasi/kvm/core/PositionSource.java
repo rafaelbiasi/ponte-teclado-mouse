@@ -1,10 +1,12 @@
 package br.com.rafaelbiasi.kvm.core;
 
-import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Fontes de posição durante o controle do computador remoto (RF-52 a RF-54): dispositivos que
@@ -27,10 +29,10 @@ final class PositionSource {
 
     private boolean active;
     private long id;
-    private Point last;
+    private @Nullable Point last;
 
     // Reposicionamento do ponteiro oculto em andamento.
-    private Point warpTarget;
+    private @Nullable Point warpTarget;
     private boolean warpPending;
     private int warpEvents;
     private long warpTime;
@@ -54,7 +56,7 @@ final class PositionSource {
     }
 
     /** Última posição considerada. */
-    Point last() {
+    @Nullable Point last() {
         return last;
     }
 
@@ -67,7 +69,7 @@ final class PositionSource {
      * Posição informada. Devolve o deslocamento a aplicar ou, se a fonte deve ser seguida no modo
      * Proporcional, nulo.
      */
-    Motion next(long source, Point p) {
+    @Nullable Motion next(long source, Point p) {
         if (!active || source != id) {
             if (active) {
                 last = p;
@@ -82,13 +84,15 @@ final class PositionSource {
                 || mode == MotionMode.AUTO && Boolean.FALSE.equals(known)) {
             return null;
         }
+        Point from = Objects.requireNonNull(last, "fonte sem início");
         if (warpPending) {
-            double before = last.distance(warpTarget);
-            if (p.distance(warpTarget) < before / 2 && p.distance(last) > before / 2) {
+            Point warp = Objects.requireNonNull(warpTarget);
+            double before = from.distance(warp);
+            if (p.distance(warp) < before / 2 && p.distance(from) > before / 2) {
                 // Salto até perto do novo lugar: a fonte acompanhou o reposicionamento.
                 warpPending = false;
                 follows.put(source, true);
-                last = warpTarget;
+                from = warp;
             } else if (++warpEvents >= 8
                     && desktop.nanoTime() - warpTime
                             > (Boolean.TRUE.equals(known) ? 2_000 : 600) * MILLI) {
@@ -100,7 +104,7 @@ final class PositionSource {
                 }
             }
         }
-        Motion m = new Motion(p.x() - last.x(), p.y() - last.y());
+        Motion m = new Motion(p.x() - from.x(), p.y() - from.y());
         last = p;
         return m;
     }

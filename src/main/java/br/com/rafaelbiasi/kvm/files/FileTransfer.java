@@ -1,6 +1,6 @@
 package br.com.rafaelbiasi.kvm.files;
 
-import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.channel.Message.FileStatus;
@@ -22,7 +22,9 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Envio de arquivos entre os dois computadores (RF-158 a RF-163), igual nos dois papéis e sem
@@ -132,32 +134,32 @@ public final class FileTransfer {
     private final SecureRandom random = new SecureRandom();
 
     /** Outra ponta, se as duas suportarem os arquivos. */
-    private volatile Endpoint peer;
+    private volatile @Nullable Endpoint peer;
 
     /** Muda a cada conexão, também da mesma ponta, para reoferecer o arquivo (RF-161). */
     private volatile int generation;
 
     /** O que a outra ponta permite, nesta conexão. */
-    private volatile Message.FileRules peerRules;
+    private volatile Message.@Nullable FileRules peerRules;
 
     /**
      * No computador remoto, a última escolha recebida do computador local. Fica de uma conexão para
      * outra: esquecê-la numa queda do cabo cancelaria o que estava a caminho, em vez de retomá-lo
      * (RF-161). O computador local confere a própria escolha antes de enviar ou de aceitar.
      */
-    private volatile Message.FileRules localRules;
+    private volatile Message.@Nullable FileRules localRules;
 
-    private volatile Prepared requested;
+    private volatile @Nullable Prepared requested;
     private volatile boolean cancelRequested;
     private volatile boolean stopped;
     private volatile Status current;
 
     // Usados só pela thread dos arquivos.
-    private Sending sending;
-    private Receiving receiving;
-    private Message.FileRules sentRules;
+    private @Nullable Sending sending;
+    private @Nullable Receiving receiving;
+    private Message.@Nullable FileRules sentRules;
     private int rulesSentIn = -1;
-    private String last;
+    private @Nullable String last;
 
     /** Resultado das últimas recebidas, para uma oferta repetida depois de uma queda. */
     private final Map<Long, FileStatus> finished =
@@ -214,7 +216,7 @@ public final class FileTransfer {
         peer = e;
     }
 
-    public void disconnected(Endpoint e) {
+    public void disconnected(@Nullable Endpoint e) {
         if (e != null && e == peer) {
             peer = null;
             peerRules = null;
@@ -348,7 +350,7 @@ public final class FileTransfer {
         }
         for (Incoming i; (i = inbox.poll()) != null; ) {
             if (i.from() == p) {
-                handle(i, p, g, mode);
+                handle(i, i.from(), g, mode); // o mesmo p, que aqui não é nulo
             }
         }
         // Desligar o envio ou o recebimento interrompe o que estava em andamento.
@@ -362,7 +364,7 @@ public final class FileTransfer {
         current = compute();
     }
 
-    private void start(Prepared r, Endpoint p, Message.FileRules mode) {
+    private void start(Prepared r, @Nullable Endpoint p, Message.FileRules mode) {
         Message.FileRules rules = peerRules;
         if (sending != null || receiving != null) {
             log.warn(Texts.get("files.busy"));
@@ -400,7 +402,7 @@ public final class FileTransfer {
 
     // ---------------------------------------------------------------- envio
 
-    private void drive(Endpoint p, int g) {
+    private void drive(@Nullable Endpoint p, int g) {
         Sending s = sending;
         if (s == null) {
             return;
@@ -423,7 +425,7 @@ public final class FileTransfer {
         if (s.phase != Phase.SENDING) {
             return;
         }
-        long confirmedWire = s.queuedWire - p.fileUnconfirmed();
+        long confirmedWire = s.queuedWire - p.files().unconfirmed();
         while (!s.queued.isEmpty() && s.queued.peek().wire() <= confirmedWire) {
             Queued q = s.queued.poll();
             confirmedWire -= q.wire();
@@ -439,7 +441,7 @@ public final class FileTransfer {
                 return;
             }
             Endpoint.Packed packed = Endpoint.pack(new Message.FileData(s.id, s.next, chunk));
-            if (!p.sendFile(packed)) {
+            if (!p.files().send(packed)) {
                 return; // sem conexão: continua na próxima
             }
             s.next += chunk.length;
@@ -490,7 +492,7 @@ public final class FileTransfer {
                 log.info(Texts.get("files.sent", name, Throughput.size(s.file.size())));
             }
             default -> {
-                p.cancelFile();
+                p.files().cancel();
                 sending = null;
                 last = Texts.get("files.lastFailed", name);
                 log.warn(Texts.get("files.refused." + a.status().name(), name));
@@ -498,11 +500,11 @@ public final class FileTransfer {
         }
     }
 
-    private void cancelByUser(Endpoint p) {
+    private void cancelByUser(@Nullable Endpoint p) {
         if (sending != null) {
             String name = sending.file.name();
             if (p != null) {
-                p.cancelFile();
+                p.files().cancel();
                 p.send(new Message.FileCancel(sending.id));
             }
             sending = null;
@@ -514,12 +516,13 @@ public final class FileTransfer {
     }
 
     /** O envio não pode continuar: o outro computador descarta o que já recebeu. */
-    private void abortSending(Endpoint p, String reason) {
+    private void abortSending(@Nullable Endpoint p, String reason) {
+        Sending s = Objects.requireNonNull(sending, "sem envio");
         if (p != null) {
-            p.cancelFile();
-            p.send(new Message.FileCancel(sending.id));
+            p.files().cancel();
+            p.send(new Message.FileCancel(s.id));
         }
-        last = Texts.get("files.lastFailed", sending.file.name());
+        last = Texts.get("files.lastFailed", s.file.name());
         sending = null;
         log.warn(reason);
     }
@@ -658,8 +661,8 @@ public final class FileTransfer {
     }
 
     /** O recebimento não pode continuar: o arquivo temporário é apagado. */
-    private void abortReceiving(Endpoint p, FileStatus status, String reason) {
-        Receiving r = receiving;
+    private void abortReceiving(@Nullable Endpoint p, FileStatus status, @Nullable String reason) {
+        Receiving r = Objects.requireNonNull(receiving, "sem recebimento");
         receiving = null;
         discard(r);
         finished.put(r.id, status);
@@ -725,7 +728,9 @@ public final class FileTransfer {
                         case OFFERED -> Texts.get("files.offered", name);
                         case SENDING ->
                                 Texts.get(
-                                        p.filePaused() ? "files.paused" : "files.progress",
+                                        p != null && p.files().paused()
+                                                ? "files.paused"
+                                                : "files.progress",
                                         name,
                                         Throughput.size(s.file.size()),
                                         pct);

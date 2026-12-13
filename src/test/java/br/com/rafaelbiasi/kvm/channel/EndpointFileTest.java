@@ -67,28 +67,28 @@ class EndpointFileTest {
         for (int i = 0; i < 3; i++) {
             Message.FileData p = part(i * Message.FILE_CHUNK, Message.FILE_CHUNK, i);
             parts.add(p);
-            assertTrue(local.endpoint.sendFile(packed(p)));
+            assertTrue(local.endpoint.files().send(packed(p)));
         }
         run(120_000);
         assertEquals(parts, remote.messages);
-        assertEquals(0, local.endpoint.fileUnconfirmed());
+        assertEquals(0, local.endpoint.files().unconfirmed());
     }
 
     @Test
     void clipboardPausesTheFileWhichContinuesAfterIt() { // RF-162, CA-89
         run(1500);
         Message.FileData p = part(0, Message.FILE_CHUNK, 1);
-        local.endpoint.sendFile(packed(p));
+        local.endpoint.files().send(packed(p));
         run(100);
         assertTrue(sent.contains(Segment.FILE), "o arquivo começou");
-        assertTrue(local.endpoint.fileUnconfirmed() > 0);
+        assertTrue(local.endpoint.files().unconfirmed() > 0);
 
         Message.ClipboardText text = new Message.ClipboardText(TestText.noise(3_000, 2));
-        local.endpoint.sendBulk(text);
+        local.endpoint.bulk().send(text);
         sent.clear();
         run(1);
-        assertTrue(local.endpoint.filePaused());
-        while (local.endpoint.bulkUnconfirmed() > 0) {
+        assertTrue(local.endpoint.files().paused());
+        while (local.endpoint.bulk().unconfirmed() > 0) {
             run(1);
         }
         int lastBulk = sent.lastIndexOf(Segment.BULK);
@@ -99,14 +99,14 @@ class EndpointFileTest {
         assertEquals(List.of(text), remote.messages);
 
         run(10_000);
-        assertFalse(local.endpoint.filePaused());
+        assertFalse(local.endpoint.files().paused());
         assertEquals(List.of(text, p), remote.messages, "o arquivo continua sozinho");
     }
 
     @Test
     void fileDoesNotDelayOtherMessages() { // RF-118, RF-162
         run(1500);
-        local.endpoint.sendFile(packed(part(0, Message.FILE_CHUNK, 4)));
+        local.endpoint.files().send(packed(part(0, Message.FILE_CHUNK, 4)));
         run(50);
         Message.Place place = new Message.Place(9, 1, 2);
         local.endpoint.send(place);
@@ -118,7 +118,9 @@ class EndpointFileTest {
     void receiverOfAFileStillSendsItsOwnMessages() { // RF-162
         run(1500);
         for (int i = 0; i < 4; i++) {
-            local.endpoint.sendFile(packed(part(i * Message.FILE_CHUNK, Message.FILE_CHUNK, i)));
+            local.endpoint
+                    .files()
+                    .send(packed(part(i * Message.FILE_CHUNK, Message.FILE_CHUNK, i)));
         }
         run(100);
         // Cada bloco recebido pede uma confirmação, mas elas não ocupam todas as vagas.
@@ -131,13 +133,13 @@ class EndpointFileTest {
     @Test
     void cancelledFileIsDiscardedByThePeer() { // RF-161
         run(1500);
-        local.endpoint.sendFile(packed(part(0, Message.FILE_CHUNK, 5)));
+        local.endpoint.files().send(packed(part(0, Message.FILE_CHUNK, 5)));
         run(30);
-        long before = local.endpoint.fileUnconfirmed();
+        long before = local.endpoint.files().unconfirmed();
         assertTrue(before > 0 && before < Message.FILE_CHUNK, "a caminho: " + before);
-        local.endpoint.cancelFile();
+        local.endpoint.files().cancel();
         Message.FileData other = part(0, 100, 6);
-        local.endpoint.sendFile(packed(other));
+        local.endpoint.files().send(packed(other));
         run(1000);
         assertEquals(List.of(other), remote.messages);
         assertEquals(0, remote.endpoint.invalid());
@@ -148,7 +150,7 @@ class EndpointFileTest {
         run(1500);
         local.endpoint.control(true);
         local.max = 16;
-        local.endpoint.sendFile(packed(part(0, 2_000, 7)));
+        local.endpoint.files().send(packed(part(0, 2_000, 7)));
         sent.clear();
         run(1_000);
         long blocks = sent.stream().filter(k -> k == Segment.FILE).count();
@@ -158,7 +160,7 @@ class EndpointFileTest {
     @Test
     void fileAcksAreGroupedOutsideControlOnly() { // Anexo A.9 e B
         run(1500);
-        local.endpoint.sendFile(packed(part(0, Message.FILE_CHUNK, 8)));
+        local.endpoint.files().send(packed(part(0, Message.FILE_CHUNK, 8)));
         answered.clear();
         run(3_000);
         long fragments = sent.stream().filter(k -> k == Segment.FILE).count();
@@ -169,7 +171,7 @@ class EndpointFileTest {
         local.endpoint.control(true);
         remote.endpoint.control(true);
         local.max = 16;
-        local.endpoint.sendFile(packed(part(0, 2_000, 9)));
+        local.endpoint.files().send(packed(part(0, 2_000, 9)));
         sent.clear();
         answered.clear();
         run(1_000);

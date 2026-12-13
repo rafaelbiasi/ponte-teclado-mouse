@@ -2,17 +2,16 @@ package br.com.rafaelbiasi.kvm.i18n;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.channel.LocalChannel;
+import br.com.rafaelbiasi.kvm.adapter.LocalChannel;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.core.ButtonMode;
 import br.com.rafaelbiasi.kvm.core.ControlState;
-import br.com.rafaelbiasi.kvm.core.Labeled;
 import br.com.rafaelbiasi.kvm.core.MotionMode;
 import br.com.rafaelbiasi.kvm.core.PortalEdges;
 import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
-import br.com.rafaelbiasi.kvm.ui.Theme;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

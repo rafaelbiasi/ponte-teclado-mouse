@@ -11,6 +11,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.ChaCha20ParameterSpec;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Chaves de uma conexão do canal, novas a cada apresentação (RF-141). Uma chave por sentido. As
@@ -147,7 +148,7 @@ final class SessionKeys {
     }
 
     /** {@code null} se a marca não conferir: dado alterado, forjado ou de outra conexão. */
-    byte[] open(int sequence, long number, byte[] sealed, int offset, int length) {
+    byte @Nullable [] open(int sequence, long number, byte[] sealed, int offset, int length) {
         if (length < TAG) {
             return null;
         }
@@ -177,7 +178,7 @@ final class SessionKeys {
     }
 
     /** {@code null} se a marca não conferir. */
-    byte[] openShort(long number, byte[] header, byte[] sealed) {
+    byte @Nullable [] openShort(long number, byte[] header, byte[] sealed) {
         if (sealed.length < SHORT_TAG) {
             return null;
         }

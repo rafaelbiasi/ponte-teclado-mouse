@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.core;
 
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** Destino das mensagens para o computador remoto. Nenhum método espera pelo adaptador (RQ-02). */
 public interface RemoteSink {
@@ -22,7 +23,7 @@ public interface RemoteSink {
      * Intervalos entre movimentos enviados desde a chamada anterior (RF-133); nulo se não houver o
      * bastante.
      */
-    default MotionTimes.Summary takeMotionTimes() {
+    default MotionTimes.@Nullable Summary takeMotionTimes() {
         return null;
     }
 }

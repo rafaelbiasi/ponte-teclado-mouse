@@ -1,8 +1,12 @@
-package br.com.rafaelbiasi.kvm.channel;
+package br.com.rafaelbiasi.kvm.adapter;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.channel.Endpoint;
+import br.com.rafaelbiasi.kvm.channel.EndpointTest;
+import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.channel.TestKeys;
 import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;

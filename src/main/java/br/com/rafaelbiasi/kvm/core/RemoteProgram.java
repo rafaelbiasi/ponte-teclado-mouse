@@ -1,8 +1,10 @@
 package br.com.rafaelbiasi.kvm.core;
 
-import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * O programa do computador remoto visto pelo controle (seção 4.18): as telas que ele informa, a
@@ -15,9 +17,9 @@ final class RemoteProgram {
     private final Settings settings;
     private final EventLog log;
 
-    private RemoteChannel channel;
-    private volatile RemoteInfo info;
-    private Point realPosition;
+    private @Nullable RemoteChannel channel;
+    private volatile @Nullable RemoteInfo info;
+    private @Nullable Point realPosition;
     private boolean realAvailable;
     private long positionTime;
     private boolean placePending;
@@ -33,7 +35,7 @@ final class RemoteProgram {
     }
 
     /** Informações do programa; nulo sem ele. Qualquer thread. */
-    RemoteInfo info() {
+    @Nullable RemoteInfo info() {
         return info;
     }
 
@@ -46,7 +48,7 @@ final class RemoteProgram {
      * O programa conectou ou mudou suas informações, ou, com {@code info} nulo, deixou de
      * responder. Falso se a notícia for de um canal que já não está em uso.
      */
-    boolean changed(RemoteChannel ch, RemoteInfo newInfo, long now, boolean capturing) {
+    boolean changed(RemoteChannel ch, @Nullable RemoteInfo newInfo, long now, boolean capturing) {
         if (newInfo == null && ch != channel) {
             return false;
         }
@@ -137,12 +139,14 @@ final class RemoteProgram {
      */
     void track(RemotePointer pointer, boolean capturing, long now) {
         RemoteInfo r = info;
+        Point real = realPosition;
         boolean fresh = !capturing || now - positionTime <= positionWait();
         boolean wanted =
-                positionsAvailable()
+                r != null
+                        && positionsAvailable()
                         && !r.locked()
                         && realAvailable
-                        && realPosition != null
+                        && real != null
                         && fresh
                         && !proportionalSource;
         if (wanted == pointer.tracking()) {
@@ -153,11 +157,11 @@ final class RemoteProgram {
             if (capturing) {
                 log.info(Texts.get("program.realPositionLost"));
             }
-        } else if (pointer.buttons() == 0) {
+        } else if (pointer.buttons() == 0 && r != null && real != null) { // wanted: os dois existem
             pointer.track(
                     r.pixelsPerUnit(),
                     settings.get(Settings.CHANNEL_SPEED) == Settings.PointerSpeed.ONE_TO_ONE);
-            pointer.real(realPosition);
+            pointer.real(real);
             if (capturing) {
                 log.info(Texts.get("program.realPosition"));
             }
@@ -166,7 +170,7 @@ final class RemoteProgram {
 
     /** Coloca o ponteiro pelo programa (RF-130). */
     void place(Point p, RemotePointer pointer, long now) {
-        placeId = channel.place(p);
+        placeId = Objects.requireNonNull(channel, "sem o programa").place(p);
         placePending = true;
         placeTime = now;
         pointer.placed(p);

@@ -1,7 +1,7 @@
 package br.com.rafaelbiasi.kvm.windows;
 
-import br.com.rafaelbiasi.kvm.StoredData;
 import br.com.rafaelbiasi.kvm.adapter.ActiveLinkFile;
+import br.com.rafaelbiasi.kvm.base.StoredData;
 import com.sun.jna.platform.win32.Kernel32;
 import com.sun.jna.platform.win32.Kernel32Util;
 import com.sun.jna.platform.win32.Tlhelp32;

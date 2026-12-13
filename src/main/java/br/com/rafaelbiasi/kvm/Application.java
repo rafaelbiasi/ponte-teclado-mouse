@@ -2,7 +2,11 @@ package br.com.rafaelbiasi.kvm;
 
 import br.com.rafaelbiasi.kvm.adapter.ActiveLinkFile;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager;
-import br.com.rafaelbiasi.kvm.channel.LocalChannel;
+import br.com.rafaelbiasi.kvm.adapter.LocalChannel;
+import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.base.LogFile;
+import br.com.rafaelbiasi.kvm.base.StoredData;
+import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
@@ -69,7 +73,7 @@ public final class Application {
         settings = new Settings(directory.resolve("configuracoes.properties"));
         // Antes de tudo, para que os avisos da inicialização também cheguem ao arquivo.
         logFile = new LogFile(directory, log);
-        logFile.apply(settings);
+        applyLogFile();
         log.info(Texts.get("app.version", Version.full()));
         marker = new ActiveLinkFile(directory);
         input = new WindowsInput(new SystemEvents());
@@ -188,7 +192,7 @@ public final class Application {
     private void settingsChanged() {
         input.post(controller::settingsChanged);
         log.limit(settings.get(Settings.LOG_SIZE));
-        logFile.apply(settings);
+        applyLogFile();
         boolean wanted = settings.get(Settings.START_WITH_WINDOWS);
         if (wanted != startWithWindows) {
             startWithWindows = wanted;
@@ -317,5 +321,13 @@ public final class Application {
             controller.detach(false);
             cleanUp();
         }
+    }
+
+    /** Aplica as configurações do registro em arquivo (RF-147). */
+    private void applyLogFile() {
+        logFile.configure(
+                settings.get(Settings.LOG_FILE),
+                settings.get(Settings.LOG_FILE_SIZE) * 1024L,
+                settings.get(Settings.LOG_FILE_KEEP));
     }
 }

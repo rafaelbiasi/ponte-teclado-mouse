@@ -333,8 +333,10 @@ Use it on your own computers or with the authorization of whoever is responsible
 
 In `src/main/java/br/com/rafaelbiasi/kvm`:
 
+- `base`: log, version and files written by the application, used by every package
 - `core`: rules for crossing, returning, keyboard, session and monitors, with no dependency on Windows or the adapter
-- `adapter`: CH9329 protocol, send queue, search and reconnection
+- `adapter`: CH9329 protocol, send queue, search and reconnection, and the channel through the adapter on the local
+  computer
 - `channel`: data channel with the remote computer's program (format, acknowledgment and retransmission)
 - `remote`: the remote computer role, with no dependency on Windows
 - `clipboard`: copy and paste through the channel, the same in both roles
@@ -342,6 +344,8 @@ In `src/main/java/br/com/rafaelbiasi/kvm`:
 - `windows`: routing of the keyboard and mouse, pointer, single instance and recovery helper process
 - `i18n`: languages and texts; the translations are in `src/main/resources/br/com/rafaelbiasi/kvm/i18n`
 - `config` and `ui`: settings and interface, with the themes drawn by [FlatLaf](https://www.formdev.com/flatlaf/)
+
+Each package only uses those in the layers below it, which `ArchitectureTest` checks on every build.
 
 The adapter's protocol is in Annex A of the [specification](docs/especificacao-funcional.md), and the channel's, in
 Annex B. Guidelines for coding agents are in [AGENTS.md](AGENTS.md). Comments and technical documentation are in
