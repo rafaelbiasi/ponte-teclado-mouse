@@ -795,7 +795,6 @@ A velocidade de 115200 não é suportada quando o adaptador é alimentado com 3,
 - **Leitura de configuração:** 50 bytes (decimal, ver A.7).
 - **Dados do canal:** o que o programa do computador remoto envia chega em quadros `87`, sem pedido e sem resposta, inclusive entre um comando e sua resposta.
 - **Mensagem sem cabeçalho:** com o mouse em uso, o adaptador pode perder os bytes `57 AB` de um quadro `87`. O que vier até o próximo quadro válido é descartado (RF-73).
-- **Blocos do canal sem esperar a resposta:** sem teclado e mouse a enviar, até 2 blocos do canal (`06`) ficam a caminho, um no fio e outro logo atrás, para que a porta não fique parada entre a resposta de um e o envio do seguinte; com teclado e mouse a enviar, um só. As respostas (`86`) vêm em ordem, antes da resposta de qualquer comando enviado depois, e nunca são tomadas por ela. Uma recusa deixa o canal sem uso na conexão (RF-121). Sem resposta no prazo, a aplicação consulta a situação (`01`): se o adaptador responder, o bloco é reenviado pelo canal (RF-116); se não, é falha (RF-73). Uma resposta de bloco que chegue depois do prazo é ignorada.
 - **Situação espontânea:** quando Num, Caps ou Scroll Lock muda no computador remoto, o adaptador envia a situação (`81`) sem que ela seja pedida. Ela não é resposta ao comando em andamento nem indica falha (observado no equipamento; não consta no manual).
 
 | Motivo | Significado |
@@ -913,14 +912,29 @@ Mouse no ritmo máximo junto com o canal, a 115200:
 | Enviando 63 B a cada 10 movimentos | 248 | 11,7 ms | 1.561 B/s |
 | 63 B nos dois sentidos, com teclas e cliques | 98 | 47,9 ms | 591 B/s enviando, 7.957 B/s recebendo |
 
-Nenhum dos 12.600 eventos de mouse e 500 de teclado dos testes combinados se perdeu. A 115200, com o mouse parado, um texto chega a cerca de 6 KB/s, e com o mouse em uso o envio ao computador remoto fica de 5 a 9 vezes mais lento (RF-136). As estimativas de tempo da aplicação usam 7 KB/s, a vazão medida no sentido serial → USB (RF-159). Esses valores foram medidos com cada bloco esperando a resposta do anterior e com 4 fragmentos sem confirmação; o envio sem esperar a resposta (A.4) e a janela de 8 fragmentos (Anexo B) ainda não foram medidos no equipamento. O teste em laço `filesTravelIntactBothWaysWithoutHurtingTheMouse` (Anexo C.8) mede a vazão de um arquivo de 128 KB em cada sentido. 115200 é o limite do CH9329; a variante CH9329F aceita velocidades maiores, mas não foi testada.
+Nenhum dos 12.600 eventos de mouse e 500 de teclado dos testes combinados se perdeu. A 115200, com o mouse parado, um texto chega a cerca de 6 KB/s, e com o mouse em uso o envio ao computador remoto fica de 5 a 9 vezes mais lento (RF-136). As estimativas de tempo da aplicação usam 7 KB/s, a vazão medida no sentido serial → USB (RF-159). A vazão de um arquivo, com a aplicação, está na tabela abaixo.
+
+**Vazão de um arquivo na aplicação**
+
+Medida em 12/12/2026, a 115200, com os testes em laço (Anexo C.8): um arquivo de 128 KB pouco compressível em cada sentido, com o controle local e o mouse parado. As rodadas de reenvio são as do sentido local → remoto, cada uma depois de 200 ms sem confirmação.
+
+| Forma de envio | Local → remoto | Remoto → local |
+|---|---|---|
+| Anterior: um bloco por vez, com a espera do laço (cerca de 2,6 ms) depois de cada resposta; 4 fragmentos sem confirmação; uma confirmação por fragmento | 4,6 KB/s | 4,0 KB/s |
+| Dois blocos a caminho, sem esperar a resposta, e 8 fragmentos | 1,4 KB/s, com 360 rodadas de reenvio | 7,0 KB/s |
+| Um bloco por vez, logo depois da resposta, e 8 fragmentos | 4,3 KB/s, com 40 rodadas | 6,8 KB/s |
+| O mesmo, com as confirmações acumuladas (Anexo B), **em uso** | 5,5 a 6,0 KB/s, com 8 rodadas | 7,3 KB/s |
+| Dois blocos a caminho, com as confirmações acumuladas | 5,5 KB/s, com 42 rodadas | 7,4 KB/s |
+
+Com dois blocos a caminho, cada bloco leva cerca de 5,6 ms, perto do tempo no fio, mas o adaptador perde cinco vezes mais blocos (item 4 abaixo), e o reenvio anula o ganho. Com um arquivo a caminho durante o controle, 99% dos intervalos entre movimentos ficaram em 10,1 ms, contra 10,6 ms na forma anterior.
 
 **Defeitos observados**
 
 1. **Mensagem sem cabeçalho.** No sentido USB → serial, com o mouse em uso, 4 de 6.014 mensagens de 8 bytes se perderam. Nas três gravadas em detalhe, faltavam os bytes `57 AB`, logo após a confirmação de um movimento, e o quadro terminava com 2 bytes do anterior. Não ocorreu em 5.366 mensagens de 63 bytes, o que não garante que não possa ocorrer. Justifica o RF-116, o RF-121 e o descarte descrito no A.4.
 2. **Travamento do sentido serial → USB.** Ocorreu uma vez, depois de mudar para 115200 e reiniciar o chip por comando (`0F`). O chip confirmava os envios, mas nada chegava ao USB. Após religar o cabo, 7.400 de 7.400 mensagens passaram. A causa não foi determinada; a suspeita é a controladora USB usada no teste ou o próprio reinício por comando, que a aplicação também usa no RF-19 (seção 10, risco 7).
 
-3. **Perda de blocos com os dois sentidos em uso.** Medido em 12/12/2026, a 115200, com os testes em laço (Anexo C.8). Sozinho, o sentido serial → USB não perdeu nenhum de 2.000 blocos, de 16 e 63 bytes, com e sem pausa. Com o computador remoto enviando um bloco de 16 bytes a cada 8 ms, como as posições durante o controle, perderam-se de 10% a 29% dos blocos serial → USB e até 15% dos USB → serial; a cada 30 ms, de 0,5% a 10% e até 17%. O adaptador confirma o envio (`86`) do bloco perdido. A sequência confiável (RF-116) os recupera, com o atraso do reenvio: 40 ms durante o controle e 200 ms fora dele.
+3. **Perda de blocos com os dois sentidos em uso.** Medido em 12/12/2026, a 115200, com os testes em laço (Anexo C.8). Sozinho, o sentido serial → USB não perdeu nenhum de 2.000 blocos, de 16 e 63 bytes, com e sem pausa. Com o computador remoto enviando um bloco de 16 bytes a cada 8 ms, como as posições durante o controle, perderam-se de 10% a 29% dos blocos serial → USB e até 15% dos USB → serial; a cada 30 ms, de 0,5% a 10% e até 17%. O adaptador confirma o envio (`86`) do bloco perdido. A sequência confiável (RF-116) os recupera, com o atraso do reenvio: 40 ms durante o controle e 200 ms fora dele. As confirmações de cada fragmento também ocupam o sentido USB → serial: acumulá-las fora do controle (Anexo B) reduziu as rodadas de reenvio de um arquivo de 40 para 8.
+4. **Perda de blocos enviados sem esperar a resposta.** Medido em 12/12/2026, a 115200, com os testes em laço. Com um bloco do canal (`06`) enviado antes da resposta do anterior, o adaptador responde `86` aos dois, mas perde cerca de cinco vezes mais blocos serial → USB do que com um bloco por vez. Por isso, a aplicação só envia um bloco depois da resposta do anterior, logo em seguida, sem outra espera.
 
 **Ainda não testado:** outros adaptadores, Linux, teclas multimídia a 115200 e uso por horas.
 
@@ -939,7 +953,7 @@ Formato próprio da aplicação, versão `02`, carregado nos dados do comando `0
 
 - **Apresentação**, a cada 0,5 s, aberta: versão (`02`), papel (`01` local, `02` remoto), sessão própria (4 bytes, aleatória a cada execução), última sessão recebida da outra ponta (4 bytes) e recursos (bit 0 monitores, bit 1 posição, bit 2 área de transferência, bit 3 brilho na borda, bit 4 brilho de retorno calculado pelo computador remoto, bit 5 limite de copiar e colar informado pelo computador local, bit 6 monitores de chegada, bit 7 envio de arquivos). As pontas se reconhecem quando cada uma devolve a sessão da outra, e então começa a troca de chaves (B.3); uma sessão nova da outra ponta reinicia o canal.
 - **Dados**: número do fragmento (1 byte) e parte de uma mensagem. Até 8 fragmentos sem confirmação; sem confirmação em 200 ms, ou em 40 ms durante o controle (RF-116), o envio recomeça do primeiro não confirmado.
-- **Confirmação**: número do próximo fragmento esperado. Aberta (`4` e `6`) só durante a troca de chaves; depois, com marca (`8` e `9`), e as abertas são recusadas.
+- **Confirmação**: número do próximo fragmento esperado. Fora do controle, a dos dados de menor prioridade e a dos arquivos são acumuladas: vão a cada 4 fragmentos recebidos em ordem, no fim de uma mensagem ou 30 ms depois do primeiro fragmento ainda não confirmado, pois cada confirmação ocupa o outro sentido do adaptador (Anexo A.9, item 3). Durante o controle, e sempre na sequência dos dados, vão a cada fragmento. Aberta (`4` e `6`) só durante a troca de chaves; depois, com marca (`8` e `9`), e as abertas são recusadas.
 - **Dados de menor prioridade** (`5` e `6`): igual aos dados, em uma sequência própria, que só usa o canal quando nada mais tem a enviar (RF-135). Um fragmento com o bit 1 cancela a mensagem em andamento: a outra ponta descarta o que já recebeu dela.
 - **Arquivos** (`A` e `B`): igual aos dados de menor prioridade, em outra sequência, que só usa o canal quando a deles não tem nada a enviar nem a confirmar (RF-162). A sequência só é usada com a conexão estabelecida, e a confirmação vai sempre com marca.
 - **Posição** (`7`): número de envio (1 byte), a posição cifrada em 7 bytes (X e Y com 3 bytes cada e o último pedido atendido) e a marca de 4 bytes, sem reenvio: 16 bytes no total. Com o bit 1, o mesmo bloco leva o ponto do brilho na borda (B.2, `09`): X e Y com 3 bytes cada e a intensidade.
@@ -1090,4 +1104,4 @@ Preparação: o programa do computador remoto conectado. No computador local, em
 | CA-90 | Enviar uma foto de cerca de 1 MB | Antes de começar, a aplicação avisa que o envio será lento, com o tamanho e o tempo estimado, e só envia depois de **Sim** |
 | Cancelar | Durante um envio, usar **Cancelar arquivo** em um computador; repetir no outro | O envio para nos dois, e o arquivo temporário é apagado |
 
-**Resultado:** ainda não testado com o computador remoto. Os critérios foram conferidos pela simulação do canal, com perdas e quedas (`FileTransferTest` e `EndpointFileTest`).
+**Resultado:** ainda não testado com o computador remoto. Os critérios foram conferidos pela simulação do canal, com perdas e quedas (`FileTransferTest` e `EndpointFileTest`). Nos testes em laço (Anexo C.8), em 12/12/2026, um arquivo de 128 KB chegou idêntico nos dois sentidos, com a vazão do Anexo A.9. O CA-89 não foi atendido por pouco: com um arquivo a caminho durante o controle, 99% dos intervalos entre movimentos ficaram em 10,1 ms.
