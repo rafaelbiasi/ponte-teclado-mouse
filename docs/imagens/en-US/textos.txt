@@ -69,8 +69,8 @@ Maximum block size during control
 Copy and paste from the local computer to the remote one
 Copy and paste from the remote computer to the local one
 Warn and ask for confirmation above (compressed; copy and files)
-Allow sending files from this computer
-Allow receiving files on this computer
+Send files from the local computer to the remote one
+Send files from the remote computer to the local one
 Folder for received files
 
 [Configurações: Advanced]
@@ -241,7 +241,6 @@ Cancel file
 Clipboard
 Files
 Folder:
-The setting could not be saved: %s
 File to send to the other computer
 Could not send %s: %s
 File %s, %s
