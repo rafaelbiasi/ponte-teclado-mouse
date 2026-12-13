@@ -292,6 +292,42 @@ class EndpointTest {
         assertEquals(screens(3), local.messages.getLast());
     }
 
+    /** Uma ponta com os recursos indicados, em vez dos de {@link Side}. */
+    private static void features(Side side, int role, int features) {
+        side.endpoint = new Endpoint(role, features, ABSENCE, TestKeys.of(role), side);
+    }
+
+    @Test
+    void featuresBeyondTheFirstByteReachTheOtherSide() {
+        int both = Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_ARRIVAL;
+        features(local, Endpoint.ROLE_LOCAL, both);
+        features(remote, Endpoint.ROLE_REMOTE, both);
+        run(1500);
+        assertEquals(both, local.endpoint.features());
+        assertEquals(both, remote.endpoint.features());
+    }
+
+    @Test
+    void aPeerWithOnlyTheFirstFeatureByteConnectsWithoutTheOthers() {
+        int both = Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_ARRIVAL;
+        features(local, Endpoint.ROLE_LOCAL, both);
+        features(remote, Endpoint.ROLE_REMOTE, both);
+        // A apresentação das versões anteriores tem 11 bytes.
+        run(
+                1500,
+                remote,
+                local,
+                s -> {
+                    Segment seg = Segment.decode(s);
+                    return seg.kind() == Segment.HELLO
+                            ? new Segment(Segment.HELLO, 0, Arrays.copyOf(seg.body(), 11)).encode()
+                            : s;
+                });
+        assertEquals(Endpoint.State.CONNECTED, local.endpoint.state());
+        assertEquals(Endpoint.FEATURE_SCREENS, local.endpoint.features());
+        assertEquals(0, local.endpoint.invalid());
+    }
+
     @Test
     void otherVersionIsIncompatible() { // RF-113
         byte[] hello =

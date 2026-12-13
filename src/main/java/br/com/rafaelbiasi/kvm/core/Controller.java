@@ -111,14 +111,17 @@ public final class Controller {
     private boolean leftReturnEdge;
 
     // Brilho na borda (RF-150): o mostrado no computador local e o pedido ao remoto.
-    private Consumer<Glow> glowDisplay = g -> {};
+    private GlowDisplay glowDisplay = (g, look) -> {};
     private Glow glowShown;
+    private Glow.Look lookShown;
     private Point remoteSpot;
     private int remoteLevel;
     private int remoteOffResends;
 
     /** O computador remoto acende o próprio brilho da borda de retorno (RF-152). */
     private boolean remoteGlowsItself;
+
+    private final PortalStreak streak = new PortalStreak();
 
     private long sessionEventTime;
     private boolean sessionEverResumed;
@@ -215,6 +218,7 @@ public final class Controller {
         failed = false;
         state = ControlState.LOCAL;
         armed = false;
+        streak.stop();
         if (previous == null || previous.armed()) {
             arm(true); // RF-05 e RF-15
         }
@@ -230,6 +234,7 @@ public final class Controller {
     public void detach(boolean remember) {
         Saved before = saved != null ? saved : sink != null ? new Saved(armed) : null;
         releaseControl();
+        streak.stop();
         glowOff();
         sink = null;
         program.forget();
@@ -266,10 +271,20 @@ public final class Controller {
     }
 
     /**
-     * Recebe o brilho a mostrar na borda do computador local; nulo o apaga (RF-150). Chamado pela
-     * thread de captura, sem esperar.
+     * Brilho na borda do computador local (RF-150). Chamado pela thread de captura, sem esperar.
      */
-    public void onGlow(Consumer<Glow> display) {
+    public interface GlowDisplay {
+        /** Mostra o brilho com a aparência indicada; nulo o apaga. */
+        void glow(Glow glow, Glow.Look look);
+
+        /**
+         * Chegada destacada em {@code at}, junto à borda {@code side} da tela, na cor {@code rgb};
+         * ver PortalStreak.
+         */
+        default void arrived(Side side, Box screen, Point at, int rgb) {}
+    }
+
+    public void onGlow(GlowDisplay display) {
         glowDisplay = display;
     }
 
@@ -282,6 +297,7 @@ public final class Controller {
     public void afterFailure() {
         if (failed) {
             leaveCapture();
+            streak.stop();
             glowOff();
             sink = null;
             program.forget();
@@ -299,6 +315,7 @@ public final class Controller {
             boolean was = armed;
             releaseControl();
             armed = false;
+            streak.stop();
             glowOff();
             if (was) {
                 log.info(Texts.get("controller.disarmed"));
@@ -325,6 +342,7 @@ public final class Controller {
         boolean wasCapturing = capturing;
         releaseControl();
         armed = false;
+        streak.stop();
         if (!wasCapturing && healthy()) {
             send(neutral());
         }
@@ -524,6 +542,7 @@ public final class Controller {
             releaseControl();
             if (!session && settings.get(Settings.DISARM_ON_MONITORS)) {
                 armed = false;
+                streak.stop();
             }
             log.info(
                     Texts.get(
@@ -544,6 +563,7 @@ public final class Controller {
         log.info(Texts.get("controller.session", description));
         suspended = true;
         releaseControl();
+        streak.stop();
         glowOff();
         forgetPressed();
     }
@@ -628,7 +648,7 @@ public final class Controller {
             log.warn(Texts.get("controller.notToggled", Texts.get("controller.situationChanged")));
             return;
         }
-        enterRemote(m, cursor, cursor, pointer.position());
+        enterRemote(m, cursor, cursor, pointer.position(), false);
     }
 
     // ---------------------------------------------------------------- ida
@@ -670,7 +690,7 @@ public final class Controller {
             }
             return false;
         }
-        return enterRemote(m, from, touch, beyond(arrival(m, touch), m, from, x, y));
+        return enterRemote(m, from, touch, beyond(arrival(m, touch), m, from, x, y), true);
     }
 
     /**
@@ -704,8 +724,12 @@ public final class Controller {
         return pointer.layout().entry(settings.get(Settings.ENTRY_SCREENS));
     }
 
-    /** {@code touch} é a posição informada pela fonte no momento da ida. */
-    private boolean enterRemote(Monitor monitor, Point cursor, Point touch, Point destination) {
+    /**
+     * {@code touch} é a posição informada pela fonte no momento da ida; {@code viaPortal}, falso
+     * pelo atalho.
+     */
+    private boolean enterRemote(
+            Monitor monitor, Point cursor, Point touch, Point destination, boolean viaPortal) {
         program.entering(desktop.nanoTime());
         updateTracking();
         boolean viaChannel = pointer.tracking();
@@ -759,6 +783,7 @@ public final class Controller {
             leaveCapture();
             return false;
         }
+        streak.entered(desktop.nanoTime(), viaPortal);
         log.info(
                 Texts.get(
                         "controller.toRemote",
@@ -792,7 +817,14 @@ public final class Controller {
         Point exit = pointer.position();
         boolean real = pointer.tracking();
         handBack(target);
-        Monitor m = monitorAt(target);
+        Monitor m = target == null ? null : monitorAt(target);
+        if (streak.returned(desktop.nanoTime(), !toggled)) {
+            // O texto sai do computador remoto por onde o ponteiro saiu e chega ao local.
+            program.arrival(side.opposite(), exit, PortalStreak.REMOTE_RGB);
+            if (m != null) {
+                glowDisplay.arrived(side, m.box(), target, PortalStreak.LOCAL_RGB);
+            }
+        }
         log.info(
                 m == null
                         ? Texts.get("controller.toLocal")
@@ -1302,11 +1334,11 @@ public final class Controller {
             remoteGlowsItself =
                     program.returnGlow(
                             side.opposite(),
-                            glowLook(settings),
+                            streak.remote(glowLook(settings)),
                             settings.get(Settings.GLOW_DISTANCE));
         } else if (remoteGlowsItself) {
             remoteGlowsItself = false;
-            program.returnGlow(side.opposite(), glowLook(settings), 0);
+            program.returnGlow(side.opposite(), streak.remote(glowLook(settings)), 0);
         }
         return remoteGlowsItself;
     }
@@ -1320,9 +1352,11 @@ public final class Controller {
     }
 
     private void glow(Glow local, Point remote, double strength) {
-        if (!Objects.equals(local, glowShown)) {
+        Glow.Look look = local == null ? null : streak.local(glowLook(settings));
+        if (!Objects.equals(local, glowShown) || !Objects.equals(look, lookShown)) {
             glowShown = local;
-            glowDisplay.accept(local);
+            lookShown = look;
+            glowDisplay.glow(local, look);
         }
         int level = remote == null ? 0 : Math.max(1, (int) Math.round(strength * 255));
         Point spot = level == 0 ? null : remote;
@@ -1335,7 +1369,7 @@ public final class Controller {
     }
 
     /** Cor, concentração e espessura do brilho em vigor (RF-152). */
-    public static Glow.Look glowLook(Settings settings) {
+    private static Glow.Look glowLook(Settings settings) {
         return new Glow.Look(
                 settings.get(Settings.GLOW_COLOR),
                 settings.get(Settings.GLOW_CONCENTRATION),
@@ -1350,7 +1384,7 @@ public final class Controller {
     private void sendGlow() {
         program.glow(
                 side.opposite(),
-                glowLook(settings),
+                streak.remote(glowLook(settings)),
                 entry(),
                 remoteSpot != null ? remoteSpot : new Point(0, 0),
                 remoteLevel);

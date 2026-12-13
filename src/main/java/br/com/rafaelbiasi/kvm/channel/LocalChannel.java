@@ -113,6 +113,7 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
                                 | Endpoint.FEATURE_GLOW
                                 | Endpoint.FEATURE_RETURN_GLOW
                                 | Endpoint.FEATURE_ENTRY_SCREENS
+                                | Endpoint.FEATURE_ARRIVAL
                                 | (clipboard != null
                                         ? Endpoint.FEATURE_CLIPBOARD
                                                 | Endpoint.FEATURE_CLIPBOARD_LIMIT
@@ -429,6 +430,13 @@ public final class LocalChannel implements AdapterLink.DataChannel, RemoteChanne
             returnReach = reach;
         }
         return true;
+    }
+
+    @Override
+    public void arrival(Side facing, Point at, int rgb) {
+        if ((endpoint.features() & Endpoint.FEATURE_ARRIVAL) != 0) {
+            endpoint.send(new Message.Arrival(facing, at.x(), at.y(), rgb));
+        }
     }
 
     /**

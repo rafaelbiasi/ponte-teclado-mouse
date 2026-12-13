@@ -1,8 +1,10 @@
 package br.com.rafaelbiasi.kvm.windows;
 
 import br.com.rafaelbiasi.kvm.channel.Message;
+import br.com.rafaelbiasi.kvm.core.Box;
 import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Point;
+import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
 import com.sun.jna.Memory;
 import com.sun.jna.Native;
@@ -36,6 +38,18 @@ public final class WindowsRemoteDesktop implements RemoteAgent.Desktop {
     @Override
     public void warnings(Consumer<String> warn) {
         this.warn = warn;
+    }
+
+    @Override
+    public void arrival(Side facing, Box screen, Point at, int rgb) {
+        EdgeGlowWindow w;
+        synchronized (this) {
+            if (glow == null) {
+                glow = new EdgeGlowWindow(text -> warn.accept(text));
+            }
+            w = glow;
+        }
+        w.departure(facing, screen, at, rgb);
     }
 
     @Override

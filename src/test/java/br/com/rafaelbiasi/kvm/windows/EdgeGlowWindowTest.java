@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.rafaelbiasi.kvm.core.Glow;
 import br.com.rafaelbiasi.kvm.core.Side;
+import java.awt.Font;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -62,5 +64,82 @@ class EdgeGlowWindowTest {
                 alpha(look, 1.25, 540, 0) > alpha(look, 1, 540, 0),
                 "o raio da concentração também cresce");
         assertEquals(alpha(look, 1.25, 500, 0), alpha(look, 1, 500, 0), "no ponto, igual");
+    }
+
+    // Chegada destacada: fora da especificação de propósito.
+
+    @Test
+    void arrivalTextIsKeptOutOfSightAndDecodesBack() {
+        String text = EdgeGlowWindow.arrivalText();
+        assertEquals(33, text.length());
+        assertEquals(-1607284500, text.hashCode(), "confere o texto sem escrevê-lo aqui");
+    }
+
+    private static int[] arrival(Side side, double shown) {
+        Font font = EdgeGlowWindow.arrivalFont(1);
+        int[] size = EdgeGlowWindow.arrivalSize(font, 1);
+        return EdgeGlowWindow.arrivalPixels(font, 1, side, shown, 0x2D9CFF, size[0], size[1]);
+    }
+
+    private static boolean visible(int[] pixels) {
+        return Arrays.stream(pixels).anyMatch(p -> p >>> 24 != 0);
+    }
+
+    @Test
+    void arrivalTextComesOutOfTheEdge() {
+        for (Side side : Side.values()) {
+            assertFalse(visible(arrival(side, 0)), "ainda além da borda: " + side);
+            assertTrue(visible(arrival(side, 1)), side.toString());
+        }
+    }
+
+    @Test
+    void halfwayOnlyThePartNearTheEdgeShows() {
+        Font font = EdgeGlowWindow.arrivalFont(1);
+        int[] size = EdgeGlowWindow.arrivalSize(font, 1);
+        int w = size[0];
+        int[] p = EdgeGlowWindow.arrivalPixels(font, 1, Side.LEFT, 0.4, 0x2D9CFF, w, size[1]);
+        boolean nearEdge = false;
+        boolean farSide = false;
+        for (int i = 0; i < p.length; i++) {
+            if (p[i] >>> 24 != 0) {
+                nearEdge |= i % w < w / 2;
+                farSide |= i % w > w * 0.7;
+            }
+        }
+        assertTrue(nearEdge);
+        assertFalse(farSide, "o resto do texto ainda não saiu da borda esquerda");
+    }
+
+    @Test
+    void arrivalWaitsForTheDepartureThenComesOutHoldsAndFades() {
+        long lead = EdgeGlowWindow.LEAD_MILLIS;
+        assertEquals(0, EdgeGlowWindow.shown(0, false));
+        assertEquals(0, EdgeGlowWindow.shown(lead, false), "o texto ainda está do outro lado");
+        assertEquals(1, EdgeGlowWindow.shown(lead + EdgeGlowWindow.SLIDE_MILLIS, false));
+        assertEquals(1, EdgeGlowWindow.opacity(EdgeGlowWindow.HOLD_MILLIS, false));
+        assertTrue(EdgeGlowWindow.opacity(EdgeGlowWindow.HOLD_MILLIS + 300, false) < 1);
+        assertEquals(0, EdgeGlowWindow.opacity(EdgeGlowWindow.END_MILLIS, false));
+        assertEquals(EdgeGlowWindow.END_MILLIS, EdgeGlowWindow.end(false));
+    }
+
+    @Test
+    void departureAppearsWaitsAndGoesIntoTheEdgeAsTheArrivalComesOut() {
+        long lead = EdgeGlowWindow.LEAD_MILLIS;
+        long crossed = lead + EdgeGlowWindow.SLIDE_MILLIS;
+        assertEquals(0, EdgeGlowWindow.opacity(0, true));
+        assertEquals(1, EdgeGlowWindow.opacity(EdgeGlowWindow.APPEAR_MILLIS, true));
+        assertEquals(1, EdgeGlowWindow.shown(lead, true));
+        double half = lead + EdgeGlowWindow.SLIDE_MILLIS / 2.0;
+        assertTrue(EdgeGlowWindow.shown((long) half, true) > 0);
+        assertEquals(0, EdgeGlowWindow.shown(crossed, true));
+        assertEquals(crossed, EdgeGlowWindow.end(true), "termina quando o outro lado já saiu");
+    }
+
+    @Test
+    void whatGoesIntoOneEdgeComesOutOfTheOtherAtTheSameTime() {
+        for (long t = 0; t <= EdgeGlowWindow.end(true); t += 25) {
+            assertEquals(1 - EdgeGlowWindow.shown(t, true), EdgeGlowWindow.shown(t, false), 1e-9);
+        }
     }
 }

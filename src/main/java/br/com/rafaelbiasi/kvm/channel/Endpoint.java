@@ -117,6 +117,12 @@ public final class Endpoint {
     /** Envio de arquivos, pela sequência própria (RF-158). */
     public static final int FEATURE_FILES = 128;
 
+    /**
+     * Chegada destacada no computador remoto; ver PortalStreak. Vai no segundo byte de recursos da
+     * apresentação, que as versões anteriores ignoram. Fora da especificação de propósito.
+     */
+    public static final int FEATURE_ARRIVAL = 256;
+
     /** Indicação do bloco avulso: posição disponível. */
     static final int POSITION_AVAILABLE = 1;
 
@@ -582,12 +588,13 @@ public final class Endpoint {
     }
 
     private byte[] hello() {
-        byte[] body = new byte[11];
+        byte[] body = new byte[12];
         body[0] = VERSION;
         body[1] = (byte) role;
         putInt(body, 2, session);
         putInt(body, 6, peerSession);
         body[10] = (byte) features;
+        body[11] = (byte) (features >> 8);
         return new Segment(Segment.HELLO, 0, body).encode();
     }
 
@@ -793,7 +800,7 @@ public final class Endpoint {
         } else if (linked && echoed != session) {
             unlink(events); // a outra ponta recomeçou a apresentação
         }
-        peerFeatures = body[10] & 0xFF;
+        peerFeatures = body[10] & 0xFF | (body.length > 11 ? (body[11] & 0xFF) << 8 : 0);
         if (!linked && echoed == session) {
             link();
         }

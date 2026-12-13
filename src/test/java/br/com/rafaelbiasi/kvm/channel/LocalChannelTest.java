@@ -183,6 +183,33 @@ class LocalChannelTest {
                 .orElseThrow();
     }
 
+    /** O que o computador remoto recebe ao pedir uma chegada destacada. */
+    private static List<Message> arrivalSent(int features) {
+        Pair p = new Pair(115200);
+        p.remote.endpoint =
+                new Endpoint(
+                        Endpoint.ROLE_REMOTE,
+                        features,
+                        3_000 * MILLI,
+                        TestKeys.of(Endpoint.ROLE_REMOTE),
+                        p.remote);
+        p.run(1500);
+        p.channel.arrival(br.com.rafaelbiasi.kvm.core.Side.RIGHT, new Point(1919, 500), 0xFF8A1E);
+        p.run(50);
+        return p.remote.messages.stream().filter(Message.Arrival.class::isInstance).toList();
+    }
+
+    @Test
+    void arrivalGoesOnlyIfTheProgramKnowsIt() {
+        int glow = Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_GLOW;
+        assertEquals(List.of(), arrivalSent(glow), "programa anterior: nada vai");
+        assertEquals(
+                List.of(
+                        new Message.Arrival(
+                                br.com.rafaelbiasi.kvm.core.Side.RIGHT, 1919, 500, 0xFF8A1E)),
+                arrivalSent(glow | Endpoint.FEATURE_ARRIVAL));
+    }
+
     @Test
     void entryScreensGoWithTheGlowOnlyIfTheProgramKnowsThem() { // RF-155, RF-112
         int glow = Endpoint.FEATURE_SCREENS | Endpoint.FEATURE_GLOW;
