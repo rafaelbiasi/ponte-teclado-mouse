@@ -1,19 +1,19 @@
 package br.com.rafaelbiasi.kvm.remote;
 
-import br.com.rafaelbiasi.kvm.EventLog;
-import br.com.rafaelbiasi.kvm.Version;
+import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.core.Box;
 import br.com.rafaelbiasi.kvm.core.Glow;
-import br.com.rafaelbiasi.kvm.core.Labeled;
 import br.com.rafaelbiasi.kvm.core.Point;
 import br.com.rafaelbiasi.kvm.core.Screen;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.files.FileTransfer;
+import br.com.rafaelbiasi.kvm.i18n.Labeled;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
 import java.util.List;

@@ -327,14 +327,18 @@ Use em computadores próprios ou com a autorização do responsável.
 
 Em `src/main/java/br/com/rafaelbiasi/kvm`:
 
+- `base`: registro, versão e arquivos gravados pela aplicação, usados por todos os pacotes
 - `core`: regras de travessia, retorno, teclado, sessão e monitores, sem dependência do Windows ou do adaptador
-- `adapter`: protocolo do CH9329, fila de envio, busca e reconexão
+- `adapter`: protocolo do CH9329, fila de envio, busca e reconexão, e o canal pelo adaptador no computador local
 - `channel`: canal de dados com o programa do computador remoto (formato, confirmação e reenvio)
 - `remote`: o papel de computador remoto, sem dependência do Windows
 - `clipboard`: copiar e colar pelo canal, igual nos dois papéis
 - `files`: envio de arquivos pelo canal, igual nos dois papéis e sem dependência do Windows
 - `windows`: direcionamento do teclado e do mouse, ponteiro, execução única e processo auxiliar de recuperação
+- `i18n`: idiomas e textos; as traduções estão em `src/main/resources/br/com/rafaelbiasi/kvm/i18n`
 - `config` e `ui`: configurações e interface, com os temas desenhados pelo [FlatLaf](https://www.formdev.com/flatlaf/)
+
+Cada pacote só usa os das camadas abaixo dele, o que o `ArchitectureTest` confere a cada build.
 
 O protocolo do adaptador está no Anexo A da [especificação](docs/especificacao-funcional.md), e o do canal, no
 Anexo B. Orientações para agentes de código estão em [AGENTS.md](AGENTS.md).

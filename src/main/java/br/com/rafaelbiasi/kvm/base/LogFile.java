@@ -1,6 +1,5 @@
-package br.com.rafaelbiasi.kvm;
+package br.com.rafaelbiasi.kvm.base;
 
-import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -61,14 +60,6 @@ public final class LogFile {
         this.log = log;
         thread = Thread.ofPlatform().daemon().name("registro").start(this::run);
         log.copyTo(this::offer);
-    }
-
-    /** Aplica as configurações do registro em arquivo. Pode ser chamado de qualquer thread. */
-    public void apply(Settings settings) {
-        configure(
-                settings.get(Settings.LOG_FILE),
-                settings.get(Settings.LOG_FILE_SIZE) * 1024L,
-                settings.get(Settings.LOG_FILE_KEEP));
     }
 
     /** Pode ser chamado de qualquer thread. */

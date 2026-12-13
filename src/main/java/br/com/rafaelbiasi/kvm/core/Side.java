@@ -1,5 +1,7 @@
 package br.com.rafaelbiasi.kvm.core;
 
+import br.com.rafaelbiasi.kvm.i18n.Labeled;
+
 /**
  * Lado do computador remoto em relação aos monitores locais (RF-22). O vetor aponta do local para o
  * remoto.

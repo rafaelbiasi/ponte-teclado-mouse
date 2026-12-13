@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.ui;
 import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import com.formdev.flatlaf.FlatLaf;
 import java.awt.Color;
@@ -20,7 +21,7 @@ class ThemeTest {
     @Test
     void theAutomaticThemeFollowsWindowsAndIsTheDefault() { // RF-157
         assertEquals(Theme.SYSTEM, Settings.THEME.defaultValue);
-        assertNull(Theme.SYSTEM.palette());
+        assertNull(Palette.of(Theme.SYSTEM));
         assertEquals(Theme.LIGHT, Theme.SYSTEM.resolve(false, false));
         assertEquals(Theme.DARK, Theme.SYSTEM.resolve(true, false));
         assertEquals(Theme.HIGH_CONTRAST, Theme.SYSTEM.resolve(false, true));
@@ -34,7 +35,7 @@ class ThemeTest {
     void everyThemeKeepsTheTextReadable() { // RF-157
         List<String> problems = new ArrayList<>();
         for (Theme t : fixed()) {
-            Theme.Palette p = t.palette();
+            Palette p = Palette.of(t);
             double text = t == Theme.HIGH_CONTRAST ? 7 : 4.5;
             check(problems, t, "texto sobre a janela", p.foreground(), p.background(), text);
             check(problems, t, "texto sobre os cartões", p.foreground(), p.surface(), text);
@@ -58,7 +59,7 @@ class ThemeTest {
     @Test
     void eachThemeInstallsItsColors() { // RF-157
         for (Theme t : fixed()) {
-            Theme.Palette p = t.palette();
+            Palette p = Palette.of(t);
             FlatLaf laf = Appearance.lookAndFeel(t);
             UIDefaults d = laf.getDefaults();
             assertEquals(p.dark(), laf.isDark(), t.name());
@@ -79,7 +80,7 @@ class ThemeTest {
 
     private static void check(
             List<String> problems, Theme t, String what, Color a, Color b, double minimum) {
-        double contrast = Theme.Palette.contrast(a, b);
+        double contrast = Palette.contrast(a, b);
         if (contrast < minimum) {
             problems.add(String.format("%s, %s: %.2f (mínimo %.1f)", t, what, contrast, minimum));
         }

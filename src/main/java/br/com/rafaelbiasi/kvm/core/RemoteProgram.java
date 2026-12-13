@@ -1,6 +1,6 @@
 package br.com.rafaelbiasi.kvm.core;
 
-import br.com.rafaelbiasi.kvm.EventLog;
+import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 

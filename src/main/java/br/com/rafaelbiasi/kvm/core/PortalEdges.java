@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.core;
 
+import br.com.rafaelbiasi.kvm.i18n.Labeled;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;

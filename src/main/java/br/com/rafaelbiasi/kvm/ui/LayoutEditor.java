@@ -73,8 +73,8 @@ final class LayoutEditor extends JPanel {
 
     /** Monitor fora da escolha de saída ou de chegada. */
     private static Color leftOutFill() {
-        Theme.Palette p = Appearance.palette();
-        return Theme.Palette.mix(p.surface(), p.foreground(), 0.04);
+        Palette p = Appearance.palette();
+        return Palette.mix(p.surface(), p.foreground(), 0.04);
     }
 
     /** A cor, translúcida, para a faixa da saída até a chegada. */
@@ -416,7 +416,7 @@ final class LayoutEditor extends JPanel {
             int y = py(b.y());
             int w = px(b.right()) - x;
             int h = py(b.bottom()) - y;
-            Theme.Palette p = Appearance.palette();
+            Palette p = Appearance.palette();
             g.setColor(leftOut ? leftOutFill() : fill);
             g.fillRoundRect(x, y, w, h, 6, 6);
             g.setColor(leftOut ? p.muted() : p.border());

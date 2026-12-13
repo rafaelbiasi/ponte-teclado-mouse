@@ -1,9 +1,9 @@
 package br.com.rafaelbiasi.kvm.config;
 
 import br.com.rafaelbiasi.kvm.core.*;
+import br.com.rafaelbiasi.kvm.i18n.Labeled;
 import br.com.rafaelbiasi.kvm.i18n.Language;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
-import br.com.rafaelbiasi.kvm.ui.Theme;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;

@@ -1,8 +1,8 @@
 package br.com.rafaelbiasi.kvm.remote;
 
-import br.com.rafaelbiasi.kvm.EventLog;
-import br.com.rafaelbiasi.kvm.LogFile;
-import br.com.rafaelbiasi.kvm.Version;
+import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.base.LogFile;
+import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Settings;
@@ -60,7 +60,7 @@ public final class RemoteApplication {
         this.eraser = eraser;
         // Antes de tudo, para que os avisos da inicialização também cheguem ao arquivo.
         logFile = new LogFile(directory, log);
-        logFile.apply(settings);
+        applyLogFile();
         log.info(Texts.get("app.version", Version.full()));
         clipboard = new ClipboardSync(settings, log, systemClipboard, true);
         files = new FileTransfer(settings, log, true);
@@ -125,5 +125,13 @@ public final class RemoteApplication {
         erase = true;
         log.info(Texts.get("app.erasing"));
         exit();
+    }
+
+    /** Aplica as configurações do registro em arquivo (RF-147). */
+    private void applyLogFile() {
+        logFile.configure(
+                settings.get(Settings.LOG_FILE),
+                settings.get(Settings.LOG_FILE_SIZE) * 1024L,
+                settings.get(Settings.LOG_FILE_KEEP));
     }
 }
