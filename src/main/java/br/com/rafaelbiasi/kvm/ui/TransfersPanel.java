@@ -9,11 +9,13 @@ import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.FontMetrics;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -27,10 +29,33 @@ import javax.swing.SwingWorker;
 /**
  * Copiar e colar e arquivos, cada um com a sua situação, barra de progresso e cancelamento
  * (RF-163). Acima do limite, o envio só começa depois de o usuário confirmar o aviso de que será
- * lento (RF-159). No papel de computador remoto, mostra também o que este computador permite com
- * arquivos e a pasta dos recebidos, que são dele (RF-158).
+ * lento (RF-159). No papel de computador remoto, mostra também a pasta dos arquivos recebidos, que
+ * é dele (RF-160).
  */
 final class TransfersPanel {
+    /**
+     * Situações que ficam na tela enquanto nada é enviado: cabem inteiras, e a janela se alarga
+     * para elas. As outras, como o progresso e os erros, não alargam a janela; o texto completo
+     * fica na dica.
+     */
+    static final List<String> STEADY =
+            List.of(
+                    "clipboard.offHere",
+                    "clipboard.offThere",
+                    "clipboard.offOnLocal",
+                    "clipboard.noProgram",
+                    "clipboard.waitingPeer",
+                    "clipboard.both",
+                    "clipboard.sendOnly",
+                    "clipboard.receiveOnly",
+                    "files.offHere",
+                    "files.offOnLocal",
+                    "files.noProgram",
+                    "files.waitingPeer",
+                    "files.both",
+                    "files.sendOnly",
+                    "files.receiveOnly");
+
     private final Component owner;
     private final ClipboardSync clipboard;
     private final FileTransfer files;
@@ -77,6 +102,17 @@ final class TransfersPanel {
         return b;
     }
 
+    /** Largura das situações de {@link #STEADY} no idioma em uso; as mais longas não alargam. */
+    static Dimension statusSize(JLabel text) {
+        FontMetrics m = text.getFontMetrics(text.getFont());
+        int width = 0;
+        for (String key : STEADY) {
+            width = Math.max(width, m.stringWidth(Texts.get(key)));
+        }
+        Insets in = text.getInsets();
+        return new Dimension(width + in.left + in.right + 4, m.getHeight() + 4);
+    }
+
     private void row(int y, String title, JLabel text, JProgressBar bar, JButton... buttons) {
         GridBagConstraints c = new GridBagConstraints();
         c.gridy = y;
@@ -85,9 +121,7 @@ final class TransfersPanel {
         panel.add(Appearance.muted(title), c);
         c.weightx = 1;
         c.fill = GridBagConstraints.HORIZONTAL;
-        // O texto não deve alargar a janela; o completo fica na dica.
-        text.setPreferredSize(
-                new Dimension(10, text.getFontMetrics(text.getFont()).getHeight() + 4));
+        text.setPreferredSize(statusSize(text));
         panel.add(text, c);
         c.weightx = 0;
         c.fill = GridBagConstraints.NONE;
