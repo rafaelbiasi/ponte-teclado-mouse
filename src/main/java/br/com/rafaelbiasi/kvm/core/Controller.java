@@ -49,7 +49,7 @@ public final class Controller {
     private volatile RemotePointer pointer;
     private Side side;
     private PortalEdges portals;
-    private String pointerKey = "";
+    private PointerKey pointerKey;
     private boolean geometryPending;
 
     /** Etapa da ida e da volta (RF-31 e RF-57). */
@@ -71,10 +71,8 @@ public final class Controller {
     private final CalibrationMoves calibration;
     private final PositionSource source;
 
-    // Botões e rodas durante o controle do computador remoto.
-    private int physicalButtons;
-    private int wheelRest;
-    private int horizontalRest;
+    /** Botões e rodas durante o controle do computador remoto. */
+    private final RemoteMouse mouse = new RemoteMouse();
 
     /** Teclas e botões retidos até a soltura: já não pertencem a nenhum dos computadores. */
     private final Drain drain = new Drain();
@@ -405,18 +403,23 @@ public final class Controller {
                         settings.get(Settings.PORTAL_SCOPE),
                         settings.get(Settings.MONITORS),
                         settings.get(Settings.CORNER));
-        String key = pointerKey();
+        PointerKey key = pointerKey();
         if (sink == null || !key.equals(pointerKey)) {
             pointerKey = key;
             pointer = newPointer();
         }
     }
 
-    private String pointerKey() {
-        return program.layout().format()
-                + side
-                + program.absoluteReachesAll()
-                + settings.get(Settings.BUTTON_MODE);
+    /** O que define o ponteiro do computador remoto: se mudar, ele é refeito. */
+    private record PointerKey(
+            String layout, Side side, boolean absoluteReachesAll, ButtonMode buttons) {}
+
+    private PointerKey pointerKey() {
+        return new PointerKey(
+                program.layout().format(),
+                side,
+                program.absoluteReachesAll(),
+                settings.get(Settings.BUTTON_MODE));
     }
 
     private RemotePointer newPointer() {
@@ -448,7 +451,7 @@ public final class Controller {
      * e RF-126).
      */
     private void applyRemoteGeometry() {
-        String key = pointerKey();
+        PointerKey key = pointerKey();
         if (sink == null || key.equals(pointerKey)) {
             return;
         }
@@ -701,8 +704,7 @@ public final class Controller {
         origin = monitor;
         crossing.entering(cursor);
         togglePending = false;
-        wheelRest = 0;
-        horizontalRest = 0;
+        mouse.resetWheels();
         source.start(touch);
         glow.off();
         hints.clear();
@@ -882,8 +884,7 @@ public final class Controller {
         desktop.showCursor();
         desktop.captureMotion(false);
         program.controlActive(false);
-        drain.hold(keyboard.clear(), physicalButtons, desktop.nanoTime());
-        physicalButtons = 0;
+        drain.hold(keyboard.clear(), mouse.release(), desktop.nanoTime());
         crossing.left();
         hints.clear();
         synchronized (failureLock) {
@@ -905,9 +906,7 @@ public final class Controller {
 
     private boolean nothingPressed() {
         return drain.empty()
-                && (capturing
-                        ? keyboard.idle() && physicalButtons == 0
-                        : !desktop.anythingPressed());
+                && (capturing ? keyboard.idle() && mouse.idle() : !desktop.anythingPressed());
     }
 
     private void afterRelease() {
@@ -1045,9 +1044,7 @@ public final class Controller {
         if (!capturing) {
             return false;
         }
-        int before = physicalButtons;
-        physicalButtons = down ? before | mask : before & ~mask;
-        if (physicalButtons == before) {
+        if (!mouse.button(mask, down)) {
             return true;
         }
         if (mask <= 4) {
@@ -1066,9 +1063,7 @@ public final class Controller {
         if (!capturing) {
             return false;
         }
-        wheelRest += delta * settings.get(Settings.WHEEL_STEPS);
-        int steps = wheelRest / 120;
-        wheelRest %= 120;
+        int steps = mouse.wheel(delta * settings.get(Settings.WHEEL_STEPS));
         if (steps != 0) {
             boolean inverted =
                     settings.get(Settings.WHEEL_DIRECTION) == Settings.WheelDirection.INVERTED;
@@ -1085,9 +1080,7 @@ public final class Controller {
         if (settings.get(Settings.HORIZONTAL_WHEEL) == Settings.Extra.IGNORE) {
             return true;
         }
-        horizontalRest += delta;
-        int steps = horizontalRest / 120;
-        horizontalRest %= 120;
+        int steps = mouse.horizontal(delta);
         if (steps != 0) {
             Report.Keyboard current = keyboard.current();
             send(
