@@ -630,7 +630,7 @@ A janela principal é atualizada cerca de 10 vezes por segundo ⚙.
 | **Ações** | **Enviar Ctrl+Alt+Del**, **Reposicionar ponteiro**, **Iniciar movimento automático** (RF-169), **Calibrar monitores**, **Velocidade do adaptador** e **Configurações** |
 | **Registro** | Eventos com horário, do mais antigo ao mais recente, rolando automaticamente |
 
-A janela **Configurações** reúne os itens da seção 5, com as abas à esquerda, uma para cada parte da seção, o editor visual do RF-22, a escolha **Mostrar opções avançadas** (RF-164) e o botão **Apagar dados e encerrar** (RF-148).
+A janela **Configurações** reúne os itens da seção 5, com as abas à esquerda, uma para cada parte da seção, sempre em uma coluna: a janela não fica mais baixa que a lista delas. Reúne também o editor visual do RF-22, a escolha **Mostrar opções avançadas** (RF-164) e o botão **Apagar dados e encerrar** (RF-148).
 
 **Disponibilidade dos controles**
 

@@ -5,8 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import java.util.List;
 import java.util.Map;
+import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
+import javax.swing.LookAndFeel;
+import javax.swing.UIManager;
 import org.junit.jupiter.api.Test;
 
 class SettingsDialogTest {
@@ -41,5 +47,31 @@ class SettingsDialogTest {
         assertTrue(SettingsDialog.helpText(Settings.READY_DISTANCE).endsWith(note));
         assertTrue(SettingsDialog.helpText(Settings.SIDE_BUTTONS).endsWith(note));
         assertFalse(SettingsDialog.helpText(Settings.PORT).contains(note));
+    }
+
+    @Test
+    void theTabsFitInOneColumnAtTheMeasuredHeight() throws Exception {
+        LookAndFeel previous = UIManager.getLookAndFeel();
+        try {
+            for (Theme theme : List.of(Theme.LIGHT, Theme.DARK)) {
+                UIManager.setLookAndFeel(Appearance.lookAndFeel(theme));
+                JTabbedPane tabs = SettingsDialog.categories();
+                for (int i = 0; i < 7; i++) {
+                    tabs.addTab("Mouse, teclado e atalhos " + i, new JPanel());
+                }
+                tabs.setSize(800, 1000);
+                int height = SettingsDialog.oneColumnHeight(tabs);
+
+                tabs.setSize(800, height);
+                assertEquals(1, tabs.getTabRunCount(), theme.name());
+                // Justa: um pixel a menos já quebra a lista.
+                tabs.setSize(800, height - 1);
+                assertEquals(2, tabs.getTabRunCount(), theme.name());
+                // Medida com a lista já quebrada, dá o mesmo.
+                assertEquals(height, SettingsDialog.oneColumnHeight(tabs), theme.name());
+            }
+        } finally {
+            UIManager.setLookAndFeel(previous);
+        }
     }
 }

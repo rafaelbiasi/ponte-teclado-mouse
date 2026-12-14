@@ -98,7 +98,7 @@ final class SettingsDialog {
     /** Opções avançadas à vista (RF-164). */
     private final JCheckBox showAdvanced = new JCheckBox();
 
-    private final JTabbedPane tabs = new JTabbedPane(JTabbedPane.LEFT);
+    private final JTabbedPane tabs = categories();
 
     /** Cada aba, pelo nome, com as configurações dela; some se nenhuma estiver à vista. */
     private final Map<String, Tab> groups = new LinkedHashMap<>();
@@ -118,10 +118,6 @@ final class SettingsDialog {
                 new LayoutEditor(
                         app.controller::monitors, this::previewPortals, picks, this::sideDragged);
 
-        // As abas à esquerda, como uma lista de categorias.
-        tabs.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_ALIGNMENT, "leading");
-        tabs.putClientProperty(FlatClientProperties.TABBED_PANE_MINIMUM_TAB_WIDTH, 170);
-        tabs.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_HEIGHT, 36);
         Map<String, JPanel> panels = new LinkedHashMap<>();
         Map<String, List<Setting<?>>> members = new LinkedHashMap<>();
         for (Setting<?> s : Settings.ALL) {
@@ -218,6 +214,9 @@ final class SettingsDialog {
         showAdvanced.setSelected(true);
         showRows();
         dialog.pack();
+        // Nunca mais baixa que a lista das abas, que se quebraria em colunas em uma aba curta.
+        dialog.setMinimumSize(
+                new Dimension(0, dialog.getHeight() - tabs.getHeight() + oneColumnHeight(tabs)));
         dialog.setSize(
                 dialog.getWidth() + UIManager.getInt("ScrollBar.width"),
                 Math.min(dialog.getHeight(), 700));
@@ -314,6 +313,40 @@ final class SettingsDialog {
                         .filter(e -> e.getKey().advanced)
                         .filter(e -> !Objects.equals(e.getValue(), e.getKey().defaultValue))
                         .count();
+    }
+
+    /** As abas à esquerda, como uma lista de categorias. */
+    static JTabbedPane categories() {
+        JTabbedPane tabs = new JTabbedPane(JTabbedPane.LEFT);
+        tabs.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_ALIGNMENT, "leading");
+        tabs.putClientProperty(FlatClientProperties.TABBED_PANE_MINIMUM_TAB_WIDTH, 170);
+        tabs.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_HEIGHT, 36);
+        return tabs;
+    }
+
+    /**
+     * Altura em que as abas cabem todas em uma coluna, com a margem de baixo igual à de cima. A
+     * medida é feita com espaço de sobra, porque, com a lista quebrada, as abas se esticam até o
+     * fim de cada coluna.
+     */
+    static int oneColumnHeight(JTabbedPane tabs) {
+        if (tabs.getTabCount() == 0) {
+            return 0;
+        }
+        Dimension size = tabs.getSize();
+        tabs.setSize(size.width, 10_000);
+        try {
+            int top = Integer.MAX_VALUE;
+            int sum = 0;
+            for (int i = 0; i < tabs.getTabCount(); i++) {
+                Rectangle r = tabs.getBoundsAt(i);
+                top = Math.min(top, r.y);
+                sum += r.height;
+            }
+            return 2 * top + sum;
+        } finally {
+            tabs.setSize(size);
+        }
     }
 
     /**
