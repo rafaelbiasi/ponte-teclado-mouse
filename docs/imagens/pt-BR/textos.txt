@@ -190,7 +190,6 @@ Controle no computador local.
 
 [SettingsDialog]
 Configurações
-leading
 Restaurar todos os padrões
 Opções que dificilmente precisam mudar. Escondidas, continuam valendo; o número indica quantas não estão no padrão.
 Apagar dados e encerrar
@@ -199,6 +198,7 @@ Cancelar
 ScrollBar.width
 Mostrar opções avançadas
 Mostrar opções avançadas (alteradas: %d)
+leading
 Padrão
 foreground: $
 Restaurar o padrão de: %s
