@@ -43,9 +43,18 @@ Motion from position sources
 Target of the media keys
 Synchronize Num, Caps and Scroll Lock
 Emergency shortcut
-Shortcut to switch control
+Shortcut to lock the mouse to the current computer
 Shortcut to send Ctrl+Alt+Del
 Shortcut to recenter the pointer
+
+[Configurações: Mouse jiggler]
+Turn on when the application starts
+Movement
+Custom movement
+Interval
+Fixed interval
+Minimum interval
+Maximum interval
 
 [Configurações: Application]
 Start with Windows
@@ -95,6 +104,7 @@ Send Ctrl+Alt+Del
 Recenter pointer
 Calibrate monitors
 Adapter baud rate
+Start mouse jiggler
 COM100
 monospaced
 h2
@@ -102,6 +112,7 @@ foreground: $
 Release control
 Settings
 Disarm portals
+Stop mouse jiggler
 Connection
 Port
 Baud rate
@@ -117,6 +128,7 @@ Remote monitor
 Remote keyboard
 Virtual position
 Remote program
+Mouse jiggler
 Control released; portals disarmed.
 More than one adapter was found. Which one should be used?
 Could not query the adapter's baud rate.
@@ -128,12 +140,16 @@ Write baud rate %d to the adapter?
 Emergency: %s
 , portals armed
 , portals disarmed
+, pointer locked
 None
 None
 %d, %d (real)
 %d, %d (exact)
 %d, %d (estimated)
 Unknown
+off
+on, waiting for the connection
+on, next in %d s
 %d confirmed, %d pending
 Unknown
 Num %s, Caps %s, Scroll %s
@@ -198,6 +214,7 @@ Help
 <html>
 </html>
 On
+Draw...
 Choose the color
 Ctrl
 Alt
