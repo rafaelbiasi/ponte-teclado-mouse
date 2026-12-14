@@ -20,7 +20,7 @@ dois computadores, nos sentidos permitidos no computador local. O comportamento 
 
 ## Adaptador
 
-![Cabo com o CH340 em uma ponta e o CH9329 na outra](docs/imagens/ligacao.png)
+![Cabo com o CH340 em uma ponta e o CH9329 na outra](docs/imagens/ligacao.jpg)
 
 O adaptador é um cabo USB com dois chips. A ponta **CH340** vai ao computador local e aparece nele como porta serial.
 A ponta **CH9329** vai ao computador remoto, que a reconhece como teclado e mouse USB comuns, sem driver.
@@ -379,7 +379,7 @@ na interface, para que a versão no título não apareça "com alterações". As
 
 Ele monta só as janelas, com as configurações padrão e uma pasta temporária: não usa o adaptador, não captura teclado
 e mouse e pode rodar com a Ponte aberta. As janelas aparecem por alguns segundos, e o registro delas mostra os
-monitores do computador em que o comando roda. `ligacao.png` e `demonstracao.gif` são feitas à mão.
+monitores do computador em que o comando roda. `ligacao.jpg` e `demonstracao.gif` são feitas à mão.
 
 O comando também grava em `textos.txt`, na pasta de cada idioma, os textos que as imagens mostram. Quando a interface passa a
 mostrar outros, ou um ícone muda, os testes avisam no commit e no CI que as imagens estão desatualizadas, sem impedir
@@ -400,6 +400,12 @@ computador ficam bloqueados: nada do que o adaptador digita ou clica chega aos p
 porta e a velocidade vêm das configurações da Ponte, que são só lidas, ou de `-Dkvm.laco.porta=COM3` e
 `-Dkvm.laco.velocidade=115200`. Nada é gravado no adaptador, e a área de transferência não é tocada. O roteiro está no
 Anexo C.8 da [especificação](docs/especificacao-funcional.md).
+
+## Uso de IA
+
+A aplicação foi desenvolvida com a ajuda de IA: o [Claude Code](https://claude.com/claude-code), da Anthropic,
+escreveu código, testes e documentação sob a orientação do autor. Os commits feitos com essa ajuda levam
+`Co-Authored-By: Claude`.
 
 ## Licença
 
