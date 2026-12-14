@@ -33,6 +33,9 @@ baixado na primeira vez para `~/.m2/wrapper`, e precisa só do Java.
 A compilação passa pelo Error Prone, com as opções de `.mvn/jvm.config`: os avisos dele não param o build, os erros
 sim. O `verify` também gera a cobertura dos testes, pelo JaCoCo, em `target/site/jacoco/index.html`.
 
+Ao fazer o merge de um PR na `main`, o workflow `release.yml` publica o `kvm.jar` na release `v<versão do pom.xml>`; se
+ela já existe, a tag passa para o commit do merge e o jar é substituído (veja o CONTRIBUTING).
+
 O último são os testes de aceitação em laço (`src/test/java/.../loopback`, Anexo C.8 da especificação): o adaptador
 real com as duas pontas do cabo neste computador. Não rodam no commit nem no CI; só quando o usuário pedir.
 

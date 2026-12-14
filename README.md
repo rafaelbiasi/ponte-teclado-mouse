@@ -39,6 +39,9 @@ first time: `./mvnw` in PowerShell and Git Bash, `mvnw` in the Command Prompt.
 javaw -jar target/kvm.jar
 ```
 
+Each [release](https://github.com/rafaelbiasi/ponte-teclado-mouse/releases) also comes with a ready-made `kvm.jar`,
+which needs only Java 21.
+
 The class `br.com.rafaelbiasi.kvm.Main` can also be run from the IDE. Only one instance can run at a time.
 
 To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md) (in Portuguese).

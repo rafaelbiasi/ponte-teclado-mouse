@@ -35,6 +35,9 @@ Requer Windows de 64 bits e Java 21. O Maven vem pelo Maven Wrapper, que baixa a
 javaw -jar target/kvm.jar
 ```
 
+Cada [release](https://github.com/rafaelbiasi/ponte-teclado-mouse/releases) também traz o `kvm.jar` pronto, que só
+precisa do Java 21.
+
 Também é possível executar a classe `br.com.rafaelbiasi.kvm.Main` pela IDE. Só pode haver uma execução por vez.
 
 Para contribuir, veja [CONTRIBUTING.md](CONTRIBUTING.md).

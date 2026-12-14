@@ -1,0 +1,59 @@
+name: Release
+
+# Ao fazer o merge de um PR na main, publica o kvm.jar na release da versão do pom.xml (v<versão>).
+# Se a release dessa versão já existe, a tag passa para o commit do merge e o jar é substituído.
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+# Dois merges seguidos não disputam a mesma release.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.pull_request.merged == true
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: zulu
+          java-version: 21
+          cache: maven
+      - run: ./mvnw --batch-mode verify
+      - name: Publicar o kvm.jar
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          $versao = ([xml](Get-Content pom.xml)).project.version
+          $tag = "v$versao"
+          $notas = Join-Path $env:RUNNER_TEMP "notas.md"
+          "kvm.jar gerado do commit $($env:SHA.Substring(0, 7)), no merge do PR #${env:PR_NUMBER}: $env:PR_TITLE" |
+            Set-Content -Encoding utf8 $notas
+
+          gh release view $tag --json tagName *> $null
+          $existe = $LASTEXITCODE -eq 0
+          $PSNativeCommandUseErrorActionPreference = $true
+
+          if ($existe) {
+            gh api --method PATCH "repos/$env:GH_REPO/git/refs/tags/$tag" -f "sha=$env:SHA" -F force=true | Out-Null
+            gh release upload $tag target/kvm.jar --clobber
+            gh release edit $tag --notes-file $notas
+            Write-Output "::notice title=Release $tag::kvm.jar substituído pelo do commit $env:SHA"
+          } else {
+            gh release create $tag target/kvm.jar --target $env:SHA --title "Ponte de Teclado e Mouse $versao" --notes-file $notas
+            Write-Output "::notice title=Release $tag::Release criada com o kvm.jar do commit $env:SHA"
+          }
