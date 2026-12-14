@@ -190,7 +190,6 @@ Control on the local computer.
 
 [SettingsDialog]
 Settings
-leading
 Restore all defaults
 Options that rarely need to change. While hidden, they still apply; the number tells how many are not at their default.
 Erase data and exit
@@ -199,6 +198,7 @@ Cancel
 ScrollBar.width
 Show advanced options
 Show advanced options (changed: %d)
+leading
 Default
 foreground: $
 Restore the default of: %s
