@@ -43,9 +43,18 @@ Movimento de fontes de posição
 Destino das teclas multimídia
 Sincronizar Num, Caps e Scroll Lock
 Atalho de emergência
-Atalho para alternar controle
+Atalho para travar o mouse no computador atual
 Atalho para enviar Ctrl+Alt+Del
 Atalho para reposicionar o ponteiro
+
+[Configurações: Movimento automático]
+Ligar ao iniciar a aplicação
+Movimento
+Movimento personalizado
+Intervalo
+Intervalo fixo
+Intervalo mínimo
+Intervalo máximo
 
 [Configurações: Aplicação]
 Iniciar com o Windows
@@ -95,6 +104,7 @@ Enviar Ctrl+Alt+Del
 Reposicionar ponteiro
 Calibrar monitores
 Velocidade do adaptador
+Iniciar movimento automático
 COM100
 monospaced
 h2
@@ -102,6 +112,7 @@ foreground: $
 Liberar controle
 Configurações
 Desarmar portais
+Parar movimento automático
 Conexão
 Porta
 Velocidade
@@ -117,6 +128,7 @@ Monitor remoto
 Teclado remoto
 Posição virtual
 Programa remoto
+Movimento automático
 Controle liberado; portais desarmados.
 Mais de um adaptador foi encontrado. Qual deles usar?
 Não foi possível consultar a velocidade do adaptador.
@@ -128,12 +140,16 @@ Gravar a velocidade %d no adaptador?
 Emergência: %s
 , portais armados
 , portais desarmados
+, ponteiro travado
 Nenhum
 Nenhum
 %d, %d (real)
 %d, %d (exata)
 %d, %d (estimada)
 Desconhecida
+desligado
+ligado, aguardando a conexão
+ligado, próximo em %d s
 %d confirmados, %d pendentes
 Desconhecido
 Num %s, Caps %s, Scroll %s
@@ -198,6 +214,7 @@ Ajuda
 <html>
 </html>
 Ligado
+Desenhar...
 Escolher a cor
 Ctrl
 Alt
