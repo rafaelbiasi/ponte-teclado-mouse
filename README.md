@@ -23,7 +23,7 @@ The application is available in English, Spanish (Mexico) and Portuguese (Brazil
 
 ## Adapter
 
-![Cable with the CH340 at one end and the CH9329 at the other](docs/imagens/ligacao.png)
+![Cable with the CH340 at one end and the CH9329 at the other](docs/imagens/ligacao.jpg)
 
 The adapter is a USB cable with two chips. The **CH340** end goes to the local computer and shows up there as a serial
 port. The **CH9329** end goes to the remote computer, which recognizes it as an ordinary USB keyboard and mouse, with
@@ -386,7 +386,7 @@ change, so that the version in the title does not show uncommitted changes. The 
 
 It builds only the windows, with the default settings and a temporary folder: it does not use the adapter, does not
 capture the keyboard and mouse and can run with the Bridge open. The windows appear for a few seconds, and their log
-shows the monitors of the computer where the command runs. `ligacao.png` and `demonstracao.gif` are made by hand.
+shows the monitors of the computer where the command runs. `ligacao.jpg` and `demonstracao.gif` are made by hand.
 
 The command also writes to `textos.txt`, in each language's folder, the texts that the images show. When the
 interface starts showing others, or an icon changes, the tests warn on commit and in CI that the images are out of
@@ -407,6 +407,12 @@ are blocked: nothing the adapter types or clicks reaches the open programs. **Es
 come from the Bridge's settings, which are only read, or from `-Dkvm.laco.porta=COM3` and
 `-Dkvm.laco.velocidade=115200`. Nothing is written to the adapter, and the clipboard is not touched. The procedure is
 in Annex C.8 of the [specification](docs/especificacao-funcional.md).
+
+## Use of AI
+
+The application was developed with the help of AI: [Claude Code](https://claude.com/claude-code), from Anthropic,
+wrote code, tests and documentation under the author's direction. The commits made with this help carry
+`Co-Authored-By: Claude`.
 
 ## License
 

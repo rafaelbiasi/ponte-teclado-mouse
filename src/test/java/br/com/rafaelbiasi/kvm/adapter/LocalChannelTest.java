@@ -25,7 +25,14 @@ class LocalChannelTest {
                 List.of(
                         new Message.ScreenInfo(0, 0, 1920, 1080, 100, true, "DISPLAY1", ""),
                         new Message.ScreenInfo(
-                                1920, -360, 2560, 1440, 150, false, "DISPLAY2", "Dell (DELA0B1)")));
+                                1920,
+                                -360,
+                                2560,
+                                1440,
+                                150,
+                                false,
+                                "DISPLAY2",
+                                "Monitor (ABC0001)")));
     }
 
     @Test
@@ -34,7 +41,7 @@ class LocalChannelTest {
         assertEquals(
                 ScreenLayout.parse("0,0,1920,1080,1,principal;1920,-360,2560,1440,1"),
                 info.layout());
-        assertEquals("DISPLAY2, Dell (DELA0B1), escala 150%", info.names().get(1));
+        assertEquals("DISPLAY2, Monitor (ABC0001), escala 150%", info.names().get(1));
         assertTrue(info.acceleration());
     }
 
