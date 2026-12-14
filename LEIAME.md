@@ -404,8 +404,7 @@ Anexo C.8 da [especificação](docs/especificacao-funcional.md).
 ## Uso de IA
 
 A aplicação foi desenvolvida com a ajuda de IA: o [Claude Code](https://claude.com/claude-code), da Anthropic,
-escreveu código, testes e documentação sob a orientação do autor. Os commits feitos com essa ajuda levam
-`Co-Authored-By: Claude`.
+escreveu código, testes e documentação sob a orientação do autor.
 
 ## Licença
 
