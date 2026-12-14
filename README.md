@@ -411,8 +411,7 @@ in Annex C.8 of the [specification](docs/especificacao-funcional.md).
 ## Use of AI
 
 The application was developed with the help of AI: [Claude Code](https://claude.com/claude-code), from Anthropic,
-wrote code, tests and documentation under the author's direction. The commits made with this help carry
-`Co-Authored-By: Claude`.
+wrote code, tests and documentation under the author's direction.
 
 ## License
 
