@@ -15,6 +15,12 @@ O `mvnw` é o Maven Wrapper: baixa a versão do Maven usada pelo projeto na prim
 Prompt de Comando, use `mvnw` sem o `./`. O `./mvnw verify` compila, testa, gera `target/kvm.jar` e falha se algum arquivo Java estiver fora do formato
 (google-java-format, estilo AOSP). Para corrigir a formatação de uma vez, use `./mvnw spotless:apply`.
 
+## Release
+
+Ao fazer o merge de um PR na `main`, o workflow `.github/workflows/release.yml` gera o `kvm.jar` e o publica na release
+`v<versão>`, com a versão do `pom.xml`. Para uma release nova, mude a versão no PR. Se a versão não mudou, a tag dessa
+versão passa para o commit do merge e o `kvm.jar` da release existente é substituído.
+
 ## Hook de commit
 
 Ative uma vez, em cada cópia do repositório:
