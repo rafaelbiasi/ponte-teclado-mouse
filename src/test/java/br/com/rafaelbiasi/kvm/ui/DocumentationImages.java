@@ -175,7 +175,7 @@ class DocumentationImages {
         return app;
     }
 
-    /** A aba aberta, com a altura justa para o conteúdo dela. */
+    /** A aba aberta, com a altura justa para o conteúdo dela e a lista das abas. */
     private BufferedImage settings(MainWindow main, Application app, String tab) throws Exception {
         JDialog dialog =
                 onEdt(() -> {
@@ -191,7 +191,10 @@ class DocumentationImages {
                     JScrollPane scroll = (JScrollPane) tabs.getSelectedComponent();
                     int content = scroll.getViewport().getView().getPreferredSize().height;
                     int extra = content - scroll.getViewport().getHeight() + TAB_MARGIN;
-                    d.setSize(d.getWidth(), d.getHeight() + extra);
+                    // Nunca abaixo do mínimo da janela, que mantém as abas em uma coluna.
+                    d.setSize(
+                            d.getWidth(),
+                            Math.max(d.getMinimumSize().height, d.getHeight() + extra));
                     d.setLocationRelativeTo(main.frame());
                     return d;
                 });
