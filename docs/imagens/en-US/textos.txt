@@ -1,7 +1,7 @@
 # Textos mostrados nas imagens desta pasta, gravados junto com elas pelo gerador:
 #   ./mvnw test -Dtest=DocumentationImages -Dkvm.capturas=true
 # Se o código passar a mostrar outros, os testes avisam que as imagens estão desatualizadas.
-Título: Keyboard and Mouse Bridge 1.0.0
+Título: Keyboard and Mouse Bridge 1.0.1
 
 [Configurações: Connection]
 Port
