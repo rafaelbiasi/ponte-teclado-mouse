@@ -18,8 +18,17 @@ Prompt de Comando, use `mvnw` sem o `./`. O `./mvnw verify` compila, testa, gera
 ## Release
 
 Ao fazer o merge de um PR na `main`, o workflow `.github/workflows/release.yml` gera o `kvm.jar` e o publica na release
-`v<versão>`, com a versão do `pom.xml`. Para uma release nova, mude a versão no PR. Se a versão não mudou, a tag dessa
-versão passa para o commit do merge e o `kvm.jar` da release existente é substituído.
+`v<versão>`, com a versão do `pom.xml`, junto com o `kvm.jar.sha256`, no formato do `sha256sum`; o hash também vai nas
+notas da release. Para uma release nova, mude a versão no PR. Se a versão não mudou, a tag dessa versão passa para o
+commit do merge, e o `kvm.jar` e o `kvm.jar.sha256` da release existente são substituídos juntos. O job de release não
+usa o cache do Maven: um cache gravado pelo workflow de um PR, no mesmo escopo, poderia levar dependências alteradas
+ao jar publicado.
+
+O job de release também confere o SHA-256 do Maven baixado pelo wrapper. A conferência fica só no workflow, e não em
+`.mvn/wrapper/maven-wrapper.properties`, porque o `mvnw` do Git Bash, usado pelo hook de commit, baixa o `.tar.gz` em
+vez do `.zip`, e o wrapper aceita um só hash. Ao mudar a versão do Maven em `distributionUrl`, atualize `MAVEN_URL` e
+`MAVEN_SHA256` no passo **Conferir o Maven** do `release.yml`, com o SHA-256 do `.zip`; senão, a release falha com um
+aviso.
 
 ## Hook de commit
 

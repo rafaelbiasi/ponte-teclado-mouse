@@ -40,7 +40,9 @@ javaw -jar target/kvm.jar
 ```
 
 Each [release](https://github.com/rafaelbiasi/ponte-teclado-mouse/releases) also comes with a ready-made `kvm.jar`,
-which needs only Java 21.
+which needs only Java 21, and with `kvm.jar.sha256`. To check the download, compare the result of
+`Get-FileHash kvm.jar -Algorithm SHA256` (PowerShell) or `certutil -hashfile kvm.jar SHA256` with the hash in that file
+or in the release notes.
 
 The class `br.com.rafaelbiasi.kvm.Main` can also be run from the IDE. Only one instance can run at a time.
 
