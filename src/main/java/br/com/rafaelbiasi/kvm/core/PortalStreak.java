@@ -8,12 +8,13 @@ import org.jspecify.annotations.Nullable;
  * Idas e voltas seguidas pelo portal. {@link #ROUNDS} delas em {@link #WINDOW} ligam as cores
  * próprias do brilho, azul no computador local e laranja no remoto, e a chegada é destacada na
  * borda. Outra sequência igual as desliga, assim como desarmar os portais, a emergência, a
- * liberação, uma falha ou uma mudança de sessão. Nada é gravado.
+ * liberação, uma falha ou uma mudança de sessão. As cores ligam uma vez só em cada execução da
+ * aplicação: depois de desligadas, só voltam quando ela for aberta de novo. Nada é gravado.
  *
  * <p>Fora da especificação e do {@code Texts} de propósito; não documentar.
  */
 final class PortalStreak {
-    static final int ROUNDS = 3;
+    static final int ROUNDS = 5;
     static final long WINDOW = 6_000_000_000L;
     static final int LOCAL_RGB = 0x2D9CFF;
     static final int REMOTE_RGB = 0xFF8A1E;
@@ -25,6 +26,9 @@ final class PortalStreak {
     private @Nullable Long entered;
 
     private boolean on;
+
+    /** As cores já foram ligadas nesta execução; não ligam de novo. */
+    private boolean used;
 
     boolean on() {
         return on;
@@ -39,13 +43,14 @@ final class PortalStreak {
     }
 
     /**
-     * Volta ao computador local; só a pela borda, depois de uma ida pelo portal, conta. Verdadeiro
-     * se as cores acabaram de ser ligadas.
+     * Volta ao computador local; só a pela borda, depois de uma ida pelo portal, conta, e nenhuma
+     * conta depois que as cores ligaram e desligaram. Verdadeiro se as cores acabaram de ser
+     * ligadas.
      */
     boolean returned(long now, boolean viaEdge) {
         Long start = entered;
         entered = null;
-        if (!viaEdge || start == null) {
+        if (!viaEdge || start == null || (used && !on)) {
             rounds.clear();
             return false;
         }
@@ -59,6 +64,7 @@ final class PortalStreak {
         }
         rounds.clear();
         on = !on;
+        used = true;
         return on;
     }
 
