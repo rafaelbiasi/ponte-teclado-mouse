@@ -36,7 +36,9 @@ javaw -jar target/kvm.jar
 ```
 
 Cada [release](https://github.com/rafaelbiasi/ponte-teclado-mouse/releases) também traz o `kvm.jar` pronto, que só
-precisa do Java 21.
+precisa do Java 21, e o `kvm.jar.sha256`. Para conferir o download, compare o resultado de
+`Get-FileHash kvm.jar -Algorithm SHA256` (PowerShell) ou `certutil -hashfile kvm.jar SHA256` com o hash desse arquivo
+ou das notas da release.
 
 Também é possível executar a classe `br.com.rafaelbiasi.kvm.Main` pela IDE. Só pode haver uma execução por vez.
 

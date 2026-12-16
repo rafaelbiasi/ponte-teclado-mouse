@@ -1,7 +1,8 @@
 name: Release
 
-# Ao fazer o merge de um PR na main, publica o kvm.jar na release da versão do pom.xml (v<versão>).
-# Se a release dessa versão já existe, a tag passa para o commit do merge e o jar é substituído.
+# Ao fazer o merge de um PR na main, publica o kvm.jar e o kvm.jar.sha256 na release da versão do
+# pom.xml (v<versão>). Se a release dessa versão já existe, a tag passa para o commit do merge e os
+# dois arquivos são substituídos.
 on:
   pull_request:
     types: [closed]
@@ -27,7 +28,23 @@ jobs:
         with:
           distribution: zulu
           java-version: 21
-          cache: maven
+          # Sem cache: o de um PR, gravado no mesmo escopo, poderia trazer dependências alteradas
+          # para o jar publicado.
+      # O wrapper confere o Maven que baixa só aqui: o mvnw do Git Bash, usado pelo hook de commit,
+      # baixa o .tar.gz, de outro hash, e o wrapper aceita um só (veja o CONTRIBUTING).
+      - name: Conferir o Maven
+        shell: pwsh
+        env:
+          MAVEN_URL: https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.zip
+          MAVEN_SHA256: 5af3b743dd8b876b5c45da33b676251e5f1687712644abb4ee519ca56e1d89ce
+        run: |
+          $arquivo = ".mvn/wrapper/maven-wrapper.properties"
+          $url = (Get-Content -Raw $arquivo | ConvertFrom-StringData).distributionUrl
+          if ($url -ne $env:MAVEN_URL) {
+            Write-Output "::error title=Maven::A versão do Maven mudou ($url). Atualize MAVEN_URL e MAVEN_SHA256 neste passo."
+            exit 1
+          }
+          Add-Content $arquivo "distributionSha256Sum=$env:MAVEN_SHA256"
       - run: ./mvnw --batch-mode verify
       - name: Publicar o kvm.jar
         shell: pwsh
@@ -41,8 +58,17 @@ jobs:
           $versao = ([xml](Get-Content pom.xml)).project.version
           $tag = "v$versao"
           $notas = Join-Path $env:RUNNER_TEMP "notas.md"
-          "kvm.jar gerado do commit $($env:SHA.Substring(0, 7)), no merge do PR #${env:PR_NUMBER}: $env:PR_TITLE" |
-            Set-Content -Encoding utf8 $notas
+
+          # No formato do sha256sum, com LF, para que "sha256sum -c kvm.jar.sha256" também funcione.
+          $hash = (Get-FileHash target/kvm.jar -Algorithm SHA256).Hash.ToLower()
+          $soma = Join-Path $env:RUNNER_TEMP "kvm.jar.sha256"
+          [IO.File]::WriteAllText($soma, "$hash  kvm.jar`n")
+
+          @(
+            "kvm.jar gerado do commit $($env:SHA.Substring(0, 7)), no merge do PR #${env:PR_NUMBER}: $env:PR_TITLE"
+            ""
+            "SHA-256 do kvm.jar: ``$hash``"
+          ) | Set-Content -Encoding utf8 $notas
 
           gh release view $tag --json tagName *> $null
           $existe = $LASTEXITCODE -eq 0
@@ -50,10 +76,11 @@ jobs:
 
           if ($existe) {
             gh api --method PATCH "repos/$env:GH_REPO/git/refs/tags/$tag" -f "sha=$env:SHA" -F force=true | Out-Null
-            gh release upload $tag target/kvm.jar --clobber
+            # O jar e a soma vão juntos, para que nunca fiquem de commits diferentes.
+            gh release upload $tag target/kvm.jar $soma --clobber
             gh release edit $tag --notes-file $notas
             Write-Output "::notice title=Release $tag::kvm.jar substituído pelo do commit $env:SHA"
           } else {
-            gh release create $tag target/kvm.jar --target $env:SHA --title "Ponte de Teclado e Mouse $versao" --notes-file $notas
+            gh release create $tag target/kvm.jar $soma --target $env:SHA --title "Ponte de Teclado e Mouse $versao" --notes-file $notas
             Write-Output "::notice title=Release $tag::Release criada com o kvm.jar do commit $env:SHA"
           }
