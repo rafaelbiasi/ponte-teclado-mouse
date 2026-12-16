@@ -42,10 +42,11 @@ class ControllerStreakTest {
         b.advance(150); // passam os movimentos em trânsito (RF-59)
     }
 
-    private void threeRoundTrips() {
-        roundTrip();
-        roundTrip();
-        roundTrip();
+    /** Uma sequência completa: liga as cores, ou as desliga se já estiverem ligadas. */
+    private void sequence() {
+        for (int i = 0; i < PortalStreak.ROUNDS; i++) {
+            roundTrip();
+        }
     }
 
     /** Cor do brilho nos dois computadores, com o ponteiro perto do portal. */
@@ -63,9 +64,10 @@ class ControllerStreakTest {
     private static final List<Integer> USER = List.of(USER_RGB, USER_RGB);
 
     @Test
-    void threeQuickRoundTripsHighlightTheArrivalAndSetBothColors() {
-        roundTrip();
-        roundTrip();
+    void fiveQuickRoundTripsHighlightTheArrivalAndSetBothColors() {
+        for (int i = 1; i < PortalStreak.ROUNDS; i++) {
+            roundTrip();
+        }
         assertTrue(b.arrivals.isEmpty());
         roundTrip();
         assertEquals(List.of(b.cursor), b.arrivals, "na chegada, onde está o ponteiro");
@@ -74,12 +76,12 @@ class ControllerStreakTest {
 
     @Test
     void theRemoteComputerHighlightsWhereThePointerLeft() {
-        threeRoundTrips();
+        sequence();
         // Computador remoto à esquerda: a borda dele voltada para o local é a direita.
         assertEquals(
                 List.of(List.of(Side.RIGHT, new Point(1919, 500), PortalStreak.REMOTE_RGB)),
                 ch.arrivals);
-        threeRoundTrips();
+        sequence();
         assertEquals(1, ch.arrivals.size(), "desligar não destaca a chegada");
     }
 
@@ -97,18 +99,17 @@ class ControllerStreakTest {
 
     @Test
     void slowRoundTripsChangeNothing() {
-        roundTrip();
-        b.advance(3_000);
-        roundTrip();
-        b.advance(3_000);
-        roundTrip();
+        for (int i = 0; i < 2 * PortalStreak.ROUNDS; i++) {
+            roundTrip();
+            b.advance(1_500); // cinco levam mais de 6 s
+        }
         assertTrue(b.arrivals.isEmpty());
         assertEquals(USER, colorsNearThePortal());
     }
 
     @Test
     void theColorsStayDuringRemoteControl() {
-        threeRoundTrips();
+        sequence();
         b.move(300, 0);
         b.move(-b.cursor.x() - 1, 0);
         assertEquals(ControlState.REMOTE, b.controller.state());
@@ -120,15 +121,27 @@ class ControllerStreakTest {
 
     @Test
     void anotherSequenceBringsTheUserColorBack() {
-        threeRoundTrips();
-        threeRoundTrips();
+        sequence();
+        sequence();
         assertEquals(1, b.arrivals.size(), "desligar não destaca a chegada");
         assertEquals(USER, colorsNearThePortal());
     }
 
     @Test
+    void theColorsTurnOnOnlyOnceWhileTheApplicationIsOpen() {
+        sequence();
+        b.controller.arm(false);
+        b.controller.arm(true);
+        sequence();
+        sequence();
+        assertEquals(1, b.arrivals.size(), "a chegada só é destacada da primeira vez");
+        assertEquals(1, ch.arrivals.size());
+        assertEquals(USER, colorsNearThePortal());
+    }
+
+    @Test
     void disarmingBringsTheUserColorBack() {
-        threeRoundTrips();
+        sequence();
         b.controller.arm(false);
         b.controller.arm(true);
         assertEquals(USER, colorsNearThePortal());
@@ -136,7 +149,7 @@ class ControllerStreakTest {
 
     @Test
     void theEmergencyBringsTheUserColorBack() {
-        threeRoundTrips();
+        sequence();
         b.move(300, 0);
         b.move(-b.cursor.x() - 1, 0);
         b.hotkeyDown(0x7B, 0x58); // Ctrl+Alt+Shift+F12
@@ -149,7 +162,7 @@ class ControllerStreakTest {
 
     @Test
     void releasingControlBringsTheUserColorBack() {
-        threeRoundTrips();
+        sequence();
         b.controller.release("liberação");
         b.controller.arm(true);
         assertEquals(USER, colorsNearThePortal());
@@ -157,7 +170,7 @@ class ControllerStreakTest {
 
     @Test
     void aFailureBringsTheUserColorBack() {
-        threeRoundTrips();
+        sequence();
         b.controller.fail("falha");
         b.controller.afterFailure();
         b.controller.attach(b);
@@ -179,7 +192,7 @@ class ControllerStreakTest {
 
     @Test
     void aSessionChangeBringsTheUserColorBack() {
-        threeRoundTrips();
+        sequence();
         b.controller.sessionEvent("bloqueio");
         b.advance(1_000);
         assertTrue(b.controller.armed());
