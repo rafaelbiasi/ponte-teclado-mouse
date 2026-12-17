@@ -1,6 +1,5 @@
 package br.com.rafaelbiasi.kvm.ui;
 
-import br.com.rafaelbiasi.kvm.Application;
 import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.adapter.SerialTransport;
 import br.com.rafaelbiasi.kvm.config.Setting;
@@ -19,6 +18,7 @@ import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.i18n.Labeled;
 import br.com.rafaelbiasi.kvm.i18n.Language;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import br.com.rafaelbiasi.kvm.local.Application;
 import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.BorderLayout;
 import java.awt.Color;

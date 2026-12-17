@@ -1,6 +1,5 @@
 package br.com.rafaelbiasi.kvm.ui;
 
-import br.com.rafaelbiasi.kvm.Application;
 import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.adapter.AdapterLink;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Parameters;
@@ -17,6 +16,7 @@ import br.com.rafaelbiasi.kvm.core.Monitor;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.core.RemotePointer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import br.com.rafaelbiasi.kvm.local.Application;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.util.UIScale;
 import java.awt.BorderLayout;

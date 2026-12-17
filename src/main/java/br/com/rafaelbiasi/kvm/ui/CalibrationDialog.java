@@ -1,11 +1,11 @@
 package br.com.rafaelbiasi.kvm.ui;
 
-import br.com.rafaelbiasi.kvm.Application;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.Calibration;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import br.com.rafaelbiasi.kvm.local.Application;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.event.WindowAdapter;

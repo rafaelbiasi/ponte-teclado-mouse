@@ -2,7 +2,6 @@ package br.com.rafaelbiasi.kvm.ui;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.Application;
 import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.config.Theme;
@@ -11,6 +10,7 @@ import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Monitor;
 import br.com.rafaelbiasi.kvm.i18n.Language;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import br.com.rafaelbiasi.kvm.local.Application;
 import br.com.rafaelbiasi.kvm.remote.RemoteAgent;
 import br.com.rafaelbiasi.kvm.remote.RemoteApplication;
 import br.com.rafaelbiasi.kvm.windows.WindowsClipboard;

@@ -20,9 +20,10 @@ import org.junit.jupiter.api.Test;
 /**
  * Dependências entre os pacotes do código principal (seção Estrutura do AGENTS.md). Cada pacote só
  * usa os das camadas abaixo dele. Na mesma camada, só dois pares usam um ao outro: {@code core} e
- * {@code config}, porque as configurações guardam tipos do {@code core}; e {@code ui} e a raiz,
- * porque as janelas recebem a {@code Application}, que as cria. Conta qualquer menção a outro
- * pacote, inclusive em nomes completos e em {@code {@link}}.
+ * {@code config}, porque as configurações guardam tipos do {@code core}; e {@code ui}, {@code
+ * local} e a raiz, porque as janelas recebem a {@code Application}, que as cria e usa o {@code
+ * Main}, e o {@code Main} a inicia. Conta qualquer menção a outro pacote, inclusive em nomes
+ * completos e em {@code {@link}}.
  */
 class ArchitectureTest {
     private static final Path SOURCES = Path.of("src/main/java");
@@ -42,11 +43,16 @@ class ArchitectureTest {
                     Map.entry("remote", 6),
                     Map.entry("windows", 7),
                     Map.entry("ui", 8),
+                    Map.entry("local", 8),
                     Map.entry("", 8));
 
     /** Na mesma camada, os únicos pares que podem usar um ao outro. */
     private static final Set<Set<String>> SAME_LAYER =
-            Set.of(Set.of("core", "config"), Set.of("ui", ""));
+            Set.of(
+                    Set.of("core", "config"),
+                    Set.of("ui", "local"),
+                    Set.of("local", ""),
+                    Set.of("ui", ""));
 
     /** Bibliotecas e onde podem ser usadas; fora destas, nenhuma. */
     private static final Map<String, Set<String>> LIBRARIES =
@@ -54,8 +60,8 @@ class ArchitectureTest {
                     // JNA: o Windows, e a lista das portas seriais, lida no registro.
                     "com.sun.jna", Set.of("windows", "adapter"),
                     "com.fazecast", Set.of("adapter"),
-                    "javax.swing", Set.of("ui", "windows", ""),
-                    "java.awt", Set.of("ui", "windows", ""),
+                    "javax.swing", Set.of("ui", "windows", "local", ""),
+                    "java.awt", Set.of("ui", "windows", "local", ""),
                     "com.formdev", Set.of("ui"),
                     // A aplicação não usa a rede.
                     "java.net", Set.of());

@@ -2,8 +2,8 @@ package br.com.rafaelbiasi.kvm.base;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.Application;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.local.Application;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;

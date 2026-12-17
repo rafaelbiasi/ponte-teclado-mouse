@@ -1,5 +1,6 @@
-package br.com.rafaelbiasi.kvm;
+package br.com.rafaelbiasi.kvm.local;
 
+import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.adapter.ActiveLinkFile;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager;
 import br.com.rafaelbiasi.kvm.adapter.LocalChannel;

@@ -4,6 +4,7 @@ import br.com.rafaelbiasi.kvm.adapter.LocalProbe;
 import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import br.com.rafaelbiasi.kvm.local.Application;
 import br.com.rafaelbiasi.kvm.remote.RemoteApplication;
 import br.com.rafaelbiasi.kvm.remote.RemoteProbe;
 import br.com.rafaelbiasi.kvm.ui.Appearance;
