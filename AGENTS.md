@@ -13,6 +13,27 @@ antes de alterar uma regra.
 - Em conflito entre requisitos, vale a ordem dos princípios da seção 1.1. O primeiro é nunca deixar o usuário sem o
   controle do computador local.
 
+## Versão
+
+Todo PR que muda o que o usuário recebe no `kvm.jar` já traz a nova versão no `<version>` do `pom.xml`, seguindo o
+[Versionamento Semântico 2.0.0](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`). Cada PR sobe a versão uma vez, pelo
+maior nível entre suas mudanças, e zera os níveis à direita. Parta da versão que está na `main`, não da do seu branch.
+
+| Nível | Quando | Exemplos |
+|---|---|---|
+| `MAJOR` (2.0.0) | Mudança incompatível: algo que funcionava deixa de funcionar ou exige ação do usuário | Remover ou renomear uma configuração, opção de linha de comando ou atalho sem migração em `SettingsMigration`; formato do canal que não conversa com a versão anterior do outro computador; abandonar um requisito do sistema |
+| `MINOR` (1.1.0) | Funcionalidade nova ou alteração de comportamento compatível com o que existe; também marcar algo como obsoleto | Configuração, tela, idioma ou requisito `RF` novo; melhoria de um comportamento existente |
+| `PATCH` (1.0.2) | Correção de erro, sem mudar o que está especificado | Correção de falha, de texto errado ou de desempenho; atualização de dependência sem efeito visível |
+
+- Não sobe a versão o PR que só mexe em documentação, testes, CI, formatação ou refatoração sem efeito para o usuário;
+  o `release.yml` então só reaponta a tag da versão atual (veja o CONTRIBUTING).
+- Na dúvida entre dois níveis, escolha o maior. Não pule números, não use sufixos (`-SNAPSHOT`, `-rc`) e não reutilize
+  uma versão já publicada com conteúdo diferente do que está na `main`.
+- Uma mudança que quebra o canal ou o arquivo de configurações é `MAJOR`, a menos que a migração ou a negociação com
+  a versão anterior a deixe compatível.
+- Diga no PR o nível escolhido e o motivo, em uma linha (por exemplo, "MINOR: configuração nova").
+- Ao subir a versão, confira se algum documento a cita (`grep` pela versão antiga) e atualize junto.
+
 ## Comandos
 
 ```

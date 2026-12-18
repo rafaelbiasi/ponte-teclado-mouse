@@ -19,7 +19,7 @@ Prompt de Comando, use `mvnw` sem o `./`. O `./mvnw verify` compila, testa, gera
 
 Ao fazer o merge de um PR na `main`, o workflow `.github/workflows/release.yml` gera o `kvm.jar` e o publica na release
 `v<versão>`, com a versão do `pom.xml`, junto com o `kvm.jar.sha256`, no formato do `sha256sum`; o hash também vai nas
-notas da release. Para uma release nova, mude a versão no PR. Se a versão não mudou, a tag dessa versão passa para o
+notas da release. Para uma release nova, mude a versão no PR, pelas regras da seção Versão do [AGENTS.md](AGENTS.md) (Versionamento Semântico). Se a versão não mudou, a tag dessa versão passa para o
 commit do merge, e o `kvm.jar` e o `kvm.jar.sha256` da release existente são substituídos juntos. O job de release não
 usa o cache do Maven: um cache gravado pelo workflow de um PR, no mesmo escopo, poderia levar dependências alteradas
 ao jar publicado.
