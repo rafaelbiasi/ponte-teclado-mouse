@@ -45,6 +45,17 @@ jobs:
             exit 1
           }
           Add-Content $arquivo "distributionSha256Sum=$env:MAVEN_SHA256"
+          # O hash só vale no download, que acontece aqui. Depois o arquivo volta ao que está no
+          # Git: com ele alterado, o build gravaria "alterado=true" no jar publicado (RF-146).
+          ./mvnw --batch-mode --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git checkout -- $arquivo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $alterados = git status --porcelain
+          if ($alterados) {
+            Write-Output "::error title=Árvore alterada::O build não parte do commit do merge: $alterados"
+            exit 1
+          }
       - run: ./mvnw --batch-mode verify
       - name: Publicar o kvm.jar
         shell: pwsh

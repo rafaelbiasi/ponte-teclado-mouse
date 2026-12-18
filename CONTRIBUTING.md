@@ -28,7 +28,9 @@ O job de release também confere o SHA-256 do Maven baixado pelo wrapper. A conf
 `.mvn/wrapper/maven-wrapper.properties`, porque o `mvnw` do Git Bash, usado pelo hook de commit, baixa o `.tar.gz` em
 vez do `.zip`, e o wrapper aceita um só hash. Ao mudar a versão do Maven em `distributionUrl`, atualize `MAVEN_URL` e
 `MAVEN_SHA256` no passo **Conferir o Maven** do `release.yml`, com o SHA-256 do `.zip`; senão, a release falha com um
-aviso.
+aviso. O hash só vale no download, que o passo faz com `mvnw --version`; depois, o arquivo volta ao que está no Git,
+porque com ele alterado o build gravaria `alterado=true` no `kvm.jar` publicado (RF-146), e a janela mostraria a versão
+"com alterações". O passo falha se a árvore não estiver limpa antes do build.
 
 ## Hook de commit
 
