@@ -2,7 +2,7 @@ package br.com.rafaelbiasi.kvm.i18n;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +19,7 @@ class LanguageTest {
 
     @Test
     void byDefaultTheApplicationFollowsTheSystem() { // RF-149
-        assertEquals(Language.SYSTEM, Settings.LANGUAGE.defaultValue);
+        assertEquals(Language.SYSTEM, SettingDefs.LANGUAGE.defaultValue);
         assertNotEquals(Language.SYSTEM, Language.SYSTEM.resolve());
         assertEquals(Language.ES_MX, Language.ES_MX.resolve());
     }
@@ -34,7 +34,7 @@ class LanguageTest {
 
     @Test
     void theStoredValueIsTheConstantName() { // RF-149
-        assertEquals(Language.EN_US, Settings.LANGUAGE.parse("EN_US"));
-        assertEquals("SYSTEM", Settings.LANGUAGE.format(Language.SYSTEM));
+        assertEquals(Language.EN_US, SettingDefs.LANGUAGE.parse("EN_US"));
+        assertEquals("SYSTEM", SettingDefs.LANGUAGE.format(Language.SYSTEM));
     }
 }

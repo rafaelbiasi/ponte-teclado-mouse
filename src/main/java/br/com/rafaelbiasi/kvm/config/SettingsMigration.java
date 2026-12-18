@@ -11,16 +11,16 @@ final class SettingsMigration {
         // O atalho de alternar o controle deu lugar ao de travar o ponteiro, com a mesma
         // combinação (RF-166).
         String toggle = p.getProperty("atalho.alternar");
-        if (toggle != null && p.getProperty(Settings.HOTKEY_LOCK.key) == null) {
-            p.setProperty(Settings.HOTKEY_LOCK.key, toggle);
+        if (toggle != null && p.getProperty(SettingDefs.HOTKEY_LOCK.key) == null) {
+            p.setProperty(SettingDefs.HOTKEY_LOCK.key, toggle);
         }
         // O limite de copiar e colar passa a valer também para os arquivos, com outro padrão
         // (RF-159): só um valor escolhido pelo usuário é mantido.
         String confirm = p.getProperty("area.transferencia.confirmar");
         if (confirm != null
                 && !confirm.equals("64")
-                && p.getProperty(Settings.TRANSFER_CONFIRM.key) == null) {
-            p.setProperty(Settings.TRANSFER_CONFIRM.key, confirm);
+                && p.getProperty(SettingDefs.TRANSFER_CONFIRM.key) == null) {
+            p.setProperty(SettingDefs.TRANSFER_CONFIRM.key, confirm);
         }
     }
 
@@ -31,15 +31,15 @@ final class SettingsMigration {
     private static void migrateClipboard(Properties p) {
         String old = p.getProperty("area.transferencia");
         if (old == null
-                || p.getProperty(Settings.CLIPBOARD_TO_REMOTE.key) != null
-                || p.getProperty(Settings.CLIPBOARD_FROM_REMOTE.key) != null) {
+                || p.getProperty(SettingDefs.CLIPBOARD_TO_REMOTE.key) != null
+                || p.getProperty(SettingDefs.CLIPBOARD_FROM_REMOTE.key) != null) {
             return;
         }
         p.setProperty(
-                Settings.CLIPBOARD_TO_REMOTE.key,
+                SettingDefs.CLIPBOARD_TO_REMOTE.key,
                 String.valueOf(old.equals("BOTH") || old.equals("SEND")));
         p.setProperty(
-                Settings.CLIPBOARD_FROM_REMOTE.key,
+                SettingDefs.CLIPBOARD_FROM_REMOTE.key,
                 String.valueOf(old.equals("BOTH") || old.equals("RECEIVE")));
     }
 }

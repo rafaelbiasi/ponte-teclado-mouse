@@ -13,7 +13,7 @@ import br.com.rafaelbiasi.kvm.config.PointerSpeed;
 import br.com.rafaelbiasi.kvm.config.Reach;
 import br.com.rafaelbiasi.kvm.config.Role;
 import br.com.rafaelbiasi.kvm.config.Setting;
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.config.WheelDirection;
 import br.com.rafaelbiasi.kvm.core.ButtonMode;
@@ -90,8 +90,8 @@ class TextsTest {
                         .collect(Collectors.toSet());
         Set<String> settingKeys =
                 Stream.concat(
-                                Settings.ALL.stream(),
-                                Stream.of(Settings.ADAPTER_SEEN, Settings.SHOW_ADVANCED))
+                                SettingDefs.ALL.stream(),
+                                Stream.of(SettingDefs.ADAPTER_SEEN, SettingDefs.SHOW_ADVANCED))
                         .map(s -> s.key)
                         .collect(Collectors.toSet());
         Set<String> missing = new TreeSet<>();
@@ -116,11 +116,11 @@ class TextsTest {
     void everySettingHasLabelAndGroupInEveryLanguage() { // RF-149
         for (Language l : LANGUAGES) {
             Map<String, String> texts = Texts.all(l);
-            for (Setting<?> s : Settings.ALL) {
+            for (Setting<?> s : SettingDefs.ALL) {
                 assertTrue(texts.containsKey("setting." + s.key), l + " " + s.key);
             }
             Texts.use(l);
-            for (Setting<?> s : Settings.ALL) {
+            for (Setting<?> s : SettingDefs.ALL) {
                 assertTrue(texts.containsValue(s.group()), l + " grupo de " + s.key);
             }
         }
@@ -130,7 +130,7 @@ class TextsTest {
     void everySettingHasHelpInEveryLanguage() { // RF-85, RF-149
         for (Language l : LANGUAGES) {
             Map<String, String> texts = Texts.all(l);
-            for (Setting<?> s : Settings.ALL) {
+            for (Setting<?> s : SettingDefs.ALL) {
                 String help = texts.get("setting." + s.key + ".help");
                 assertTrue(help != null && !help.isBlank(), l + " " + s.key);
             }
@@ -191,10 +191,10 @@ class TextsTest {
     @Test
     void settingsMessagesFollowTheLanguage() { // RF-149
         Texts.use(Language.EN_US);
-        assertEquals("Language (applies on reopening)", Settings.LANGUAGE.label());
-        assertEquals("Application", Settings.LANGUAGE.group());
-        assertEquals("Automatic (system language)", Settings.LANGUAGE.display(Language.SYSTEM));
-        assertEquals("On", Settings.CONNECT_ON_START.display(true));
+        assertEquals("Language (applies on reopening)", SettingDefs.LANGUAGE.label());
+        assertEquals("Application", SettingDefs.LANGUAGE.group());
+        assertEquals("Automatic (system language)", SettingDefs.LANGUAGE.display(Language.SYSTEM));
+        assertEquals("On", SettingDefs.CONNECT_ON_START.display(true));
     }
 
     private static List<String> specifiers(String text) {

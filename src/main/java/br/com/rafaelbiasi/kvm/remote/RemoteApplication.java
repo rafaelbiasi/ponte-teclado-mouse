@@ -6,6 +6,7 @@ import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Role;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.files.FileTransfer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
@@ -70,14 +71,14 @@ public final class RemoteApplication {
                         port,
                         desktop,
                         log,
-                        settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L,
+                        settings.get(SettingDefs.CHANNEL_ABSENCE) * 1_000_000_000L,
                         Pairing.load(vault, log::warn),
                         clipboard,
                         files);
     }
 
     public void start() {
-        log.limit(settings.get(Settings.LOG_SIZE));
+        log.limit(settings.get(SettingDefs.LOG_SIZE));
         settings.warnings().forEach(log::warn);
         log.info(Texts.get("remoteApp.role"));
         clipboard.start();
@@ -97,7 +98,7 @@ public final class RemoteApplication {
     /** Passa ao papel de computador local e reabre a aplicação. */
     public void becomeLocal() {
         try {
-            settings.set(Settings.ROLE, Role.LOCAL);
+            settings.set(SettingDefs.ROLE, Role.LOCAL);
         } catch (IOException e) {
             log.warn(Texts.get("remoteApp.roleNotSaved", e.getMessage()));
             return;
@@ -131,8 +132,8 @@ public final class RemoteApplication {
     /** Aplica as configurações do registro em arquivo (RF-147). */
     private void applyLogFile() {
         logFile.configure(
-                settings.get(Settings.LOG_FILE),
-                settings.get(Settings.LOG_FILE_SIZE) * 1024L,
-                settings.get(Settings.LOG_FILE_KEEP));
+                settings.get(SettingDefs.LOG_FILE),
+                settings.get(SettingDefs.LOG_FILE_SIZE) * 1024L,
+                settings.get(SettingDefs.LOG_FILE_KEEP));
     }
 }

@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.List;
@@ -22,15 +22,17 @@ class SettingsDialogTest {
         assertEquals(
                 0,
                 SettingsDialog.changedAdvanced(
-                        Map.of(Settings.READY_DISTANCE, Settings.READY_DISTANCE.defaultValue)));
+                        Map.of(
+                                SettingDefs.READY_DISTANCE,
+                                SettingDefs.READY_DISTANCE.defaultValue)));
         assertEquals(
                 2,
                 SettingsDialog.changedAdvanced(
                         Map.of(
-                                Settings.READY_DISTANCE, 40,
-                                Settings.REPLY_TIMEOUT, 800,
-                                Settings.SENSITIVITY, 2.0,
-                                Settings.CONNECT_TIMEOUT, 5)));
+                                SettingDefs.READY_DISTANCE, 40,
+                                SettingDefs.REPLY_TIMEOUT, 800,
+                                SettingDefs.SENSITIVITY, 2.0,
+                                SettingDefs.CONNECT_TIMEOUT, 5)));
     }
 
     @Test
@@ -38,15 +40,15 @@ class SettingsDialogTest {
         assertEquals(
                 1,
                 SettingsDialog.changedAdvanced(
-                        Map.of(Settings.CORNER, new IllegalArgumentException("inválido"))));
+                        Map.of(SettingDefs.CORNER, new IllegalArgumentException("inválido"))));
     }
 
     @Test
     void theHelpOfAnAdvancedOptionSaysSo() { // RF-164
         String note = Texts.get("settingsDialog.advancedHelp");
-        assertTrue(SettingsDialog.helpText(Settings.READY_DISTANCE).endsWith(note));
-        assertTrue(SettingsDialog.helpText(Settings.SIDE_BUTTONS).endsWith(note));
-        assertFalse(SettingsDialog.helpText(Settings.PORT).contains(note));
+        assertTrue(SettingsDialog.helpText(SettingDefs.READY_DISTANCE).endsWith(note));
+        assertTrue(SettingsDialog.helpText(SettingDefs.SIDE_BUTTONS).endsWith(note));
+        assertFalse(SettingsDialog.helpText(SettingDefs.PORT).contains(note));
     }
 
     @Test

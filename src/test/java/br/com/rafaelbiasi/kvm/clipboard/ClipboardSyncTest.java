@@ -8,6 +8,7 @@ import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.channel.TestKeys;
 import br.com.rafaelbiasi.kvm.channel.TestText;
 import br.com.rafaelbiasi.kvm.config.Setting;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.io.IOException;
 import org.junit.jupiter.api.Test;
@@ -131,7 +132,8 @@ class ClipboardSyncTest {
     }
 
     private void bothWays() {
-        local.with(Settings.CLIPBOARD_TO_REMOTE, true).with(Settings.CLIPBOARD_FROM_REMOTE, true);
+        local.with(SettingDefs.CLIPBOARD_TO_REMOTE, true)
+                .with(SettingDefs.CLIPBOARD_FROM_REMOTE, true);
         run(1500);
     }
 
@@ -167,7 +169,7 @@ class ClipboardSyncTest {
         assertEquals(0, local.clipboard.reads, "o conteúdo nem é lido");
         assertEquals(0, remote.clipboard.reads, "o conteúdo nem é lido");
 
-        local.with(Settings.CLIPBOARD_TO_REMOTE, true);
+        local.with(SettingDefs.CLIPBOARD_TO_REMOTE, true);
         run(200);
         assertEquals("Ativa: só envia", local.sync.status().text());
         assertEquals("Ativa: só recebe", remote.sync.status().text());
@@ -178,7 +180,8 @@ class ClipboardSyncTest {
         assertEquals(0, local.clipboard.writes);
         assertEquals(0, remote.clipboard.reads, "o computador remoto não lê o que não envia");
 
-        local.with(Settings.CLIPBOARD_TO_REMOTE, false).with(Settings.CLIPBOARD_FROM_REMOTE, true);
+        local.with(SettingDefs.CLIPBOARD_TO_REMOTE, false)
+                .with(SettingDefs.CLIPBOARD_FROM_REMOTE, true);
         run(200);
         assertEquals("Ativa: só recebe", local.sync.status().text());
         assertEquals("Ativa: só envia", remote.sync.status().text());
@@ -191,7 +194,8 @@ class ClipboardSyncTest {
 
     @Test
     void remoteWaitsForTheLocalSettingsBeforeAnswering() { // RF-154
-        local.with(Settings.CLIPBOARD_TO_REMOTE, true).with(Settings.CLIPBOARD_FROM_REMOTE, true);
+        local.with(SettingDefs.CLIPBOARD_TO_REMOTE, true)
+                .with(SettingDefs.CLIPBOARD_FROM_REMOTE, true);
         for (int i = 0; i < 150; i++) {
             run(10);
             assertNotEquals(
@@ -211,7 +215,7 @@ class ClipboardSyncTest {
         run(200);
         assertEquals(0, remote.clipboard.writes);
 
-        remote.with(Settings.CLIPBOARD_TO_REMOTE, true); // envia, sem receber
+        remote.with(SettingDefs.CLIPBOARD_TO_REMOTE, true); // envia, sem receber
         run(200);
         assertEquals("Ativa: só recebe", local.sync.status().text());
         remote.clipboard.copy("de um programa anterior");
@@ -248,7 +252,7 @@ class ClipboardSyncTest {
 
     @Test
     void largeTextWaitsForTheUserAndCanBeCancelled() { // CA-55, RF-136
-        local.with(Settings.TRANSFER_CONFIRM, 1);
+        local.with(SettingDefs.TRANSFER_CONFIRM, 1);
         bothWays();
         local.clipboard.copy(TestText.noise(2_000, 1));
         run(200);
@@ -285,14 +289,14 @@ class ClipboardSyncTest {
 
     @Test
     void remoteUsesTheLocalConfirmationLimit() { // RF-136, RF-154
-        local.with(Settings.TRANSFER_CONFIRM, 1);
+        local.with(SettingDefs.TRANSFER_CONFIRM, 1);
         bothWays();
         remote.clipboard.copy(TestText.noise(2_000, 3));
         run(200);
         assertEquals(0, local.clipboard.writes, "o limite do computador remoto, 256 KB, não vale");
         assertTrue(remote.sync.status().canSend(), remote.sync.status().toString());
 
-        local.with(Settings.TRANSFER_CONFIRM, 4096);
+        local.with(SettingDefs.TRANSFER_CONFIRM, 4096);
         run(200);
         String other = TestText.noise(2_000, 4);
         remote.clipboard.copy(other);
@@ -303,7 +307,7 @@ class ClipboardSyncTest {
     @Test
     void withAnOlderLocalProgramTheRemoteKeepsItsOwnLimit() { // RF-136, RF-154
         local = new Computer(Endpoint.ROLE_LOCAL, false, Endpoint.FEATURE_CLIPBOARD);
-        local.with(Settings.TRANSFER_CONFIRM, 1);
+        local.with(SettingDefs.TRANSFER_CONFIRM, 1);
         bothWays();
         String text = TestText.noise(2_000, 5);
         remote.clipboard.copy(text);

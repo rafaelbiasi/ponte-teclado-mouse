@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.core;
 
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.util.Objects;
 import java.util.function.IntSupplier;
@@ -64,10 +65,10 @@ final class GlowControl {
 
     /** Zero sem o brilho ou fora da distância dele; em degraus, para poupar atualizações. */
     double strength(int distance) {
-        if (!settings.get(Settings.GLOW)) {
+        if (!settings.get(SettingDefs.GLOW)) {
             return 0;
         }
-        return Glow.stepped(distance, settings.get(Settings.GLOW_DISTANCE));
+        return Glow.stepped(distance, settings.get(SettingDefs.GLOW_DISTANCE));
     }
 
     /**
@@ -102,7 +103,7 @@ final class GlowControl {
                     program.returnGlow(
                             side.get().opposite(),
                             streak.remote(remoteLook(settings)),
-                            settings.get(Settings.GLOW_DISTANCE));
+                            settings.get(SettingDefs.GLOW_DISTANCE));
         } else if (remoteGlowsItself) {
             remoteGlowsItself = false;
             program.returnGlow(side.get().opposite(), streak.remote(remoteLook(settings)), 0);
@@ -122,7 +123,7 @@ final class GlowControl {
      * chegar.
      */
     void keep(boolean possible) {
-        if (!possible || !settings.get(Settings.GLOW)) {
+        if (!possible || !settings.get(SettingDefs.GLOW)) {
             off();
         }
         if (remoteGlowsItself) {
@@ -148,18 +149,18 @@ final class GlowControl {
     /** Cor, concentração e espessura do brilho em vigor (RF-152). */
     private static Glow.Look look(Settings settings) {
         return new Glow.Look(
-                settings.get(Settings.GLOW_COLOR),
-                settings.get(Settings.GLOW_CONCENTRATION),
-                settings.get(Settings.GLOW_THICKNESS));
+                settings.get(SettingDefs.GLOW_COLOR),
+                settings.get(SettingDefs.GLOW_CONCENTRATION),
+                settings.get(SettingDefs.GLOW_THICKNESS));
     }
 
     /** No computador remoto, a cor dele, se as cores não forem iguais (RF-152). */
     private static Glow.Look remoteLook(Settings settings) {
         Glow.Look look = look(settings);
-        return settings.get(Settings.GLOW_SAME_COLOR)
+        return settings.get(SettingDefs.GLOW_SAME_COLOR)
                 ? look
                 : new Glow.Look(
-                        settings.get(Settings.GLOW_REMOTE_COLOR),
+                        settings.get(SettingDefs.GLOW_REMOTE_COLOR),
                         look.concentration(),
                         look.thickness());
     }

@@ -4,7 +4,7 @@ import static br.com.rafaelbiasi.kvm.core.Bench.monitor;
 import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.rafaelbiasi.kvm.config.MediaTarget;
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,7 +19,7 @@ class ControllerTest {
 
     /** Vai ao computador remoto pelo meio da borda. */
     private static void cross(Bench b) {
-        Side side = b.settings.get(Settings.SIDE);
+        Side side = b.settings.get(SettingDefs.SIDE);
         b.cursor = new Point(960, 540);
         // Até 1 pixel além da borda: nada sobra para continuar no computador remoto.
         int d = FULL_HD.distanceToEdge(side, 960, 540) + 1;
@@ -30,7 +30,7 @@ class ControllerTest {
     @ParameterizedTest
     @EnumSource(Side.class)
     void crossesAndReturnsOnEverySide(Side side) { // CA-03, CA-10, CA-18
-        Bench b = new Bench(Settings.SIDE, side);
+        Bench b = new Bench(SettingDefs.SIDE, side);
         cross(b);
         assertTrue(b.hidden);
         Point p = b.controller.pointer().position();
@@ -78,7 +78,7 @@ class ControllerTest {
         all.cursor = new Point(2500, 500);
         assertTrue(all.move(-700, 0), "atravessa mesmo saltando por cima da divisa");
 
-        Bench outer = new Bench(two, Settings.PORTAL_SCOPE, PortalEdges.Scope.OUTER);
+        Bench outer = new Bench(two, SettingDefs.PORTAL_SCOPE, PortalEdges.Scope.OUTER);
         outer.cursor = new Point(2500, 500);
         assertFalse(outer.move(-700, 0));
         assertEquals(1800, outer.cursor.x());
@@ -256,7 +256,7 @@ class ControllerTest {
         b.controller.release("teste");
         assertEquals(5, b.locks, "a última mudança vale na volta");
 
-        Bench off = new Bench(Settings.SYNC_LOCKS, false);
+        Bench off = new Bench(SettingDefs.SYNC_LOCKS, false);
         off.locks = 2;
         cross(off);
         off.leds = 5;
@@ -292,7 +292,7 @@ class ControllerTest {
         b.key(0xAF, 0, false);
         b.controller.onButton(8, false);
         assertEquals(Report.Media.NEUTRAL, b.last());
-        b.set(Settings.MEDIA_TARGET, MediaTarget.LOCAL);
+        b.set(SettingDefs.MEDIA_TARGET, MediaTarget.LOCAL);
         assertFalse(b.key(0xAF, 0, true));
         assertFalse(b.key(0xAF, 0, false));
     }
@@ -316,7 +316,7 @@ class ControllerTest {
 
     @Test
     void sensitivityAccumulatesFractions() { // RF-35
-        Bench b = new Bench(Settings.SENSITIVITY, 0.1);
+        Bench b = new Bench(SettingDefs.SENSITIVITY, 0.1);
         cross(b);
         int x = b.controller.pointer().position().x();
         for (int i = 0; i < 100; i++) {
@@ -409,7 +409,7 @@ class ControllerTest {
         Bench b = new Bench();
         cross(b);
         b.controller.onButton(1, true);
-        b.set(Settings.SCREENS, STACKED);
+        b.set(SettingDefs.SCREENS, STACKED);
         b.controller.settingsChanged();
         assertTrue(b.controller.pointer().layout().single());
         b.controller.release("teste");
@@ -421,7 +421,7 @@ class ControllerTest {
 
     @Test
     void secondScreenUsesOnlyRelativeMessages() { // CA-31, RF-99
-        Bench b = new Bench(Settings.SCREENS, STACKED);
+        Bench b = new Bench(SettingDefs.SCREENS, STACKED);
         b.cursor = new Point(960, 540);
         assertTrue(b.move(-3000, 0));
         b.move(-500, 0);
@@ -441,7 +441,7 @@ class ControllerTest {
 
     @Test
     void dragCrossesScreensWithoutReleasing() { // CA-32
-        Bench b = new Bench(Settings.SCREENS, STACKED);
+        Bench b = new Bench(SettingDefs.SCREENS, STACKED);
         b.cursor = new Point(960, 200); // chega à tela principal, na altura 400 de 2160
         b.move(-3000, 0);
         b.move(-500, 0);
@@ -462,7 +462,7 @@ class ControllerTest {
 
     @Test
     void entersAndLeavesThroughTheScreenFacingThePortal() { // CA-34, RF-101
-        Bench b = new Bench(Settings.SCREENS, SECONDARY_RIGHT);
+        Bench b = new Bench(SettingDefs.SCREENS, SECONDARY_RIGHT);
         cross(b);
         assertEquals(
                 new Point(3839, 540),
@@ -490,7 +490,7 @@ class ControllerTest {
                             List.of(
                                     monitor("A", 0, 0, 2560, 1080),
                                     monitor("B", 2560, -1080, 1920, 1080)),
-                            Settings.SCREENS,
+                            SettingDefs.SCREENS,
                             ScreenLayout.parse(
                                     "1920,-1080,1920,1080,1,principal;1920,0,1920,1080,1"));
             int top = startX < 2560 ? 0 : -1080;
@@ -508,7 +508,7 @@ class ControllerTest {
 
     @Test
     void recenterWaitsForButtons() { // CA-35
-        Bench b = new Bench(Settings.SCREENS, SECONDARY_RIGHT);
+        Bench b = new Bench(SettingDefs.SCREENS, SECONDARY_RIGHT);
         cross(b);
         b.move(500, 0);
         b.controller.onButton(1, true);
@@ -523,7 +523,7 @@ class ControllerTest {
     void finishedCalibrationVisitsEveryScreenAndEndsOnPrimary() { // CA-36, RF-102
         Bench b =
                 new Bench(
-                        Settings.SCREENS,
+                        SettingDefs.SCREENS,
                         ScreenLayout.parse(
                                 "0,0,1920,1080,1,principal;1920,0,2560,1440,1;-1280,100,1280,720,1"));
         b.controller.startCalibration();
@@ -607,7 +607,11 @@ class ControllerTest {
     @Test
     void proportionalReachesAllScreens() {
         Bench b =
-                new Bench(Settings.SCREENS, STACKED, Settings.MOTION_MODE, MotionMode.PROPORTIONAL);
+                new Bench(
+                        SettingDefs.SCREENS,
+                        STACKED,
+                        SettingDefs.MOTION_MODE,
+                        MotionMode.PROPORTIONAL);
         cross(b);
         b.controller.onPosition(7, 100, 1000);
         assertEquals(new Point(100, 2001), b.controller.pointer().position());

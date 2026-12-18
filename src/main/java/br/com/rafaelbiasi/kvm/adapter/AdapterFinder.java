@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.adapter;
 
 import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
@@ -47,9 +48,9 @@ final class AdapterFinder {
             ports.add(wanted.port());
         }
         ports.addAll(available);
-        settings.get(Settings.EXCLUDED_PORTS).forEach(ports::remove);
+        settings.get(SettingDefs.EXCLUDED_PORTS).forEach(ports::remove);
         Set<Integer> bauds = new LinkedHashSet<>(List.of(wanted.baud()));
-        bauds.addAll(Settings.BAUDS);
+        bauds.addAll(SettingDefs.BAUDS);
 
         List<Found> found = new ArrayList<>();
         int index = 0;
@@ -157,7 +158,7 @@ final class AdapterFinder {
 
     private static boolean answers(Transport transport, int address, Settings settings) {
         try {
-            new Exchange(transport, address, Math.min(500, settings.get(Settings.REPLY_TIMEOUT)))
+            new Exchange(transport, address, Math.min(500, settings.get(SettingDefs.REPLY_TIMEOUT)))
                     .call(Ch9329.GET_INFO);
             return true;
         } catch (IOException e) {

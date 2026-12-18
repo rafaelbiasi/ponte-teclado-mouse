@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.core;
 
 import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.HashMap;
@@ -78,7 +79,7 @@ final class PositionSource {
             id = source;
             warpPending = false;
         }
-        MotionMode mode = settings.get(Settings.MOTION_MODE);
+        MotionMode mode = settings.get(SettingDefs.MOTION_MODE);
         Boolean known = follows.get(source);
         if (mode == MotionMode.PROPORTIONAL
                 || mode == MotionMode.AUTO && Boolean.FALSE.equals(known)) {
@@ -138,7 +139,7 @@ final class PositionSource {
      */
     boolean evaluating() {
         return active
-                && settings.get(Settings.MOTION_MODE) == MotionMode.AUTO
+                && settings.get(SettingDefs.MOTION_MODE) == MotionMode.AUTO
                 && !follows.containsKey(id);
     }
 

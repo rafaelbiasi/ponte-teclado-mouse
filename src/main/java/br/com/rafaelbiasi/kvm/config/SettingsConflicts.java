@@ -1,17 +1,17 @@
 package br.com.rafaelbiasi.kvm.config;
 
-import static br.com.rafaelbiasi.kvm.config.Settings.CORNER;
-import static br.com.rafaelbiasi.kvm.config.Settings.HOTKEY_CAD;
-import static br.com.rafaelbiasi.kvm.config.Settings.HOTKEY_EMERGENCY;
-import static br.com.rafaelbiasi.kvm.config.Settings.HOTKEY_LOCK;
-import static br.com.rafaelbiasi.kvm.config.Settings.HOTKEY_RECENTER;
-import static br.com.rafaelbiasi.kvm.config.Settings.JIGGLE_MAX;
-import static br.com.rafaelbiasi.kvm.config.Settings.JIGGLE_MIN;
-import static br.com.rafaelbiasi.kvm.config.Settings.JIGGLE_TIMING;
-import static br.com.rafaelbiasi.kvm.config.Settings.MONITORS;
-import static br.com.rafaelbiasi.kvm.config.Settings.READY_DISTANCE;
-import static br.com.rafaelbiasi.kvm.config.Settings.RETURN_INSET;
-import static br.com.rafaelbiasi.kvm.config.Settings.SIDE;
+import static br.com.rafaelbiasi.kvm.config.SettingDefs.CORNER;
+import static br.com.rafaelbiasi.kvm.config.SettingDefs.HOTKEY_CAD;
+import static br.com.rafaelbiasi.kvm.config.SettingDefs.HOTKEY_EMERGENCY;
+import static br.com.rafaelbiasi.kvm.config.SettingDefs.HOTKEY_LOCK;
+import static br.com.rafaelbiasi.kvm.config.SettingDefs.HOTKEY_RECENTER;
+import static br.com.rafaelbiasi.kvm.config.SettingDefs.JIGGLE_MAX;
+import static br.com.rafaelbiasi.kvm.config.SettingDefs.JIGGLE_MIN;
+import static br.com.rafaelbiasi.kvm.config.SettingDefs.JIGGLE_TIMING;
+import static br.com.rafaelbiasi.kvm.config.SettingDefs.MONITORS;
+import static br.com.rafaelbiasi.kvm.config.SettingDefs.READY_DISTANCE;
+import static br.com.rafaelbiasi.kvm.config.SettingDefs.RETURN_INSET;
+import static br.com.rafaelbiasi.kvm.config.SettingDefs.SIDE;
 
 import br.com.rafaelbiasi.kvm.core.*;
 import br.com.rafaelbiasi.kvm.i18n.Texts;

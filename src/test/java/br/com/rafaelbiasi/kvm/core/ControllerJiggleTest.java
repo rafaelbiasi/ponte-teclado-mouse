@@ -2,7 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
  * nunca levando nem devolvendo o controle.
  */
 class ControllerJiggleTest {
-    private final Bench b = new Bench(Settings.JIGGLE_PATTERN, JigglePattern.SQUARE);
+    private final Bench b = new Bench(SettingDefs.JIGGLE_PATTERN, JigglePattern.SQUARE);
 
     /** Avança o tempo em passos de 100 ms, como a vigia, e devolve o que foi enviado. */
     private List<Report> run(long millis) {
@@ -118,9 +118,9 @@ class ControllerJiggleTest {
     void theCustomMovementIsClosedBeforeBeingSent() { // RF-167
         Bench custom =
                 new Bench(
-                        Settings.JIGGLE_PATTERN,
+                        SettingDefs.JIGGLE_PATTERN,
                         JigglePattern.CUSTOM,
-                        Settings.JIGGLE_CUSTOM,
+                        SettingDefs.JIGGLE_CUSTOM,
                         JigglePath.parse("-30,0; 0,20"));
         Point start = custom.controller.pointer().position();
         custom.controller.jiggle(true);
@@ -147,9 +147,9 @@ class ControllerJiggleTest {
     void movingTheMouseStopsTheMovementAtOnce() { // RF-168, CA-100
         Bench wide =
                 new Bench(
-                        Settings.JIGGLE_PATTERN,
+                        SettingDefs.JIGGLE_PATTERN,
                         JigglePattern.CUSTOM,
-                        Settings.JIGGLE_CUSTOM,
+                        SettingDefs.JIGGLE_CUSTOM,
                         JigglePath.parse("-300,0"));
         wide.controller.jiggle(true);
         wide.cursor = new Point(960, 540);
@@ -178,9 +178,9 @@ class ControllerJiggleTest {
         // para a direita esbarra nela.
         Bench edge =
                 new Bench(
-                        Settings.JIGGLE_PATTERN,
+                        SettingDefs.JIGGLE_PATTERN,
                         JigglePattern.CUSTOM,
-                        Settings.JIGGLE_CUSTOM,
+                        SettingDefs.JIGGLE_CUSTOM,
                         JigglePath.parse("80,0; 0,40"));
         Point start = edge.controller.pointer().position();
         edge.controller.jiggle(true);

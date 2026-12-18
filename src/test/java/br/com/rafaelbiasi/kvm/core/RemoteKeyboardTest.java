@@ -6,6 +6,7 @@ import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.config.Extra;
 import br.com.rafaelbiasi.kvm.config.MediaTarget;
 import br.com.rafaelbiasi.kvm.config.Setting;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
@@ -101,7 +102,7 @@ class RemoteKeyboardTest {
 
     @Test
     void localMediaKeysActLocally() { // RF-47
-        set(Settings.MEDIA_TARGET, MediaTarget.LOCAL);
+        set(SettingDefs.MEDIA_TARGET, MediaTarget.LOCAL);
         assertFalse(press(VOLUME_UP));
         assertFalse(keyboard.holds(VOLUME_UP.id()));
         assertFalse(keyboard.retainsUnheldRelease(VOLUME_UP));
@@ -138,7 +139,7 @@ class RemoteKeyboardTest {
 
     @Test
     void ignoredSideButtonsSendNothing() { // RF-39
-        set(Settings.SIDE_BUTTONS, Extra.IGNORE);
+        set(SettingDefs.SIDE_BUTTONS, Extra.IGNORE);
         keyboard.sideButton(8, true);
         keyboard.sideButton(8, false);
         assertEquals(List.of(), sent);

@@ -2,7 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -78,7 +78,7 @@ class ControllerChannelTest {
 
     private final Bench b = new Bench();
     private final FakeChannel ch = new FakeChannel();
-    private final Side side = b.settings.get(Settings.SIDE);
+    private final Side side = b.settings.get(SettingDefs.SIDE);
 
     private static RemoteInfo info(ScreenLayout layout, boolean positions, boolean locked) {
         return new RemoteInfo(
@@ -106,7 +106,7 @@ class ControllerChannelTest {
         connect(STACKED, false);
         assertEquals(STACKED, b.controller.pointer().layout());
         b.controller.channelChanged(ch, null);
-        assertEquals(b.settings.get(Settings.SCREENS), b.controller.pointer().layout());
+        assertEquals(b.settings.get(SettingDefs.SCREENS), b.controller.pointer().layout());
     }
 
     @Test
@@ -206,7 +206,7 @@ class ControllerChannelTest {
         b.controller.remotePosition(ch, new Point(500, 500), 0, true);
         cross();
         assertTrue(b.controller.pointer().tracking());
-        b.advance(b.settings.get(Settings.CHANNEL_POSITION_WAIT) + 100);
+        b.advance(b.settings.get(SettingDefs.CHANNEL_POSITION_WAIT) + 100);
         assertFalse(b.controller.pointer().tracking());
         assertEquals(ControlState.REMOTE, b.controller.state());
         assertTrue(b.log.text().contains("deixou de chegar"));
@@ -232,7 +232,7 @@ class ControllerChannelTest {
 
     /** Telas empilhadas, só a de baixo como chegada, computador remoto à esquerda (RF-155). */
     private Bench entryOnTheLowerScreen(boolean positions) {
-        Bench bench = new Bench(Settings.ENTRY_SCREENS, List.of(2));
+        Bench bench = new Bench(SettingDefs.ENTRY_SCREENS, List.of(2));
         bench.controller.channelChanged(ch, info(STACKED, positions, false));
         if (positions) {
             bench.controller.remotePosition(ch, new Point(500, 500), 0, true);
@@ -273,7 +273,7 @@ class ControllerChannelTest {
 
     @Test
     void entryScreenThatDoesNotExistMeansAllScreens() { // RF-155
-        Bench bench = new Bench(Settings.ENTRY_SCREENS, List.of(3));
+        Bench bench = new Bench(SettingDefs.ENTRY_SCREENS, List.of(3));
         bench.controller.channelChanged(ch, info(STACKED, true, false));
         bench.controller.remotePosition(ch, new Point(500, 500), 0, true);
         bench.cursor = new Point(960, 540);
@@ -283,7 +283,7 @@ class ControllerChannelTest {
 
     @Test
     void remoteGlowIsToldTheEntryScreens() { // RF-155, RF-150
-        Bench bench = new Bench(Settings.ENTRY_SCREENS, List.of(2));
+        Bench bench = new Bench(SettingDefs.ENTRY_SCREENS, List.of(2));
         bench.controller.channelChanged(ch, info(STACKED, false, false));
         bench.move(-960, 0);
         assertEquals(0b10, ch.glowEntry);

@@ -6,7 +6,7 @@ import br.com.rafaelbiasi.kvm.config.JiggleTiming;
 import br.com.rafaelbiasi.kvm.config.Reach;
 import br.com.rafaelbiasi.kvm.config.Role;
 import br.com.rafaelbiasi.kvm.config.Setting;
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.SettingsConflicts;
 import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.core.ButtonMode;
@@ -97,7 +97,7 @@ final class SettingsDialog {
 
     /** Com as telas informadas pelo computador remoto, o que servia para estimá-las (RF-125). */
     private static final Set<Setting<?>> ESTIMATE =
-            Set.of(Settings.ABSOLUTE_REACH, Settings.EXTRA_PUSH);
+            Set.of(SettingDefs.ABSOLUTE_REACH, SettingDefs.EXTRA_PUSH);
 
     /** Opções avançadas à vista (RF-164). */
     private final JCheckBox showAdvanced = new JCheckBox();
@@ -124,7 +124,7 @@ final class SettingsDialog {
 
         Map<String, JPanel> panels = new LinkedHashMap<>();
         Map<String, List<Setting<?>>> members = new LinkedHashMap<>();
-        for (Setting<?> s : Settings.ALL) {
+        for (Setting<?> s : SettingDefs.ALL) {
             JPanel panel = panels.computeIfAbsent(s.group(), k -> new JPanel(new GridBagLayout()));
             members.computeIfAbsent(s.group(), k -> new ArrayList<>()).add(s);
             editors.put(s, editor(s));
@@ -141,24 +141,30 @@ final class SettingsDialog {
         });
         // Com a mesma cor nos dois computadores, a do computador remoto fica sem efeito (RF-152);
         // a ajuda continua à mão.
-        JCheckBox sameColor = (JCheckBox) editors.get(Settings.GLOW_SAME_COLOR).component();
+        JCheckBox sameColor = (JCheckBox) editors.get(SettingDefs.GLOW_SAME_COLOR).component();
         sameColor.addItemListener(e ->
-                rows.get(Settings.GLOW_REMOTE_COLOR).stream()
+                rows.get(SettingDefs.GLOW_REMOTE_COLOR).stream()
                         .filter(c -> !(c instanceof JLabel l && l.getIcon() == HELP_ICON))
                         .forEach(c -> c.setEnabled(!sameColor.isSelected())));
         // Do movimento automático, só o que a escolha usa fica habilitado (RF-167 e RF-168).
-        enableWhen(Settings.JIGGLE_PATTERN, v -> v == JigglePattern.CUSTOM, Settings.JIGGLE_CUSTOM);
-        enableWhen(Settings.JIGGLE_TIMING, v -> v == JiggleTiming.FIXED, Settings.JIGGLE_INTERVAL);
         enableWhen(
-                Settings.JIGGLE_TIMING,
+                SettingDefs.JIGGLE_PATTERN,
+                v -> v == JigglePattern.CUSTOM,
+                SettingDefs.JIGGLE_CUSTOM);
+        enableWhen(
+                SettingDefs.JIGGLE_TIMING,
+                v -> v == JiggleTiming.FIXED,
+                SettingDefs.JIGGLE_INTERVAL);
+        enableWhen(
+                SettingDefs.JIGGLE_TIMING,
                 v -> v == JiggleTiming.RANDOM,
-                Settings.JIGGLE_MIN,
-                Settings.JIGGLE_MAX);
+                SettingDefs.JIGGLE_MIN,
+                SettingDefs.JIGGLE_MAX);
 
         // Restaura também as opções avançadas escondidas (RF-164).
         JButton restore = new JButton(Texts.get("settingsDialog.restoreAll"));
         restore.addActionListener(e -> {
-            Settings.ALL.forEach(s -> editors.get(s).write().accept(s.defaultValue));
+            SettingDefs.ALL.forEach(s -> editors.get(s).write().accept(s.defaultValue));
             dependencies.forEach(Runnable::run);
             showRows();
         });
@@ -196,12 +202,12 @@ final class SettingsDialog {
                     @Override
                     public void windowClosed(WindowEvent e) {
                         if (previewed) {
-                            Appearance.apply(app.settings.get(Settings.THEME));
+                            Appearance.apply(app.settings.get(SettingDefs.THEME));
                         }
                     }
                 });
         Map<Setting<?>, Object> current = app.settings.snapshot();
-        Settings.ALL.forEach(s -> editors.get(s).write().accept(current.get(s)));
+        SettingDefs.ALL.forEach(s -> editors.get(s).write().accept(current.get(s)));
         dependencies.forEach(Runnable::run);
         // Com as telas informadas pelo computador remoto, o que servia para estimá-las fica oculto
         // (RF-125).
@@ -222,13 +228,13 @@ final class SettingsDialog {
                 dialog.getWidth() + UIManager.getInt("ScrollBar.width"),
                 Math.min(dialog.getHeight(), 700));
         dialog.setLocationRelativeTo(owner);
-        showAdvanced.setSelected(app.settings.get(Settings.SHOW_ADVANCED));
+        showAdvanced.setSelected(app.settings.get(SettingDefs.SHOW_ADVANCED));
         showRows();
         showAdvanced.addItemListener(e -> {
             showRows();
             // A escolha é da janela, e não um item dela: vale mesmo ao cancelar (RF-164).
             try {
-                app.settings.set(Settings.SHOW_ADVANCED, showAdvanced.isSelected());
+                app.settings.set(SettingDefs.SHOW_ADVANCED, showAdvanced.isSelected());
             } catch (IOException ex) {
                 // Só a escolha da janela; a próxima gravação das configurações a inclui.
             }
@@ -289,7 +295,7 @@ final class SettingsDialog {
         }
         // Escondidas e fora do padrão continuam valendo; o rodapé diz quantas são.
         Map<Setting<?>, Object> editing = new HashMap<>();
-        for (Setting<?> s : Settings.ALL) {
+        for (Setting<?> s : SettingDefs.ALL) {
             if (s.advanced && !(automatic && ESTIMATE.contains(s))) {
                 try {
                     editing.put(s, editors.get(s).read().get());
@@ -560,7 +566,7 @@ final class SettingsDialog {
                         });
             }
             case BAUD -> {
-                JComboBox<Object> box = new JComboBox<>(Settings.BAUDS.toArray());
+                JComboBox<Object> box = new JComboBox<>(SettingDefs.BAUDS.toArray());
                 box.setEditable(true);
                 yield new Editor(
                         box,
@@ -631,7 +637,7 @@ final class SettingsDialog {
         try {
             return layout.layoutValue();
         } catch (IllegalArgumentException e) {
-            return app.settings.get(Settings.SCREENS);
+            return app.settings.get(SettingDefs.SCREENS);
         }
     }
 
@@ -695,11 +701,11 @@ final class SettingsDialog {
                     }
                 });
         box.addActionListener(e -> {
-            if (s == Settings.SIDE && box.getSelectedItem() != null) {
+            if (s == SettingDefs.SIDE && box.getSelectedItem() != null) {
                 layout.side((Side) box.getSelectedItem());
             }
             // O tema escolhido aparece na hora; só a escolha do usuário, com a janela aberta.
-            if (s == Settings.THEME
+            if (s == SettingDefs.THEME
                     && box.getSelectedItem() instanceof Theme t
                     && dialog.isVisible()) {
                 previewed = true;
@@ -716,7 +722,7 @@ final class SettingsDialog {
         JCheckBox shift = new JCheckBox("Shift");
         // Teclas pelo código; o nome aparece no idioma em uso, e 0 é nenhuma.
         JComboBox<Integer> key = new JComboBox<>();
-        if (s != Settings.HOTKEY_EMERGENCY) {
+        if (s != SettingDefs.HOTKEY_EMERGENCY) {
             key.addItem(0);
         }
         Hotkey.KEYS.keySet().forEach(key::addItem);
@@ -969,7 +975,7 @@ final class SettingsDialog {
     }
 
     private void sideDragged() {
-        editors.get(Settings.SIDE).write().accept(layout.side());
+        editors.get(SettingDefs.SIDE).write().accept(layout.side());
     }
 
     /** Trechos de portal conforme os valores em edição; vazio enquanto houver algo inválido. */
@@ -980,9 +986,9 @@ final class SettingsDialog {
             return PortalEdges.of(
                     app.controller.monitors(),
                     side,
-                    (PortalEdges.Scope) editors.get(Settings.PORTAL_SCOPE).read().get(),
-                    (List<String>) editors.get(Settings.MONITORS).read().get(),
-                    (Integer) editors.get(Settings.CORNER).read().get());
+                    (PortalEdges.Scope) editors.get(SettingDefs.PORTAL_SCOPE).read().get(),
+                    (List<String>) editors.get(SettingDefs.MONITORS).read().get(),
+                    (Integer) editors.get(SettingDefs.CORNER).read().get());
         } catch (IllegalArgumentException e) {
             return new PortalEdges(side, List.of());
         }
@@ -1008,20 +1014,22 @@ final class SettingsDialog {
             warn(conflict.message());
             return;
         }
-        ScreenLayout before = app.settings.get(Settings.SCREENS);
-        ButtonMode modeBefore = app.settings.get(Settings.BUTTON_MODE);
-        Role roleBefore = app.settings.get(Settings.ROLE);
-        Language languageBefore = app.settings.get(Settings.LANGUAGE);
+        ScreenLayout before = app.settings.get(SettingDefs.SCREENS);
+        ButtonMode modeBefore = app.settings.get(SettingDefs.BUTTON_MODE);
+        Role roleBefore = app.settings.get(SettingDefs.ROLE);
+        Language languageBefore = app.settings.get(SettingDefs.LANGUAGE);
         try {
             app.settings.update(values);
         } catch (IOException e) {
             warn(Texts.get("settingsDialog.notSaved", e.getMessage()));
         }
         // O tema automático confere de novo o modo do Windows (RF-157).
-        Appearance.apply((Theme) values.get(Settings.THEME));
-        ScreenLayout now = (ScreenLayout) values.get(Settings.SCREENS);
+        Appearance.apply((Theme) values.get(SettingDefs.THEME));
+        ScreenLayout now = (ScreenLayout) values.get(SettingDefs.SCREENS);
         boolean several =
-                !automatic && !now.single() && values.get(Settings.ABSOLUTE_REACH) == Reach.PRIMARY;
+                !automatic
+                        && !now.single()
+                        && values.get(SettingDefs.ABSOLUTE_REACH) == Reach.PRIMARY;
         if (several && !boxes(before).equals(boxes(now))) {
             JOptionPane.showMessageDialog(
                     dialog,
@@ -1030,20 +1038,20 @@ final class SettingsDialog {
                     JOptionPane.INFORMATION_MESSAGE);
         }
         if (several
-                && values.get(Settings.BUTTON_MODE) == ButtonMode.ABSOLUTE
+                && values.get(SettingDefs.BUTTON_MODE) == ButtonMode.ABSOLUTE
                 && (modeBefore != ButtonMode.ABSOLUTE || before.single())) {
             warn(Texts.get("settingsDialog.absoluteButtons"));
         }
         dialog.dispose();
         // Papel e idioma valem ao reabrir (RF-110 e RF-149).
         String reopen =
-                values.get(Settings.ROLE) != roleBefore
+                values.get(SettingDefs.ROLE) != roleBefore
                         ? Texts.get(
                                 "settingsDialog.reopenRole",
-                                ((Role) values.get(Settings.ROLE))
+                                ((Role) values.get(SettingDefs.ROLE))
                                         .label()
                                         .toLowerCase(Texts.locale()))
-                        : values.get(Settings.LANGUAGE) != languageBefore
+                        : values.get(SettingDefs.LANGUAGE) != languageBefore
                                 ? Texts.get("settingsDialog.reopenLanguage")
                                 : null;
         if (reopen != null

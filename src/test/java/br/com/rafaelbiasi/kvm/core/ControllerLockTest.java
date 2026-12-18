@@ -2,7 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -133,7 +133,7 @@ class ControllerLockTest {
 
     @Test
     void withoutAShortcutTheKeyIsOrdinary() { // RF-65, RF-166
-        Bench none = new Bench(Settings.HOTKEY_LOCK, Hotkey.NONE);
+        Bench none = new Bench(SettingDefs.HOTKEY_LOCK, Hotkey.NONE);
         none.hotkeyDown(F11, F11_SCAN);
         none.hotkeyUp(F11, F11_SCAN);
         assertFalse(none.controller.locked());

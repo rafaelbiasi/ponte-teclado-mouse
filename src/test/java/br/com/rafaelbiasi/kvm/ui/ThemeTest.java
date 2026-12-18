@@ -2,7 +2,7 @@ package br.com.rafaelbiasi.kvm.ui;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import com.formdev.flatlaf.FlatLaf;
@@ -20,7 +20,7 @@ class ThemeTest {
 
     @Test
     void theAutomaticThemeFollowsWindowsAndIsTheDefault() { // RF-157
-        assertEquals(Theme.SYSTEM, Settings.THEME.defaultValue);
+        assertEquals(Theme.SYSTEM, SettingDefs.THEME.defaultValue);
         assertNull(Palette.of(Theme.SYSTEM));
         assertEquals(Theme.LIGHT, Theme.SYSTEM.resolve(false, false));
         assertEquals(Theme.DARK, Theme.SYSTEM.resolve(true, false));

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Phase;
 import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Controller;
@@ -49,9 +50,9 @@ class ConnectionManagerTest {
 
     @BeforeEach
     void start() throws Exception {
-        settings.set(Settings.AUTO_LOCATE, false); // a busca prolongaria os testes
-        settings.set(Settings.RECONNECT_SECONDS, 1);
-        settings.set(Settings.REPLY_TIMEOUT, 100);
+        settings.set(SettingDefs.AUTO_LOCATE, false); // a busca prolongaria os testes
+        settings.set(SettingDefs.RECONNECT_SECONDS, 1);
+        settings.set(SettingDefs.REPLY_TIMEOUT, 100);
         ConnectionManager.Capture capture =
                 new ConnectionManager.Capture() {
                     @Override
@@ -148,12 +149,12 @@ class ConnectionManagerTest {
         fake.silent = false;
         ports = List.of("COM3", "COM4");
         await(() -> controller.state() == ControlState.LOCAL);
-        assertTrue(settings.get(Settings.ADAPTER_SEEN));
+        assertTrue(settings.get(SettingDefs.ADAPTER_SEEN));
     }
 
     @Test
     void knownAdapterIsRetried() throws Exception { // RF-13
-        settings.set(Settings.ADAPTER_SEEN, true);
+        settings.set(SettingDefs.ADAPTER_SEEN, true);
         fake.silent = true;
         manager.connect(manager.remembered());
         await(() -> opened.get() > 1);

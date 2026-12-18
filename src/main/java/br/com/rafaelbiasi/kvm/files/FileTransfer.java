@@ -5,6 +5,7 @@ import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.channel.Message.FileStatus;
 import br.com.rafaelbiasi.kvm.channel.Throughput;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
@@ -290,7 +291,7 @@ public final class FileTransfer {
 
     /** Pasta dos arquivos recebidos: a escolhida ou, sem escolha, a padrão (RF-160). */
     public Path folder() {
-        String chosen = settings.get(Settings.FILES_FOLDER);
+        String chosen = settings.get(SettingDefs.FILES_FOLDER);
         return chosen.isEmpty() ? defaultFolder() : Path.of(chosen).toAbsolutePath().normalize();
     }
 
@@ -314,9 +315,9 @@ public final class FileTransfer {
                     : new Message.FileRules(r.receives(), r.sends());
         }
         return new Message.FileRules(
-                settings.get(Settings.FILES_TO_REMOTE),
-                settings.get(Settings.FILES_FROM_REMOTE),
-                settings.get(Settings.TRANSFER_CONFIRM));
+                settings.get(SettingDefs.FILES_TO_REMOTE),
+                settings.get(SettingDefs.FILES_FROM_REMOTE),
+                settings.get(SettingDefs.TRANSFER_CONFIRM));
     }
 
     private long confirmBytes() {
@@ -324,7 +325,7 @@ public final class FileTransfer {
         int kb =
                 followsLocal && r != null && r.confirmKb() > 0
                         ? r.confirmKb()
-                        : settings.get(Settings.TRANSFER_CONFIRM);
+                        : settings.get(SettingDefs.TRANSFER_CONFIRM);
         return kb * 1024L;
     }
 
