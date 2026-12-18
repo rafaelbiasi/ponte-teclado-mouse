@@ -9,6 +9,9 @@ import br.com.rafaelbiasi.kvm.adapter.SerialTransport;
 import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
+import br.com.rafaelbiasi.kvm.config.Notify;
+import br.com.rafaelbiasi.kvm.config.OnClose;
+import br.com.rafaelbiasi.kvm.config.OnMinimize;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Controller;
@@ -310,8 +313,7 @@ public final class MainWindow {
                 new WindowAdapter() {
                     @Override
                     public void windowClosing(WindowEvent e) {
-                        if (tray != null
-                                && app.settings.get(Settings.ON_CLOSE) == Settings.OnClose.TRAY) {
+                        if (tray != null && app.settings.get(Settings.ON_CLOSE) == OnClose.TRAY) {
                             frame.setVisible(false);
                         } else {
                             frame.setVisible(false);
@@ -322,8 +324,7 @@ public final class MainWindow {
                     @Override
                     public void windowIconified(WindowEvent e) {
                         if (tray != null
-                                && app.settings.get(Settings.ON_MINIMIZE)
-                                        == Settings.OnMinimize.TRAY) {
+                                && app.settings.get(Settings.ON_MINIMIZE) == OnMinimize.TRAY) {
                             frame.setVisible(false);
                         }
                     }
@@ -432,11 +433,9 @@ public final class MainWindow {
     }
 
     private void notifyUser(EventLog.Level level, String text) {
-        Settings.Notify wanted = app.settings.get(Settings.NOTIFICATIONS);
+        Notify wanted = app.settings.get(Settings.NOTIFICATIONS);
         boolean failure = level == EventLog.Level.FAILURE;
-        if (tray != null
-                && (wanted == Settings.Notify.ALL
-                        || wanted == Settings.Notify.FAILURES && failure)) {
+        if (tray != null && (wanted == Notify.ALL || wanted == Notify.FAILURES && failure)) {
             SwingUtilities.invokeLater(() -> tray.notify(text, failure));
         }
     }

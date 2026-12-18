@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.core;
 import static br.com.rafaelbiasi.kvm.core.Bench.monitor;
 import static org.junit.jupiter.api.Assertions.*;
 
+import br.com.rafaelbiasi.kvm.config.MediaTarget;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -291,7 +292,7 @@ class ControllerTest {
         b.key(0xAF, 0, false);
         b.controller.onButton(8, false);
         assertEquals(Report.Media.NEUTRAL, b.last());
-        b.set(Settings.MEDIA_TARGET, Settings.MediaTarget.LOCAL);
+        b.set(Settings.MEDIA_TARGET, MediaTarget.LOCAL);
         assertFalse(b.key(0xAF, 0, true));
         assertFalse(b.key(0xAF, 0, false));
     }

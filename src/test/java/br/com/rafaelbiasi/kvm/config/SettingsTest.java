@@ -139,7 +139,7 @@ class SettingsTest {
         Map<Setting<?>, Object> random =
                 Map.of(
                         Settings.JIGGLE_TIMING,
-                        Settings.JiggleTiming.RANDOM,
+                        JiggleTiming.RANDOM,
                         Settings.JIGGLE_MIN,
                         90,
                         Settings.JIGGLE_MAX,
@@ -148,7 +148,7 @@ class SettingsTest {
                 List.of(Settings.JIGGLE_MIN, Settings.JIGGLE_MAX),
                 Settings.conflicting(random, List.of()).settings());
         Map<Setting<?>, Object> fixed = new java.util.HashMap<>(random);
-        fixed.put(Settings.JIGGLE_TIMING, Settings.JiggleTiming.FIXED);
+        fixed.put(Settings.JIGGLE_TIMING, JiggleTiming.FIXED);
         assertNull(Settings.conflict(fixed, List.of()), "com o intervalo fixo, não valem");
         Map<Setting<?>, Object> equal = new java.util.HashMap<>(random);
         equal.put(Settings.JIGGLE_MAX, 90);
@@ -160,7 +160,7 @@ class SettingsTest {
         Settings s = new Settings(null);
         assertFalse(s.get(Settings.JIGGLE_ON_START));
         assertEquals(JigglePattern.SQUARE, s.get(Settings.JIGGLE_PATTERN));
-        assertEquals(Settings.JiggleTiming.FIXED, s.get(Settings.JIGGLE_TIMING));
+        assertEquals(JiggleTiming.FIXED, s.get(Settings.JIGGLE_TIMING));
         assertEquals(60, s.get(Settings.JIGGLE_INTERVAL));
         JigglePath custom = s.get(Settings.JIGGLE_CUSTOM);
         assertEquals(custom, Settings.JIGGLE_CUSTOM.parse(Settings.JIGGLE_CUSTOM.format(custom)));

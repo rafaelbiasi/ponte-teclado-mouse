@@ -2,6 +2,9 @@ package br.com.rafaelbiasi.kvm.ui;
 
 import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.adapter.SerialTransport;
+import br.com.rafaelbiasi.kvm.config.JiggleTiming;
+import br.com.rafaelbiasi.kvm.config.Reach;
+import br.com.rafaelbiasi.kvm.config.Role;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.config.Theme;
@@ -144,13 +147,10 @@ final class SettingsDialog {
                         .forEach(c -> c.setEnabled(!sameColor.isSelected())));
         // Do movimento automático, só o que a escolha usa fica habilitado (RF-167 e RF-168).
         enableWhen(Settings.JIGGLE_PATTERN, v -> v == JigglePattern.CUSTOM, Settings.JIGGLE_CUSTOM);
+        enableWhen(Settings.JIGGLE_TIMING, v -> v == JiggleTiming.FIXED, Settings.JIGGLE_INTERVAL);
         enableWhen(
                 Settings.JIGGLE_TIMING,
-                v -> v == Settings.JiggleTiming.FIXED,
-                Settings.JIGGLE_INTERVAL);
-        enableWhen(
-                Settings.JIGGLE_TIMING,
-                v -> v == Settings.JiggleTiming.RANDOM,
+                v -> v == JiggleTiming.RANDOM,
                 Settings.JIGGLE_MIN,
                 Settings.JIGGLE_MAX);
 
@@ -1008,7 +1008,7 @@ final class SettingsDialog {
         }
         ScreenLayout before = app.settings.get(Settings.SCREENS);
         ButtonMode modeBefore = app.settings.get(Settings.BUTTON_MODE);
-        Settings.Role roleBefore = app.settings.get(Settings.ROLE);
+        Role roleBefore = app.settings.get(Settings.ROLE);
         Language languageBefore = app.settings.get(Settings.LANGUAGE);
         try {
             app.settings.update(values);
@@ -1019,9 +1019,7 @@ final class SettingsDialog {
         Appearance.apply((Theme) values.get(Settings.THEME));
         ScreenLayout now = (ScreenLayout) values.get(Settings.SCREENS);
         boolean several =
-                !automatic
-                        && !now.single()
-                        && values.get(Settings.ABSOLUTE_REACH) == Settings.Reach.PRIMARY;
+                !automatic && !now.single() && values.get(Settings.ABSOLUTE_REACH) == Reach.PRIMARY;
         if (several && !boxes(before).equals(boxes(now))) {
             JOptionPane.showMessageDialog(
                     dialog,
@@ -1040,7 +1038,7 @@ final class SettingsDialog {
                 values.get(Settings.ROLE) != roleBefore
                         ? Texts.get(
                                 "settingsDialog.reopenRole",
-                                ((Settings.Role) values.get(Settings.ROLE))
+                                ((Role) values.get(Settings.ROLE))
                                         .label()
                                         .toLowerCase(Texts.locale()))
                         : values.get(Settings.LANGUAGE) != languageBefore

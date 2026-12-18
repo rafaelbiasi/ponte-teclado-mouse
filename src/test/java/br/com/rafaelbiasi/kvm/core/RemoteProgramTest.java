@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.config.Reach;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
@@ -54,7 +55,7 @@ class RemoteProgramTest {
         assertNull(program.info());
         assertEquals(settings.get(Settings.SCREENS), program.layout());
         assertFalse(program.absoluteReachesAll());
-        set(Settings.ABSOLUTE_REACH, Settings.Reach.ALL);
+        set(Settings.ABSOLUTE_REACH, Reach.ALL);
         assertTrue(program.absoluteReachesAll());
         assertFalse(program.positionsAvailable());
     }
@@ -64,7 +65,7 @@ class RemoteProgramTest {
         RemoteInfo informed =
                 new RemoteInfo(
                         SINGLE, List.of(), "Windows 11", 10, false, false, false, false, true);
-        set(Settings.ABSOLUTE_REACH, Settings.Reach.ALL);
+        set(Settings.ABSOLUTE_REACH, Reach.ALL);
         assertTrue(program.changed(ch, informed, now, false));
         assertTrue(program.present());
         assertSame(informed, program.info());

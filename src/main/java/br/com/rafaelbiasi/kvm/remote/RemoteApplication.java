@@ -5,6 +5,7 @@ import br.com.rafaelbiasi.kvm.base.LogFile;
 import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
+import br.com.rafaelbiasi.kvm.config.Role;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.files.FileTransfer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
@@ -96,7 +97,7 @@ public final class RemoteApplication {
     /** Passa ao papel de computador local e reabre a aplicação. */
     public void becomeLocal() {
         try {
-            settings.set(Settings.ROLE, Settings.Role.LOCAL);
+            settings.set(Settings.ROLE, Role.LOCAL);
         } catch (IOException e) {
             log.warn(Texts.get("remoteApp.roleNotSaved", e.getMessage()));
             return;

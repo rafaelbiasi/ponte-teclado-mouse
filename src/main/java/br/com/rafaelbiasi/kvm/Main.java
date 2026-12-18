@@ -2,6 +2,7 @@ package br.com.rafaelbiasi.kvm;
 
 import br.com.rafaelbiasi.kvm.adapter.LocalProbe;
 import br.com.rafaelbiasi.kvm.base.Version;
+import br.com.rafaelbiasi.kvm.config.Role;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import br.com.rafaelbiasi.kvm.local.Application;
@@ -63,10 +64,10 @@ public final class Main {
         if (role != null) {
             settings.set(
                     Settings.ROLE,
-                    (Settings.Role)
+                    (Role)
                             switch (role) {
-                                case "local" -> Settings.Role.LOCAL;
-                                case "remoto" -> Settings.Role.REMOTE;
+                                case "local" -> Role.LOCAL;
+                                case "remoto" -> Role.REMOTE;
                                 default -> usage(Texts.get("main.invalidRole", role));
                             });
         }
@@ -88,7 +89,7 @@ public final class Main {
             System.exit(0);
         }
         try {
-            if (settings.get(Settings.ROLE) == Settings.Role.REMOTE) {
+            if (settings.get(Settings.ROLE) == Role.REMOTE) {
                 RemoteApplication app =
                         new RemoteApplication(
                                 directory,
@@ -149,7 +150,7 @@ public final class Main {
             if (!text.isEmpty()) {
                 seconds = Math.clamp(Integer.parseInt(text), 1, 3600);
             }
-            if (settings.get(Settings.ROLE) == Settings.Role.REMOTE) {
+            if (settings.get(Settings.ROLE) == Role.REMOTE) {
                 return RemoteProbe.run(new WindowsHidPort(), seconds, System.out);
             }
             String port =

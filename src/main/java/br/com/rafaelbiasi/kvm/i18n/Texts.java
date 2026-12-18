@@ -59,7 +59,7 @@ public final class Texts {
         return texts.containsKey(key);
     }
 
-    /** Chave do texto de uma constante, como {@code Side.LEFT} ou {@code Settings.Role.LOCAL}. */
+    /** Chave do texto de uma constante, como {@code Side.LEFT} ou {@code Role.LOCAL}. */
     public static String key(Enum<?> e) {
         Class<?> type = e.getDeclaringClass();
         String name = type.getSimpleName();

@@ -2,6 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import br.com.rafaelbiasi.kvm.config.JiggleTiming;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.io.IOException;
@@ -59,7 +60,7 @@ class JigglerTest {
 
     @Test
     void aRandomIntervalStaysBetweenTheMinimumAndTheMaximum() {
-        set(Settings.JIGGLE_TIMING, Settings.JiggleTiming.RANDOM);
+        set(Settings.JIGGLE_TIMING, JiggleTiming.RANDOM);
         set(Settings.JIGGLE_MIN, 10);
         set(Settings.JIGGLE_MAX, 20);
         boolean differ = false;

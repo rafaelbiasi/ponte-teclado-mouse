@@ -1,6 +1,8 @@
 package br.com.rafaelbiasi.kvm.core;
 
 import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.config.PointerSpeed;
+import br.com.rafaelbiasi.kvm.config.Reach;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.Objects;
@@ -95,7 +97,7 @@ final class RemoteProgram {
         RemoteInfo r = info;
         return r != null && r.layout() != null
                 ? r.absoluteAll()
-                : settings.get(Settings.ABSOLUTE_REACH) == Settings.Reach.ALL;
+                : settings.get(Settings.ABSOLUTE_REACH) == Reach.ALL;
     }
 
     boolean positionsAvailable() {
@@ -160,7 +162,7 @@ final class RemoteProgram {
         } else if (pointer.buttons() == 0 && r != null && real != null) { // wanted: os dois existem
             pointer.track(
                     r.pixelsPerUnit(),
-                    settings.get(Settings.CHANNEL_SPEED) == Settings.PointerSpeed.ONE_TO_ONE);
+                    settings.get(Settings.CHANNEL_SPEED) == PointerSpeed.ONE_TO_ONE);
             pointer.real(real);
             if (capturing) {
                 log.info(Texts.get("program.realPosition"));

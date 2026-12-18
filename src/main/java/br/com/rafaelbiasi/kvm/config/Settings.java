@@ -1,7 +1,6 @@
 package br.com.rafaelbiasi.kvm.config;
 
 import br.com.rafaelbiasi.kvm.core.*;
-import br.com.rafaelbiasi.kvm.i18n.Labeled;
 import br.com.rafaelbiasi.kvm.i18n.Language;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
@@ -22,60 +21,6 @@ import org.jspecify.annotations.Nullable;
 public final class Settings {
     public static final List<Integer> BAUDS =
             List.of(1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200);
-
-    public enum OnMinimize implements Labeled {
-        TRAY,
-        TASKBAR;
-    }
-
-    public enum OnClose implements Labeled {
-        EXIT,
-        TRAY;
-    }
-
-    public enum Notify implements Labeled {
-        NONE,
-        FAILURES,
-        ALL;
-    }
-
-    public enum Extra implements Labeled {
-        EQUIVALENT,
-        IGNORE;
-    }
-
-    public enum WheelDirection implements Labeled {
-        NORMAL,
-        INVERTED;
-    }
-
-    public enum MediaTarget implements Labeled {
-        REMOTE,
-        LOCAL;
-    }
-
-    public enum Reach implements Labeled {
-        PRIMARY,
-        ALL;
-    }
-
-    /** Papel deste computador (RF-110). */
-    public enum Role implements Labeled {
-        LOCAL,
-        REMOTE;
-    }
-
-    /** Quando acontece o movimento automático (RF-168). */
-    public enum JiggleTiming implements Labeled {
-        FIXED,
-        RANDOM;
-    }
-
-    /** Velocidade do ponteiro com a posição real (RF-127). */
-    public enum PointerSpeed implements Labeled {
-        REMOTE,
-        ONE_TO_ONE;
-    }
 
     private static final String CONNECTION = "connection";
     private static final String PORTALS = "portals";

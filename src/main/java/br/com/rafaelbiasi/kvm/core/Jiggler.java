@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.core;
 
+import br.com.rafaelbiasi.kvm.config.JiggleTiming;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -139,7 +140,7 @@ final class Jiggler {
 
     /** Fixo ou sorteado entre o mínimo e o máximo, com precisão de milissegundos (RF-168). */
     long interval() {
-        if (settings.get(Settings.JIGGLE_TIMING) == Settings.JiggleTiming.FIXED) {
+        if (settings.get(Settings.JIGGLE_TIMING) == JiggleTiming.FIXED) {
             return settings.get(Settings.JIGGLE_INTERVAL) * SECOND;
         }
         long a = settings.get(Settings.JIGGLE_MIN) * 1000L;

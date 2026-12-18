@@ -1,7 +1,11 @@
 package br.com.rafaelbiasi.kvm.core;
 
 import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.config.Extra;
+import br.com.rafaelbiasi.kvm.config.JiggleTiming;
+import br.com.rafaelbiasi.kvm.config.Reach;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.WheelDirection;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.*;
 import java.util.Objects;
@@ -207,7 +211,7 @@ public final class Controller {
         return new RemotePointer(
                 s.get(Settings.SCREENS),
                 s.get(Settings.SIDE),
-                s.get(Settings.ABSOLUTE_REACH) == Settings.Reach.ALL,
+                s.get(Settings.ABSOLUTE_REACH) == Reach.ALL,
                 s.get(Settings.BUTTON_MODE));
     }
 
@@ -431,7 +435,7 @@ public final class Controller {
         }
         jiggler.start(desktop.nanoTime());
         log.info(
-                settings.get(Settings.JIGGLE_TIMING) == Settings.JiggleTiming.FIXED
+                settings.get(Settings.JIGGLE_TIMING) == JiggleTiming.FIXED
                         ? Texts.get(
                                 "controller.jiggleOnFixed", settings.get(Settings.JIGGLE_INTERVAL))
                         : Texts.get(
@@ -1152,8 +1156,7 @@ public final class Controller {
         jiggler.activity(desktop.nanoTime());
         int steps = mouse.wheel(delta * settings.get(Settings.WHEEL_STEPS));
         if (steps != 0) {
-            boolean inverted =
-                    settings.get(Settings.WHEEL_DIRECTION) == Settings.WheelDirection.INVERTED;
+            boolean inverted = settings.get(Settings.WHEEL_DIRECTION) == WheelDirection.INVERTED;
             send(List.of(pointer.wheel(inverted ? -steps : steps)));
         }
         return true;
@@ -1165,7 +1168,7 @@ public final class Controller {
             return false;
         }
         jiggler.activity(desktop.nanoTime());
-        if (settings.get(Settings.HORIZONTAL_WHEEL) == Settings.Extra.IGNORE) {
+        if (settings.get(Settings.HORIZONTAL_WHEEL) == Extra.IGNORE) {
             return true;
         }
         int steps = mouse.horizontal(delta);

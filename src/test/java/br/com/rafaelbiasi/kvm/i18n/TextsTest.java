@@ -3,9 +3,19 @@ package br.com.rafaelbiasi.kvm.i18n;
 import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.rafaelbiasi.kvm.adapter.LocalChannel;
+import br.com.rafaelbiasi.kvm.config.Extra;
+import br.com.rafaelbiasi.kvm.config.JiggleTiming;
+import br.com.rafaelbiasi.kvm.config.MediaTarget;
+import br.com.rafaelbiasi.kvm.config.Notify;
+import br.com.rafaelbiasi.kvm.config.OnClose;
+import br.com.rafaelbiasi.kvm.config.OnMinimize;
+import br.com.rafaelbiasi.kvm.config.PointerSpeed;
+import br.com.rafaelbiasi.kvm.config.Reach;
+import br.com.rafaelbiasi.kvm.config.Role;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.config.Theme;
+import br.com.rafaelbiasi.kvm.config.WheelDirection;
 import br.com.rafaelbiasi.kvm.core.ButtonMode;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.JigglePattern;
@@ -131,16 +141,16 @@ class TextsTest {
     void everyOptionHasAText() { // RF-149
         List<Class<? extends Enum<?>>> types =
                 List.of(
-                        Settings.OnMinimize.class,
-                        Settings.OnClose.class,
-                        Settings.Notify.class,
-                        Settings.Extra.class,
-                        Settings.WheelDirection.class,
-                        Settings.MediaTarget.class,
-                        Settings.Reach.class,
-                        Settings.Role.class,
-                        Settings.PointerSpeed.class,
-                        Settings.JiggleTiming.class,
+                        OnMinimize.class,
+                        OnClose.class,
+                        Notify.class,
+                        Extra.class,
+                        WheelDirection.class,
+                        MediaTarget.class,
+                        Reach.class,
+                        Role.class,
+                        PointerSpeed.class,
+                        JiggleTiming.class,
                         JigglePattern.class,
                         Side.class,
                         MotionMode.class,

@@ -1,6 +1,7 @@
 package br.com.rafaelbiasi.kvm.adapter;
 
 import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.config.Reach;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.ButtonMode;
@@ -416,7 +417,7 @@ public final class ConnectionManager {
         }
         boolean several =
                 !settings.get(Settings.SCREENS).single()
-                        && settings.get(Settings.ABSOLUTE_REACH) == Settings.Reach.PRIMARY;
+                        && settings.get(Settings.ABSOLUTE_REACH) == Reach.PRIMARY;
         boolean absoluteButtons =
                 settings.get(Settings.BUTTON_MODE) == ButtonMode.ABSOLUTE
                         || settings.get(Settings.BUTTON_MODE) == ButtonMode.AUTO && !several;
