@@ -9,6 +9,7 @@ import br.com.rafaelbiasi.kvm.adapter.LocalChannel;
 import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
 import br.com.rafaelbiasi.kvm.config.Setting;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Controller;
@@ -82,26 +83,26 @@ final class Rig implements AutoCloseable {
      */
     Rig(Loop loop, boolean withChannel, ScreenLayout screens, Object... changes) throws Exception {
         this.loop = loop;
-        set(settings, Settings.PORT, loop.port);
-        set(settings, Settings.BAUD, loop.baud);
-        set(settings, Settings.ADDRESS, loop.address);
-        set(settings, Settings.AUTO_LOCATE, false); // nenhuma outra porta é aberta
-        set(settings, Settings.ADAPTER_SEEN, true);
-        set(settings, Settings.RECONNECT_SECONDS, 1);
-        set(settings, Settings.CHANNEL_ENABLED, withChannel);
-        set(settings, Settings.SCREENS, screens);
-        set(settings, Settings.CLIPBOARD_TO_REMOTE, true);
-        set(settings, Settings.CLIPBOARD_FROM_REMOTE, true);
+        set(settings, SettingDefs.PORT, loop.port);
+        set(settings, SettingDefs.BAUD, loop.baud);
+        set(settings, SettingDefs.ADDRESS, loop.address);
+        set(settings, SettingDefs.AUTO_LOCATE, false); // nenhuma outra porta é aberta
+        set(settings, SettingDefs.ADAPTER_SEEN, true);
+        set(settings, SettingDefs.RECONNECT_SECONDS, 1);
+        set(settings, SettingDefs.CHANNEL_ENABLED, withChannel);
+        set(settings, SettingDefs.SCREENS, screens);
+        set(settings, SettingDefs.CLIPBOARD_TO_REMOTE, true);
+        set(settings, SettingDefs.CLIPBOARD_FROM_REMOTE, true);
         for (int i = 0; i < changes.length; i += 2) {
             set(settings, changes[i], changes[i + 1]);
             set(remoteSettings, changes[i], changes[i + 1]);
         }
         localFolder = Files.createDirectories(loop.directory.resolve("recebidos-local"));
         remoteFolder = Files.createDirectories(loop.directory.resolve("recebidos-remoto"));
-        set(settings, Settings.FILES_TO_REMOTE, true);
-        set(settings, Settings.FILES_FROM_REMOTE, true);
-        set(settings, Settings.FILES_FOLDER, localFolder.toString());
-        set(remoteSettings, Settings.FILES_FOLDER, remoteFolder.toString());
+        set(settings, SettingDefs.FILES_TO_REMOTE, true);
+        set(settings, SettingDefs.FILES_FROM_REMOTE, true);
+        set(settings, SettingDefs.FILES_FOLDER, localFolder.toString());
+        set(remoteSettings, SettingDefs.FILES_FOLDER, remoteFolder.toString());
         remote = new VirtualRemote(screens);
         loop.remote = remote;
         local.setLocks(Shield.locks()); // as travas do computador remoto são as deste
@@ -141,7 +142,7 @@ final class Rig implements AutoCloseable {
                                     new WindowsHidPort(),
                                     remote,
                                     remoteLog,
-                                    settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L,
+                                    settings.get(SettingDefs.CHANNEL_ABSENCE) * 1_000_000_000L,
                                     loop.remotePairing,
                                     remoteSync,
                                     remoteFiles)
@@ -165,7 +166,7 @@ final class Rig implements AutoCloseable {
 
     /** Como a aplicação: um canal novo a cada conexão com o adaptador. */
     private LocalChannel newChannel(int baud) {
-        if (!settings.get(Settings.CHANNEL_ENABLED)) {
+        if (!settings.get(SettingDefs.CHANNEL_ENABLED)) {
             channel = null;
             return null;
         }
@@ -185,8 +186,8 @@ final class Rig implements AutoCloseable {
                             }
                         },
                         baud,
-                        settings.get(Settings.CHANNEL_BLOCK),
-                        settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L,
+                        settings.get(SettingDefs.CHANNEL_BLOCK),
+                        settings.get(SettingDefs.CHANNEL_ABSENCE) * 1_000_000_000L,
                         loop.localPairing,
                         localSync,
                         localFiles);
@@ -310,7 +311,7 @@ final class Rig implements AutoCloseable {
 
     /** Vai ao computador remoto pelo meio da borda do lado configurado. */
     void cross() throws Exception {
-        Side side = settings.get(Settings.SIDE);
+        Side side = settings.get(SettingDefs.SIDE);
         call(() -> {
             local.place(LocalSide.MONITOR.center());
             return null;
@@ -325,10 +326,10 @@ final class Rig implements AutoCloseable {
 
     /** Volta pela borda de retorno do computador remoto. */
     void comeBack() throws Exception {
-        Side side = settings.get(Settings.SIDE);
+        Side side = settings.get(SettingDefs.SIDE);
         Side back = side.opposite();
         // A volta só se arma depois de o ponteiro se afastar da borda de retorno (READY_DISTANCE).
-        int away = settings.get(Settings.READY_DISTANCE) / STEP + 2;
+        int away = settings.get(SettingDefs.READY_DISTANCE) / STEP + 2;
         for (int i = 0; i < away && controller.capturing(); i++) {
             call(() -> local.move(side.dx * STEP, side.dy * STEP));
         }

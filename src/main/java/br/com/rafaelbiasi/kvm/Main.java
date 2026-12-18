@@ -2,8 +2,11 @@ package br.com.rafaelbiasi.kvm;
 
 import br.com.rafaelbiasi.kvm.adapter.LocalProbe;
 import br.com.rafaelbiasi.kvm.base.Version;
+import br.com.rafaelbiasi.kvm.config.Role;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import br.com.rafaelbiasi.kvm.local.Application;
 import br.com.rafaelbiasi.kvm.remote.RemoteApplication;
 import br.com.rafaelbiasi.kvm.remote.RemoteProbe;
 import br.com.rafaelbiasi.kvm.ui.Appearance;
@@ -43,7 +46,7 @@ public final class Main {
                         .toAbsolutePath();
         Settings settings = new Settings(directory.resolve("configuracoes.properties"));
         // Antes de qualquer texto: o idioma vale para toda a execução (RF-149).
-        Texts.use(settings.get(Settings.LANGUAGE));
+        Texts.use(settings.get(SettingDefs.LANGUAGE));
         if (java.util.List.of(args).contains("--versao")) {
             System.out.println(title() + " " + Version.full());
             return;
@@ -61,11 +64,11 @@ public final class Main {
         String role = options.remove("papel");
         if (role != null) {
             settings.set(
-                    Settings.ROLE,
-                    (Settings.Role)
+                    SettingDefs.ROLE,
+                    (Role)
                             switch (role) {
-                                case "local" -> Settings.Role.LOCAL;
-                                case "remoto" -> Settings.Role.REMOTE;
+                                case "local" -> Role.LOCAL;
+                                case "remoto" -> Role.REMOTE;
                                 default -> usage(Texts.get("main.invalidRole", role));
                             });
         }
@@ -79,7 +82,7 @@ public final class Main {
         }
 
         // O tema vale também para as mensagens anteriores às janelas (RF-157).
-        Appearance.apply(settings.get(Settings.THEME));
+        Appearance.apply(settings.get(SettingDefs.THEME));
         if (!acquire(restarted)) {
             if (!SingleInstance.showExisting()) {
                 message(Texts.get("main.alreadyRunning"), JOptionPane.INFORMATION_MESSAGE);
@@ -87,7 +90,7 @@ public final class Main {
             System.exit(0);
         }
         try {
-            if (settings.get(Settings.ROLE) == Settings.Role.REMOTE) {
+            if (settings.get(SettingDefs.ROLE) == Role.REMOTE) {
                 RemoteApplication app =
                         new RemoteApplication(
                                 directory,
@@ -100,7 +103,7 @@ public final class Main {
                                 Application::eraseData);
                 app.start();
                 SwingUtilities.invokeAndWait(
-                        () -> new RemoteWindow(app, settings.get(Settings.START_MINIMIZED)));
+                        () -> new RemoteWindow(app, settings.get(SettingDefs.START_MINIMIZED)));
             } else {
                 new Application(directory).start();
             }
@@ -148,18 +151,19 @@ public final class Main {
             if (!text.isEmpty()) {
                 seconds = Math.clamp(Integer.parseInt(text), 1, 3600);
             }
-            if (settings.get(Settings.ROLE) == Settings.Role.REMOTE) {
+            if (settings.get(SettingDefs.ROLE) == Role.REMOTE) {
                 return RemoteProbe.run(new WindowsHidPort(), seconds, System.out);
             }
             String port =
                     options.containsKey("porta")
-                            ? Settings.PORT.parse(options.get("porta"))
-                            : settings.get(Settings.PORT);
+                            ? SettingDefs.PORT.parse(options.get("porta"))
+                            : settings.get(SettingDefs.PORT);
             int baud =
                     options.containsKey("velocidade")
-                            ? Settings.BAUD.parse(options.get("velocidade"))
-                            : settings.get(Settings.BAUD);
-            return LocalProbe.run(port, baud, settings.get(Settings.ADDRESS), seconds, System.out);
+                            ? SettingDefs.BAUD.parse(options.get("velocidade"))
+                            : settings.get(SettingDefs.BAUD);
+            return LocalProbe.run(
+                    port, baud, settings.get(SettingDefs.ADDRESS), seconds, System.out);
         } catch (IllegalArgumentException e) {
             System.out.println(
                     e.getMessage() == null ? Texts.get("main.invalidValue") : e.getMessage());

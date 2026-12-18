@@ -1,6 +1,9 @@
 package br.com.rafaelbiasi.kvm.core;
 
 import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.config.Extra;
+import br.com.rafaelbiasi.kvm.config.MediaTarget;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.ArrayList;
@@ -80,7 +83,7 @@ final class RemoteKeyboard {
         }
         switch (target.kind()) {
             case MEDIA -> {
-                if (settings.get(Settings.MEDIA_TARGET) == Settings.MediaTarget.LOCAL) {
+                if (settings.get(SettingDefs.MEDIA_TARGET) == MediaTarget.LOCAL) {
                     return false;
                 }
                 held.put(id, target);
@@ -138,7 +141,7 @@ final class RemoteKeyboard {
         KeyMap.Target other = KeyMap.lookup(e.vk(), e.scan(), e.extended());
         return other == null
                 || other.kind() != KeyMap.Kind.MEDIA
-                || settings.get(Settings.MEDIA_TARGET) != Settings.MediaTarget.LOCAL;
+                || settings.get(SettingDefs.MEDIA_TARGET) != MediaTarget.LOCAL;
     }
 
     /**
@@ -147,7 +150,7 @@ final class RemoteKeyboard {
      */
     void sideButton(int mask, boolean down) {
         int media = mask == 8 ? KeyMap.MEDIA_BACK : KeyMap.MEDIA_FORWARD;
-        boolean equivalent = settings.get(Settings.SIDE_BUTTONS) == Settings.Extra.EQUIVALENT;
+        boolean equivalent = settings.get(SettingDefs.SIDE_BUTTONS) == Extra.EQUIVALENT;
         int next = down && equivalent ? sideButtonMedia | media : sideButtonMedia & ~media;
         if (next != sideButtonMedia) {
             sideButtonMedia = next;

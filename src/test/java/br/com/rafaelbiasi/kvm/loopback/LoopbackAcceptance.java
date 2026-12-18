@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import br.com.rafaelbiasi.kvm.adapter.Ch9329;
 import br.com.rafaelbiasi.kvm.adapter.LocalChannel;
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.KeyMap;
 import br.com.rafaelbiasi.kvm.core.MotionTimes;
@@ -268,7 +268,7 @@ class LoopbackAcceptance {
     void crossingArrivesWhereTheApplicationExpectsOnEverySide() throws Exception { // CA-03, CA-18
         for (Side side : Side.values()) {
             loop.shield.status("Em andamento: travessia, " + side);
-            try (Rig r = new Rig(loop, false, ScreenLayout.DEFAULT, Settings.SIDE, side)) {
+            try (Rig r = new Rig(loop, false, ScreenLayout.DEFAULT, SettingDefs.SIDE, side)) {
                 r.connect();
                 r.cross();
                 inStep(r, 2, "chegada por " + side);
@@ -648,7 +648,7 @@ class LoopbackAcceptance {
     @Test
     @Order(52)
     void glowLightsAndGoesOutOnBothComputers() throws Exception { // CA-70, CA-73
-        try (Rig r = new Rig(loop, true, ScreenLayout.DEFAULT, Settings.GLOW_COLOR, 0xFF0000)) {
+        try (Rig r = new Rig(loop, true, ScreenLayout.DEFAULT, SettingDefs.GLOW_COLOR, 0xFF0000)) {
             r.connect();
             r.awaitChannel();
             r.call(() -> {
@@ -684,7 +684,7 @@ class LoopbackAcceptance {
     @Test
     @Order(53)
     void clipboardTextTravelsIntactBothWays() throws Exception { // CA-53, CA-55, CA-56
-        try (Rig r = new Rig(loop, true, ScreenLayout.DEFAULT, Settings.TRANSFER_CONFIRM, 1)) {
+        try (Rig r = new Rig(loop, true, ScreenLayout.DEFAULT, SettingDefs.TRANSFER_CONFIRM, 1)) {
             r.connect();
             r.awaitChannel();
             // As permissões de cada lado chegam logo depois da conexão; antes delas, nada é

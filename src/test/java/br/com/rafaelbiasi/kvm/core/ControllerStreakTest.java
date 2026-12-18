@@ -2,7 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class ControllerStreakTest {
     private static final int USER_RGB = 0xFF0000;
 
-    private final Bench b = new Bench(Settings.GLOW_COLOR, USER_RGB);
+    private final Bench b = new Bench(SettingDefs.GLOW_COLOR, USER_RGB);
     private final ControllerChannelTest.FakeChannel ch = new ControllerChannelTest.FakeChannel();
 
     ControllerStreakTest() {

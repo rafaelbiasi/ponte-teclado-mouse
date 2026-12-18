@@ -1,7 +1,9 @@
 package br.com.rafaelbiasi.kvm.adapter;
 
 import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.config.Reach;
 import br.com.rafaelbiasi.kvm.config.Setting;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.ButtonMode;
 import br.com.rafaelbiasi.kvm.core.Controller;
@@ -153,9 +155,9 @@ public final class ConnectionManager {
     /** Parâmetros da última conexão bem-sucedida ou definidos nas configurações. */
     public Parameters remembered() {
         return new Parameters(
-                settings.get(Settings.PORT),
-                settings.get(Settings.BAUD),
-                settings.get(Settings.ADDRESS));
+                settings.get(SettingDefs.PORT),
+                settings.get(SettingDefs.BAUD),
+                settings.get(SettingDefs.ADDRESS));
     }
 
     /** Parâmetros alterados nas configurações valem na próxima conexão (RF-84). */
@@ -231,7 +233,7 @@ public final class ConnectionManager {
             if (resumeAfterSuspend) {
                 resumeAfterSuspend = false;
                 log.info(Texts.get("connection.resumed"));
-                if (settings.get(Settings.AUTO_RECONNECT)) {
+                if (settings.get(SettingDefs.AUTO_RECONNECT)) {
                     lastReason = "";
                     attempt(renew(), true);
                 }
@@ -280,7 +282,7 @@ public final class ConnectionManager {
         if (l != null) {
             l.close();
             try {
-                l.finished().get(settings.get(Settings.EXIT_TIMEOUT), TimeUnit.SECONDS);
+                l.finished().get(settings.get(SettingDefs.EXIT_TIMEOUT), TimeUnit.SECONDS);
                 marker.clear();
             } catch (Exception e) {
                 log.warn(Texts.get("connection.exitUnconfirmed"));
@@ -335,7 +337,9 @@ public final class ConnectionManager {
         if (t.cancelled) {
             return;
         }
-        if (automatic && !settings.get(Settings.ADAPTER_SEEN) && ports.get().equals(triedPorts)) {
+        if (automatic
+                && !settings.get(SettingDefs.ADAPTER_SEEN)
+                && ports.get().equals(triedPorts)) {
             scheduleRetry(t); // a porta pode ser de outro equipamento (RF-109)
             return;
         }
@@ -354,7 +358,7 @@ public final class ConnectionManager {
             boolean changed = !ports.get().equals(searchedPorts);
             if (!t.cancelled
                     && e.cause == AdapterException.Cause.NO_RESPONSE
-                    && settings.get(Settings.AUTO_LOCATE)
+                    && settings.get(SettingDefs.AUTO_LOCATE)
                     && (!automatic || changed)) {
                 search(t);
             } else {
@@ -369,10 +373,10 @@ public final class ConnectionManager {
         AdapterLink.Options options =
                 new AdapterLink.Options(
                         p.address(),
-                        settings.get(Settings.REPLY_TIMEOUT),
-                        settings.get(Settings.HEALTH_INTERVAL),
-                        settings.get(Settings.MAX_PENDING),
-                        settings.get(Settings.MAX_RELATIVE));
+                        settings.get(SettingDefs.REPLY_TIMEOUT),
+                        settings.get(SettingDefs.HEALTH_INTERVAL),
+                        settings.get(SettingDefs.MAX_PENDING),
+                        settings.get(SettingDefs.MAX_RELATIVE));
         AdapterLink l =
                 new AdapterLink(
                                 transports.apply(p.port(), p.baud()),
@@ -384,7 +388,7 @@ public final class ConnectionManager {
                         .start();
         long deadline =
                 System.nanoTime()
-                        + TimeUnit.SECONDS.toNanos(settings.get(Settings.CONNECT_TIMEOUT));
+                        + TimeUnit.SECONDS.toNanos(settings.get(SettingDefs.CONNECT_TIMEOUT));
         while (true) {
             try {
                 l.ready().get(50, TimeUnit.MILLISECONDS);
@@ -415,11 +419,11 @@ public final class ConnectionManager {
             return;
         }
         boolean several =
-                !settings.get(Settings.SCREENS).single()
-                        && settings.get(Settings.ABSOLUTE_REACH) == Settings.Reach.PRIMARY;
+                !settings.get(SettingDefs.SCREENS).single()
+                        && settings.get(SettingDefs.ABSOLUTE_REACH) == Reach.PRIMARY;
         boolean absoluteButtons =
-                settings.get(Settings.BUTTON_MODE) == ButtonMode.ABSOLUTE
-                        || settings.get(Settings.BUTTON_MODE) == ButtonMode.AUTO && !several;
+                settings.get(SettingDefs.BUTTON_MODE) == ButtonMode.ABSOLUTE
+                        || settings.get(SettingDefs.BUTTON_MODE) == ButtonMode.AUTO && !several;
         try {
             marker.write(p.port(), p.baud(), p.address(), absoluteButtons);
         } catch (IOException e) {
@@ -446,16 +450,16 @@ public final class ConnectionManager {
     }
 
     private void save(Parameters p) {
-        if (!p.equals(remembered()) || !settings.get(Settings.ADAPTER_SEEN)) {
+        if (!p.equals(remembered()) || !settings.get(SettingDefs.ADAPTER_SEEN)) {
             store(
                     Map.of(
-                            Settings.PORT,
+                            SettingDefs.PORT,
                             p.port(),
-                            Settings.BAUD,
+                            SettingDefs.BAUD,
                             p.baud(),
-                            Settings.ADDRESS,
+                            SettingDefs.ADDRESS,
                             p.address(),
-                            Settings.ADAPTER_SEEN,
+                            SettingDefs.ADAPTER_SEEN,
                             true));
         }
     }
@@ -480,10 +484,10 @@ public final class ConnectionManager {
             return;
         }
         if (e instanceof AdapterException a
-                && !settings.get(Settings.ADAPTER_SEEN)
+                && !settings.get(SettingDefs.ADAPTER_SEEN)
                 && (a.cause == AdapterException.Cause.NO_USB
                         || a.cause == AdapterException.Cause.REFUSED)) {
-            store(Map.of(Settings.ADAPTER_SEEN, true)); // não conectou, mas respondeu
+            store(Map.of(SettingDefs.ADAPTER_SEEN, true)); // não conectou, mas respondeu
         }
         // A mesma causa não é registrada a cada nova tentativa.
         if (!e.getMessage().equals(lastReason)) {
@@ -498,15 +502,15 @@ public final class ConnectionManager {
         if (t.cancelled || shutdown) {
             return;
         }
-        if (!settings.get(Settings.AUTO_RECONNECT)) {
+        if (!settings.get(SettingDefs.AUTO_RECONNECT)) {
             phase = Phase.IDLE;
             progress = "";
             return;
         }
-        int seconds = settings.get(Settings.RECONNECT_SECONDS);
+        int seconds = settings.get(SettingDefs.RECONNECT_SECONDS);
         phase = Phase.RECONNECTING;
         progress =
-                settings.get(Settings.ADAPTER_SEEN)
+                settings.get(SettingDefs.ADAPTER_SEEN)
                         ? Texts.get("connection.retry", seconds)
                         : Texts.get("connection.plugIn");
         executor.schedule(guarded(() -> attempt(t, true)), seconds, TimeUnit.SECONDS);

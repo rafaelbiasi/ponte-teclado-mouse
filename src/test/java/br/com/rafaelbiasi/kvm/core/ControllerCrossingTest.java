@@ -2,7 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +14,7 @@ class ControllerCrossingTest {
 
     private final Bench b = new Bench();
     private final ControllerChannelTest.FakeChannel ch = new ControllerChannelTest.FakeChannel();
-    private final Side side = b.settings.get(Settings.SIDE);
+    private final Side side = b.settings.get(SettingDefs.SIDE);
 
     private void connect(ScreenLayout layout, boolean positions) {
         b.controller.channelChanged(

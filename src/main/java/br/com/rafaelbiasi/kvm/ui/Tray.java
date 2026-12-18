@@ -1,10 +1,10 @@
 package br.com.rafaelbiasi.kvm.ui;
 
-import br.com.rafaelbiasi.kvm.Application;
 import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Phase;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import br.com.rafaelbiasi.kvm.local.Application;
 import java.awt.AWTException;
 import java.awt.MenuItem;
 import java.awt.PopupMenu;

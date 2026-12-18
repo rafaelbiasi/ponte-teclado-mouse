@@ -1,5 +1,6 @@
-package br.com.rafaelbiasi.kvm;
+package br.com.rafaelbiasi.kvm.local;
 
+import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.adapter.ActiveLinkFile;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager;
 import br.com.rafaelbiasi.kvm.adapter.LocalChannel;
@@ -9,6 +10,7 @@ import br.com.rafaelbiasi.kvm.base.StoredData;
 import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.channel.Pairing;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.core.Box;
 import br.com.rafaelbiasi.kvm.core.Controller;
@@ -103,7 +105,7 @@ public final class Application {
                         new ConnectionManager.Capture() {
                             @Override
                             public void ensureRunning() throws IOException {
-                                input.ensureRunning(settings.get(Settings.CAPTURE_START));
+                                input.ensureRunning(settings.get(SettingDefs.CAPTURE_START));
                             }
 
                             @Override
@@ -119,12 +121,12 @@ public final class Application {
 
     /** Canal com o programa do computador remoto da conexão atual; nulo se desligado. */
     public LocalChannel channel() {
-        return settings.get(Settings.CHANNEL_ENABLED) ? channel : null;
+        return settings.get(SettingDefs.CHANNEL_ENABLED) ? channel : null;
     }
 
     /** Chamado pela thread de conexão a cada nova conexão com o adaptador. */
     private LocalChannel newChannel(int baud) {
-        if (!settings.get(Settings.CHANNEL_ENABLED)) {
+        if (!settings.get(SettingDefs.CHANNEL_ENABLED)) {
             channel = null;
             return null;
         }
@@ -145,8 +147,8 @@ public final class Application {
                             }
                         },
                         baud,
-                        settings.get(Settings.CHANNEL_BLOCK),
-                        settings.get(Settings.CHANNEL_ABSENCE) * 1_000_000_000L,
+                        settings.get(SettingDefs.CHANNEL_BLOCK),
+                        settings.get(SettingDefs.CHANNEL_ABSENCE) * 1_000_000_000L,
                         pairing,
                         clipboard,
                         files);
@@ -155,14 +157,14 @@ public final class Application {
     }
 
     public void start() throws Exception {
-        log.limit(settings.get(Settings.LOG_SIZE));
+        log.limit(settings.get(SettingDefs.LOG_SIZE));
         settings.warnings().forEach(log::warn);
         boolean unclean = marker.exists();
         if (unclean) {
             SystemCursor.restore();
             log.warn(Texts.get("app.unclean"));
         }
-        input.ensureRunning(settings.get(Settings.CAPTURE_START));
+        input.ensureRunning(settings.get(SettingDefs.CAPTURE_START));
         Runtime.getRuntime().addShutdownHook(new Thread(this::cleanUp, "encerramento"));
         Executors.newSingleThreadScheduledExecutor(
                         r -> Thread.ofPlatform().daemon().name("vigia").unstarted(r))
@@ -174,13 +176,13 @@ public final class Application {
         }
         clipboard.start();
         files.start();
-        startWithWindows = settings.get(Settings.START_WITH_WINDOWS);
+        startWithWindows = settings.get(SettingDefs.START_WITH_WINDOWS);
         settings.onChange(this::settingsChanged);
         SwingUtilities.invokeAndWait(() -> window = new MainWindow(this));
-        if (settings.get(Settings.JIGGLE_ON_START)) {
+        if (settings.get(SettingDefs.JIGGLE_ON_START)) {
             control(() -> controller.jiggle(true)); // espera a conexão, se preciso (RF-169)
         }
-        if (settings.get(Settings.CONNECT_ON_START)) {
+        if (settings.get(SettingDefs.CONNECT_ON_START)) {
             connection.connect(connection.remembered());
         } else if (unclean && marker.release()) {
             log.info(Texts.get("app.remoteNeutral"));
@@ -194,9 +196,9 @@ public final class Application {
 
     private void settingsChanged() {
         input.post(controller::settingsChanged);
-        log.limit(settings.get(Settings.LOG_SIZE));
+        log.limit(settings.get(SettingDefs.LOG_SIZE));
         applyLogFile();
-        boolean wanted = settings.get(Settings.START_WITH_WINDOWS);
+        boolean wanted = settings.get(SettingDefs.START_WITH_WINDOWS);
         if (wanted != startWithWindows) {
             startWithWindows = wanted;
             try {
@@ -211,7 +213,7 @@ public final class Application {
     private void watch() {
         try {
             long silence = input.pulse();
-            if (controller.capturing() && silence > settings.get(Settings.CAPTURE_STALL) * 1e9) {
+            if (controller.capturing() && silence > settings.get(SettingDefs.CAPTURE_STALL) * 1e9) {
                 connection.fail(Texts.get("app.captureStalled"), false);
             }
         } catch (RuntimeException e) {
@@ -329,8 +331,8 @@ public final class Application {
     /** Aplica as configurações do registro em arquivo (RF-147). */
     private void applyLogFile() {
         logFile.configure(
-                settings.get(Settings.LOG_FILE),
-                settings.get(Settings.LOG_FILE_SIZE) * 1024L,
-                settings.get(Settings.LOG_FILE_KEEP));
+                settings.get(SettingDefs.LOG_FILE),
+                settings.get(SettingDefs.LOG_FILE_SIZE) * 1024L,
+                settings.get(SettingDefs.LOG_FILE_KEEP));
     }
 }

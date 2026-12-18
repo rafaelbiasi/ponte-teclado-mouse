@@ -47,7 +47,8 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 
 | Pacote | Conteúdo |
 |---|---|
-| raiz | `Main` e `Application` (liga as partes, vigia a captura e encerra) |
+| raiz | `Main` (escolhe o papel e inicia) |
+| `local` | Papel de computador local: `Application` (liga as partes, vigia a captura e encerra) |
 | `base` | `EventLog` e `LogFile` (registro na memória e em arquivo), `Version` e `StoredData` (arquivos gravados pela aplicação e sua remoção) |
 | `core` | Regras. `Controller` decide, com `RemoteKeyboard` (teclado no computador remoto), `LockSync` (Num, Caps e Scroll Lock), `RemoteProgram` (o que o programa do computador remoto informa), `PositionSource` (fontes de posição), `LateMoves` (movimentos em trânsito), `CalibrationMoves` (movimentos da calibração), `GlowControl` (brilho mostrado e pedido ao computador remoto), `SessionWatch` (sessão do Windows suspensa e sua volta), `Drain` (teclas e botões retidos até a soltura), `Crossing` (etapas da ida e da volta), `Jiggler`, `JigglePattern` e `JigglePath` (movimento automático) e `Hints` (orientações enquanto algo espera a soltura); `RemotePointer`, `RemoteMouse` (botões e rodas) e `ScreenLayout` cuidam do ponteiro e das telas remotas; `Glow` descreve o brilho na borda |
 | `adapter` | `Ch9329` e `Exchange` (protocolo), `AdapterLink` (fila de envio), `ConnectionManager` (conexão, busca e reconexão), `LocalChannel` (o canal pelo adaptador, no computador local) |
@@ -56,17 +57,17 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 | `remote` | Papel de computador remoto: `RemoteAgent` e `RemoteApplication`, sem dependência do Windows |
 | `clipboard` | `ClipboardSync`: copiar e colar pelo canal, igual nos dois papéis e sem dependência do Windows |
 | `files` | `FileTransfer` (envio e recebimento, com a retomada) e `FileNames` (nomes recebidos): arquivos pelo canal, iguais nos dois papéis e sem dependência do Windows |
-| `config` | `Settings`: todas as configurações, com padrão, limites e conflitos; `Theme` (temas que podem ser escolhidos) |
+| `config` | `SettingDefs`: o catálogo das configurações, com padrão e limites; `Settings`: os valores em uso e o arquivo; `SettingsConflicts` (valores incompatíveis entre si) e `SettingsMigration` (arquivos de versões antigas); as opções de enum (`OnClose`, `Role`, `Reach` etc.); `Theme` (temas que podem ser escolhidos) |
 | `ui` | Janelas e bandeja; `Palette` (cores de cada tema) e `Appearance` (aplica o tema e reúne cartões, títulos e botões de destaque) |
 | `i18n` | `Language` (idiomas e o do sistema) e `Texts` (textos de `textos_<idioma>.properties`, em `src/main/resources`); `Labeled` (opção com texto) |
 
 - Cada pacote só usa os das camadas abaixo dele: `i18n`, `base`, `core` e `config`, `channel`, `clipboard` e
-  `files`, `adapter`, `remote`, `windows` e, por último, `ui` e a raiz. Na mesma camada, só `core` e `config`, e
-  `ui` e a raiz, usam um ao outro. `ArchitectureTest` confere isso e onde cada biblioteca pode ser usada; um pacote
+  `files`, `adapter`, `remote`, `windows` e, por último, `ui`, `local` e a raiz. Na mesma camada, só `core` e `config`, e
+  `ui`, `local` e a raiz, usam um ao outro. `ArchitectureTest` confere isso e onde cada biblioteca pode ser usada; um pacote
   novo precisa entrar nas camadas dele.
 - `core` não usa Windows nem porta serial. Ele fala com o exterior por `LocalDesktop` e `RemoteSink`, simulados nos
   testes por `Bench`.
-- Uma configuração nova é uma constante em `Settings`, incluída em `Settings.ALL`. A janela de configurações a mostra
+- Uma configuração nova é uma constante em `SettingDefs`, incluída em `SettingDefs.ALL`. A janela de configurações a mostra
   sozinha. A exceção é `ADAPTER_SEEN`, gravada pela própria aplicação (RF-109).
 - Uma configuração que valha para os dois computadores fica só no computador local, que a informa ao computador
   remoto pelo canal, como copiar e colar e o brilho na borda (RF-154). A janela do computador remoto não ganha

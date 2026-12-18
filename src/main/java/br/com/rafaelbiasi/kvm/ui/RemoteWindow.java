@@ -4,7 +4,7 @@ import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.i18n.Labeled;
 import br.com.rafaelbiasi.kvm.i18n.Language;
@@ -189,14 +189,14 @@ public final class RemoteWindow {
     private JComboBox<Language> language() {
         JComboBox<Language> box = new JComboBox<>(Language.values());
         box.setRenderer(labels());
-        box.setSelectedItem(app.settings.get(Settings.LANGUAGE));
+        box.setSelectedItem(app.settings.get(SettingDefs.LANGUAGE));
         box.addActionListener(e -> {
             Language chosen = (Language) box.getSelectedItem();
-            if (chosen == null || chosen == app.settings.get(Settings.LANGUAGE)) {
+            if (chosen == null || chosen == app.settings.get(SettingDefs.LANGUAGE)) {
                 return;
             }
             try {
-                app.settings.set(Settings.LANGUAGE, chosen);
+                app.settings.set(SettingDefs.LANGUAGE, chosen);
             } catch (IOException ex) {
                 app.log.warn(Texts.get("remoteWindow.notSaved", ex.getMessage()));
                 return;
@@ -220,14 +220,14 @@ public final class RemoteWindow {
     private JComboBox<Theme> theme() {
         JComboBox<Theme> box = new JComboBox<>(Theme.values());
         box.setRenderer(labels());
-        box.setSelectedItem(app.settings.get(Settings.THEME));
+        box.setSelectedItem(app.settings.get(SettingDefs.THEME));
         box.addActionListener(e -> {
             Theme chosen = (Theme) box.getSelectedItem();
-            if (chosen == null || chosen == app.settings.get(Settings.THEME)) {
+            if (chosen == null || chosen == app.settings.get(SettingDefs.THEME)) {
                 return;
             }
             try {
-                app.settings.set(Settings.THEME, chosen);
+                app.settings.set(SettingDefs.THEME, chosen);
             } catch (IOException ex) {
                 app.log.warn(Texts.get("remoteWindow.notSaved", ex.getMessage()));
             }

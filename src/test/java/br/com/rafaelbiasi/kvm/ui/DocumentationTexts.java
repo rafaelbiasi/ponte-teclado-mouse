@@ -3,7 +3,7 @@ package br.com.rafaelbiasi.kvm.ui;
 import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.config.Setting;
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.i18n.Language;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
@@ -74,7 +74,7 @@ final class DocumentationTexts {
         List<String> out = new ArrayList<>();
         out.add("Título: " + Main.title() + " " + Version.number());
         String group = null;
-        for (Setting<?> s : Settings.ALL) {
+        for (Setting<?> s : SettingDefs.ALL) {
             if (!s.group().equals(group)) {
                 group = s.group();
                 out.add("");

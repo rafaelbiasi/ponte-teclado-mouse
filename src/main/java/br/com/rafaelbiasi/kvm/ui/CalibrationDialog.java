@@ -1,11 +1,11 @@
 package br.com.rafaelbiasi.kvm.ui;
 
-import br.com.rafaelbiasi.kvm.Application;
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.core.Calibration;
 import br.com.rafaelbiasi.kvm.core.ScreenLayout;
 import br.com.rafaelbiasi.kvm.core.Side;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import br.com.rafaelbiasi.kvm.local.Application;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.event.WindowAdapter;
@@ -42,7 +42,7 @@ final class CalibrationDialog {
 
     CalibrationDialog(JFrame owner, Application app) {
         this.app = app;
-        layout = app.settings.get(Settings.SCREENS);
+        layout = app.settings.get(SettingDefs.SCREENS);
         order = Calibration.order(layout);
         send.setRepeats(false);
         units.addChangeListener(e -> send.restart());
@@ -141,7 +141,7 @@ final class CalibrationDialog {
             return;
         }
         try {
-            app.settings.set(Settings.SCREENS, layout);
+            app.settings.set(SettingDefs.SCREENS, layout);
         } catch (IOException e) {
             JOptionPane.showMessageDialog(
                     dialog,

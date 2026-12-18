@@ -7,6 +7,7 @@ import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.channel.TestKeys;
 import br.com.rafaelbiasi.kvm.config.Setting;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -37,7 +38,7 @@ class FileTransferTest {
 
         Computer(int role, String name, int features) {
             folder = temp.resolve(name);
-            with(Settings.FILES_FOLDER, folder.toString());
+            with(SettingDefs.FILES_FOLDER, folder.toString());
             files = new FileTransfer(settings, log, role == Endpoint.ROLE_REMOTE);
             endpoint = new Endpoint(role, features, 3_000 * MILLI, TestKeys.of(role), this);
         }
@@ -131,7 +132,7 @@ class FileTransferTest {
 
     /** Os dois sentidos, escolhidos só no computador local (RF-158). */
     private void allowBothWays() {
-        local.with(Settings.FILES_TO_REMOTE, true).with(Settings.FILES_FROM_REMOTE, true);
+        local.with(SettingDefs.FILES_TO_REMOTE, true).with(SettingDefs.FILES_FROM_REMOTE, true);
         run(1500);
     }
 
@@ -170,7 +171,7 @@ class FileTransferTest {
     @Test
     void directionsAreOffByDefaultAndChosenOnlyOnTheLocalComputer() throws IOException { // RF-158
         // As escolhas gravadas no computador remoto não valem: ele segue o local.
-        remote.with(Settings.FILES_TO_REMOTE, true).with(Settings.FILES_FROM_REMOTE, true);
+        remote.with(SettingDefs.FILES_TO_REMOTE, true).with(SettingDefs.FILES_FROM_REMOTE, true);
         run(1500);
         assertFalse(local.files.status().canSend());
         assertFalse(remote.files.status().canSend());
@@ -184,14 +185,14 @@ class FileTransferTest {
         assertEquals(List.of(), local.received());
         assertTrue(remote.log.text().contains("não está permitido"), remote.log.text());
 
-        local.with(Settings.FILES_TO_REMOTE, true);
+        local.with(SettingDefs.FILES_TO_REMOTE, true);
         run(200);
         assertTrue(local.files.status().canSend());
         assertEquals("Ativo: só envia", local.files.status().text());
         assertEquals("Ativo: só recebe", remote.files.status().text());
         assertFalse(remote.files.status().canSend(), "do remoto para o local, ainda desligado");
 
-        local.with(Settings.FILES_FROM_REMOTE, true);
+        local.with(SettingDefs.FILES_FROM_REMOTE, true);
         run(200);
         assertTrue(remote.files.status().canSend());
         assertEquals("Ativo: envia e recebe", remote.files.status().text());
@@ -204,7 +205,7 @@ class FileTransferTest {
         send(remote, file("grande.bin", 300 << 10, 11));
         run(2_000);
         assertEquals(1, local.partials().size(), "a caminho");
-        local.with(Settings.FILES_FROM_REMOTE, false);
+        local.with(SettingDefs.FILES_FROM_REMOTE, false);
         run(2_000);
         assertEquals(List.of(), local.partials(), "o temporário foi apagado");
         assertEquals(List.of(), local.received());
@@ -222,7 +223,7 @@ class FileTransferTest {
         assertTrue(large.estimate().contains("comprimido; cerca de"), large.estimate());
         assertTrue(large.estimate().contains("com o mouse em uso"), large.estimate());
 
-        local.with(Settings.TRANSFER_CONFIRM, 100);
+        local.with(SettingDefs.TRANSFER_CONFIRM, 100);
         run(200);
         assertTrue(remote.files.needsConfirmation(small), "o computador remoto segue o local");
     }

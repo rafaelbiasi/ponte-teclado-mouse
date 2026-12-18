@@ -2,8 +2,9 @@ package br.com.rafaelbiasi.kvm.base;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.Application;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.local.Application;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -16,7 +17,7 @@ class StoredDataTest {
     @Test
     void everyFileTheApplicationWritesIsErasedWithTheFolder() throws Exception { // RF-148
         Path home = dir.resolve("PonteTecladoMouse");
-        new Settings(home.resolve("configuracoes.properties")).set(Settings.BAUD, 9600);
+        new Settings(home.resolve("configuracoes.properties")).set(SettingDefs.BAUD, 9600);
         EventLog log = new EventLog();
         LogFile file = new LogFile(home, log);
         file.configure(true, 64, 2);

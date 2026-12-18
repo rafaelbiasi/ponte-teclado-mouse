@@ -2,7 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -90,14 +90,14 @@ class ControllerGlowTest {
 
     @Test
     void glowCanBeTurnedOff() { // RF-152
-        Bench off = new Bench(Settings.GLOW, false);
+        Bench off = new Bench(SettingDefs.GLOW, false);
         off.move(-960, 0);
         assertTrue(off.glows.isEmpty());
     }
 
     @Test
     void glowDistanceIsConfigurable() { // RF-152
-        Bench near = new Bench(Settings.GLOW_DISTANCE, 20);
+        Bench near = new Bench(SettingDefs.GLOW_DISTANCE, 20);
         near.move(-960, 0); // a 40 px
         assertTrue(near.glows.isEmpty());
         near.move(-30, 0); // a 10 px
@@ -185,7 +185,7 @@ class ControllerGlowTest {
         ch.glowsItself = true;
         connectProgram(true);
         controlRemoteAwayFromTheReturnEdge();
-        b.set(Settings.GLOW_DISTANCE, 100);
+        b.set(SettingDefs.GLOW_DISTANCE, 100);
         b.advance(100);
         assertEquals(List.of(64, 100), ch.returnReaches);
     }
@@ -203,9 +203,9 @@ class ControllerGlowTest {
 
     @Test
     void colorConcentrationAndThicknessGoToTheRemoteComputer() { // RF-152
-        b.set(Settings.GLOW_COLOR, 0xFF0000);
-        b.set(Settings.GLOW_CONCENTRATION, 20);
-        b.set(Settings.GLOW_THICKNESS, 40);
+        b.set(SettingDefs.GLOW_COLOR, 0xFF0000);
+        b.set(SettingDefs.GLOW_CONCENTRATION, 20);
+        b.set(SettingDefs.GLOW_THICKNESS, 40);
         connectProgram();
         b.move(-960, 0);
         assertEquals(new Glow.Look(0xFF0000, 20, 40), ch.glowLook);
@@ -213,8 +213,8 @@ class ControllerGlowTest {
 
     @Test
     void withTheSameColorTheRemoteComputerGlowsInTheLocalColor() { // RF-152
-        b.set(Settings.GLOW_COLOR, 0xFF0000);
-        b.set(Settings.GLOW_REMOTE_COLOR, 0x00FF00);
+        b.set(SettingDefs.GLOW_COLOR, 0xFF0000);
+        b.set(SettingDefs.GLOW_REMOTE_COLOR, 0x00FF00);
         connectProgram();
         b.move(-960, 0);
         assertEquals(0xFF0000, b.looks.getLast().rgb());
@@ -223,11 +223,11 @@ class ControllerGlowTest {
 
     @Test
     void eachComputerGlowsInItsOwnColorWithoutTheSameColor() { // RF-152
-        b.set(Settings.GLOW_COLOR, 0xFF0000);
-        b.set(Settings.GLOW_SAME_COLOR, false);
-        b.set(Settings.GLOW_REMOTE_COLOR, 0x00FF00);
-        b.set(Settings.GLOW_CONCENTRATION, 20);
-        b.set(Settings.GLOW_THICKNESS, 40);
+        b.set(SettingDefs.GLOW_COLOR, 0xFF0000);
+        b.set(SettingDefs.GLOW_SAME_COLOR, false);
+        b.set(SettingDefs.GLOW_REMOTE_COLOR, 0x00FF00);
+        b.set(SettingDefs.GLOW_CONCENTRATION, 20);
+        b.set(SettingDefs.GLOW_THICKNESS, 40);
         connectProgram();
         b.move(-960, 0);
         assertEquals(new Glow.Look(0xFF0000, 20, 40), b.looks.getLast());
@@ -237,9 +237,9 @@ class ControllerGlowTest {
     @Test
     void theRemoteComputerThatGlowsItselfUsesItsOwnColor() { // RF-152
         ch.glowsItself = true;
-        b.set(Settings.GLOW_COLOR, 0xFF0000);
-        b.set(Settings.GLOW_SAME_COLOR, false);
-        b.set(Settings.GLOW_REMOTE_COLOR, 0x00FF00);
+        b.set(SettingDefs.GLOW_COLOR, 0xFF0000);
+        b.set(SettingDefs.GLOW_SAME_COLOR, false);
+        b.set(SettingDefs.GLOW_REMOTE_COLOR, 0x00FF00);
         connectProgram(true);
         controlRemoteAwayFromTheReturnEdge();
         assertEquals(List.of(64), ch.returnReaches);
@@ -251,10 +251,10 @@ class ControllerGlowTest {
     @Test
     void aNewRemoteColorReachesTheRemoteComputerThatGlowsItself() { // RF-152
         ch.glowsItself = true;
-        b.set(Settings.GLOW_SAME_COLOR, false);
+        b.set(SettingDefs.GLOW_SAME_COLOR, false);
         connectProgram(true);
         controlRemoteAwayFromTheReturnEdge();
-        b.set(Settings.GLOW_REMOTE_COLOR, 0x00FF00);
+        b.set(SettingDefs.GLOW_REMOTE_COLOR, 0x00FF00);
         b.advance(100);
         assertEquals(0x00FF00, ch.glowLook.rgb());
     }

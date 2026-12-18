@@ -2,7 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +45,7 @@ class PositionSourceTest {
 
     @Test
     void theProportionalModeFollowsEverySource() { // RF-52
-        b.set(Settings.MOTION_MODE, MotionMode.PROPORTIONAL);
+        b.set(SettingDefs.MOTION_MODE, MotionMode.PROPORTIONAL);
         source.start(new Point(100, 500));
         assertNull(source.next(7, new Point(105, 500)));
         assertFalse(source.evaluating());
@@ -113,7 +113,7 @@ class PositionSourceTest {
 
     @Test
     void theDisplacementModeNeverFallsBack() { // RF-52
-        b.set(Settings.MOTION_MODE, MotionMode.DISPLACEMENT);
+        b.set(SettingDefs.MOTION_MODE, MotionMode.DISPLACEMENT);
         source.start(new Point(100, 540));
         source.next(7, new Point(100, 540));
         source.keepRoom(new Point(100, 540), ORIGIN);

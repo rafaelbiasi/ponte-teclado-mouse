@@ -1,7 +1,12 @@
 package br.com.rafaelbiasi.kvm.core;
 
 import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.config.Extra;
+import br.com.rafaelbiasi.kvm.config.JiggleTiming;
+import br.com.rafaelbiasi.kvm.config.Reach;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.WheelDirection;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.*;
 import java.util.Objects;
@@ -205,10 +210,10 @@ public final class Controller {
 
     private static RemotePointer newPointer(Settings s) {
         return new RemotePointer(
-                s.get(Settings.SCREENS),
-                s.get(Settings.SIDE),
-                s.get(Settings.ABSOLUTE_REACH) == Settings.Reach.ALL,
-                s.get(Settings.BUTTON_MODE));
+                s.get(SettingDefs.SCREENS),
+                s.get(SettingDefs.SIDE),
+                s.get(SettingDefs.ABSOLUTE_REACH) == Reach.ALL,
+                s.get(SettingDefs.BUTTON_MODE));
     }
 
     public void attach(RemoteSink newSink) {
@@ -416,7 +421,7 @@ public final class Controller {
         log.info(
                 Texts.get(
                         capturing ? "controller.lockedRemote" : "controller.lockedLocal",
-                        settings.get(Settings.HOTKEY_LOCK).label()));
+                        settings.get(SettingDefs.HOTKEY_LOCK).label()));
     }
 
     /** Liga ou desliga o movimento automático (RF-169). */
@@ -431,17 +436,18 @@ public final class Controller {
         }
         jiggler.start(desktop.nanoTime());
         log.info(
-                settings.get(Settings.JIGGLE_TIMING) == Settings.JiggleTiming.FIXED
+                settings.get(SettingDefs.JIGGLE_TIMING) == JiggleTiming.FIXED
                         ? Texts.get(
-                                "controller.jiggleOnFixed", settings.get(Settings.JIGGLE_INTERVAL))
+                                "controller.jiggleOnFixed",
+                                settings.get(SettingDefs.JIGGLE_INTERVAL))
                         : Texts.get(
                                 "controller.jiggleOnRandom",
                                 Math.min(
-                                        settings.get(Settings.JIGGLE_MIN),
-                                        settings.get(Settings.JIGGLE_MAX)),
+                                        settings.get(SettingDefs.JIGGLE_MIN),
+                                        settings.get(SettingDefs.JIGGLE_MAX)),
                                 Math.max(
-                                        settings.get(Settings.JIGGLE_MIN),
-                                        settings.get(Settings.JIGGLE_MAX))));
+                                        settings.get(SettingDefs.JIGGLE_MIN),
+                                        settings.get(SettingDefs.JIGGLE_MAX))));
     }
 
     /**
@@ -494,21 +500,21 @@ public final class Controller {
             pointer.untrack(); // a velocidade do ponteiro pode ter mudado
         }
         updateTracking();
-        if (!settings.get(Settings.GLOW)) {
+        if (!settings.get(SettingDefs.GLOW)) {
             glow.off();
         }
     }
 
     private void buildGeometry() {
         geometryPending = false;
-        side = settings.get(Settings.SIDE);
+        side = settings.get(SettingDefs.SIDE);
         portals =
                 PortalEdges.of(
                         monitors,
                         side,
-                        settings.get(Settings.PORTAL_SCOPE),
-                        settings.get(Settings.MONITORS),
-                        settings.get(Settings.CORNER));
+                        settings.get(SettingDefs.PORTAL_SCOPE),
+                        settings.get(SettingDefs.MONITORS),
+                        settings.get(SettingDefs.CORNER));
         PointerKey key = pointerKey();
         if (sink == null || !key.equals(pointerKey)) {
             pointerKey = key;
@@ -525,7 +531,7 @@ public final class Controller {
                 program.layout().format(),
                 side,
                 program.absoluteReachesAll(),
-                settings.get(Settings.BUTTON_MODE));
+                settings.get(SettingDefs.BUTTON_MODE));
     }
 
     private RemotePointer newPointer() {
@@ -533,7 +539,7 @@ public final class Controller {
                 program.layout(),
                 side,
                 program.absoluteReachesAll(),
-                settings.get(Settings.BUTTON_MODE));
+                settings.get(SettingDefs.BUTTON_MODE));
     }
 
     // ---------------------------------------------------------------- programa do computador
@@ -617,7 +623,7 @@ public final class Controller {
         if (!first) {
             boolean wasArmed = armed;
             releaseControl();
-            if (!bySession && settings.get(Settings.DISARM_ON_MONITORS)) {
+            if (!bySession && settings.get(SettingDefs.DISARM_ON_MONITORS)) {
                 armed = false;
                 streak.stop();
             }
@@ -649,7 +655,7 @@ public final class Controller {
         crossing.notReady();
         source.forget();
         drain.forget(); // vale o que o sistema informa (RF-69)
-        if (!settings.get(Settings.RESTORE_ON_SESSION)) {
+        if (!settings.get(SettingDefs.RESTORE_ON_SESSION)) {
             armed = false;
         }
         log.info(
@@ -706,7 +712,7 @@ public final class Controller {
         }
         int distance = m.box().distanceToEdge(side, from.x(), from.y());
         int depth = side.horizontal() ? m.box().w() : m.box().h();
-        if (distance >= Math.min(settings.get(Settings.READY_DISTANCE), depth / 2)) {
+        if (distance >= Math.min(settings.get(SettingDefs.READY_DISTANCE), depth / 2)) {
             crossing.ready();
             hints.drop(Hints.Kind.TO_REMOTE);
         }
@@ -752,7 +758,7 @@ public final class Controller {
 
     /** Telas de chegada em vigor, nas telas atuais do computador remoto (RF-155). */
     private int entry() {
-        return pointer.layout().entry(settings.get(Settings.ENTRY_SCREENS));
+        return pointer.layout().entry(settings.get(SettingDefs.ENTRY_SCREENS));
     }
 
     /** {@code touch} é a posição informada pela fonte no momento da ida. */
@@ -800,7 +806,7 @@ public final class Controller {
         desktop.hideCursor();
         int along = side.horizontal() ? touch.y() : touch.x();
         desktop.moveCursor(
-                monitor.box().nearEdge(side, settings.get(Settings.RETURN_INSET), along));
+                monitor.box().nearEdge(side, settings.get(SettingDefs.RETURN_INSET), along));
         if (failed) {
             // Houve uma falha em outra thread durante a ida: prevalece a devolução.
             leaveCapture();
@@ -937,7 +943,7 @@ public final class Controller {
         double fraction = pointer.layout().entryFraction(side, pointer.position(), entry());
         Box box = primary.box();
         int depth = side.horizontal() ? box.w() : box.h();
-        int inset = Math.min(Math.max(settings.get(Settings.RETURN_INSET), carry), depth - 1);
+        int inset = Math.min(Math.max(settings.get(SettingDefs.RETURN_INSET), carry), depth - 1);
         return box.atFraction(side, inset, fraction);
     }
 
@@ -1015,7 +1021,7 @@ public final class Controller {
                 && (s == null || s.relativeBacklog() > MAX_RELATIVE_BACKLOG)) {
             return;
         }
-        double sensitivity = settings.get(Settings.SENSITIVITY);
+        double sensitivity = settings.get(SettingDefs.SENSITIVITY);
         Point step = crossing.scaled(dx, dy, sensitivity);
         if (step == null) {
             return;
@@ -1028,7 +1034,7 @@ public final class Controller {
         boolean ready = awayFromReturnEdge();
         boolean atEdge = pointer.layout().distanceToReturnEdge(side, pointer.position()) == 0;
         int pushed = crossing.push(atEdge && ready, move.pushedBack());
-        int extra = pointer.needsExtraPush() ? settings.get(Settings.EXTRA_PUSH) : 0;
+        int extra = pointer.needsExtraPush() ? settings.get(SettingDefs.EXTRA_PUSH) : 0;
         // Travado, a borda de retorno não devolve o controle (RF-166).
         boolean back = ready && !locked && move.pushedBack() > 0 && pushed > extra;
         // O primeiro pixel além da borda é o da borda local; o resto continua no local.
@@ -1113,7 +1119,7 @@ public final class Controller {
             Box all = pointer.layout().bounds();
             int depth = side.horizontal() ? all.w() : all.h();
             int distance = pointer.layout().distanceToReturnEdge(side, pointer.position());
-            if (distance >= Math.min(settings.get(Settings.READY_DISTANCE), depth / 2)) {
+            if (distance >= Math.min(settings.get(SettingDefs.READY_DISTANCE), depth / 2)) {
                 crossing.away();
             }
         }
@@ -1150,10 +1156,9 @@ public final class Controller {
             return false;
         }
         jiggler.activity(desktop.nanoTime());
-        int steps = mouse.wheel(delta * settings.get(Settings.WHEEL_STEPS));
+        int steps = mouse.wheel(delta * settings.get(SettingDefs.WHEEL_STEPS));
         if (steps != 0) {
-            boolean inverted =
-                    settings.get(Settings.WHEEL_DIRECTION) == Settings.WheelDirection.INVERTED;
+            boolean inverted = settings.get(SettingDefs.WHEEL_DIRECTION) == WheelDirection.INVERTED;
             send(List.of(pointer.wheel(inverted ? -steps : steps)));
         }
         return true;
@@ -1165,7 +1170,7 @@ public final class Controller {
             return false;
         }
         jiggler.activity(desktop.nanoTime());
-        if (settings.get(Settings.HORIZONTAL_WHEEL) == Settings.Extra.IGNORE) {
+        if (settings.get(SettingDefs.HORIZONTAL_WHEEL) == Extra.IGNORE) {
             return true;
         }
         int steps = mouse.horizontal(delta);
@@ -1216,10 +1221,10 @@ public final class Controller {
     }
 
     private boolean hotkey(KeyInput e) {
-        Hotkey emergency = settings.get(Settings.HOTKEY_EMERGENCY);
-        Hotkey lock = settings.get(Settings.HOTKEY_LOCK);
-        Hotkey ctrlAltDel = settings.get(Settings.HOTKEY_CAD);
-        Hotkey recenter = settings.get(Settings.HOTKEY_RECENTER);
+        Hotkey emergency = settings.get(SettingDefs.HOTKEY_EMERGENCY);
+        Hotkey lock = settings.get(SettingDefs.HOTKEY_LOCK);
+        Hotkey ctrlAltDel = settings.get(SettingDefs.HOTKEY_CAD);
+        Hotkey recenter = settings.get(SettingDefs.HOTKEY_RECENTER);
         int vk = e.vk();
         if (vk != emergency.vk()
                 && vk != lock.vk()
@@ -1337,7 +1342,7 @@ public final class Controller {
         Monitor primary = monitorAt(new Point(0, 0));
         Point target = returnPoint(0);
         boolean ready =
-                awayFromReturnEdge() && !locked && target != null && settings.get(Settings.GLOW);
+                awayFromReturnEdge() && !locked && target != null && settings.get(SettingDefs.GLOW);
         // O computador remoto, quando sabe, acende o próprio brilho: o ponto não ocupa o canal a
         // cada movimento (RF-152 e CA-46).
         boolean itself = glow.returnGlow(ready);

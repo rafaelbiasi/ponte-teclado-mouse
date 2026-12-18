@@ -1,5 +1,7 @@
 package br.com.rafaelbiasi.kvm.core;
 
+import br.com.rafaelbiasi.kvm.config.JiggleTiming;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.util.ArrayDeque;
 import java.util.List;
@@ -107,10 +109,10 @@ final class Jiggler {
                 return null;
             }
             split(
-                    settings.get(Settings.JIGGLE_PATTERN)
+                    settings.get(SettingDefs.JIGGLE_PATTERN)
                             .steps(
-                                    settings.get(Settings.JIGGLE_CUSTOM),
-                                    settings.get(Settings.SIDE),
+                                    settings.get(SettingDefs.JIGGLE_CUSTOM),
+                                    settings.get(SettingDefs.SIDE),
                                     random));
             phase = Phase.MOVING;
             lostX = 0;
@@ -139,11 +141,11 @@ final class Jiggler {
 
     /** Fixo ou sorteado entre o mínimo e o máximo, com precisão de milissegundos (RF-168). */
     long interval() {
-        if (settings.get(Settings.JIGGLE_TIMING) == Settings.JiggleTiming.FIXED) {
-            return settings.get(Settings.JIGGLE_INTERVAL) * SECOND;
+        if (settings.get(SettingDefs.JIGGLE_TIMING) == JiggleTiming.FIXED) {
+            return settings.get(SettingDefs.JIGGLE_INTERVAL) * SECOND;
         }
-        long a = settings.get(Settings.JIGGLE_MIN) * 1000L;
-        long b = settings.get(Settings.JIGGLE_MAX) * 1000L;
+        long a = settings.get(SettingDefs.JIGGLE_MIN) * 1000L;
+        long b = settings.get(SettingDefs.JIGGLE_MAX) * 1000L;
         long millis = random.nextLong(Math.min(a, b), Math.max(a, b) + 1);
         return millis * 1_000_000L;
     }

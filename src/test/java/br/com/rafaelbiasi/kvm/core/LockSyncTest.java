@@ -2,7 +2,7 @@ package br.com.rafaelbiasi.kvm.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -50,7 +50,7 @@ class LockSyncTest {
     void withoutTheSettingOrTheAdapterNothingIsSent() {
         b.locks = CAPS;
         assertEquals(List.of(), sync.match(null));
-        b.set(Settings.SYNC_LOCKS, false);
+        b.set(SettingDefs.SYNC_LOCKS, false);
         assertEquals(List.of(), sync.match(b));
     }
 
@@ -96,7 +96,7 @@ class LockSyncTest {
         b.locks = NUM;
         b.leds = NUM;
         sync.match(b);
-        b.set(Settings.SYNC_LOCKS, false);
+        b.set(SettingDefs.SYNC_LOCKS, false);
         b.leds = NUM | CAPS;
         sync.follow(b);
         assertEquals(NUM, b.locks);

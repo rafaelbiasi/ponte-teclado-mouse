@@ -1,6 +1,5 @@
 package br.com.rafaelbiasi.kvm.ui;
 
-import br.com.rafaelbiasi.kvm.Application;
 import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.adapter.AdapterLink;
 import br.com.rafaelbiasi.kvm.adapter.ConnectionManager.Parameters;
@@ -10,13 +9,17 @@ import br.com.rafaelbiasi.kvm.adapter.SerialTransport;
 import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.base.Version;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
-import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.Notify;
+import br.com.rafaelbiasi.kvm.config.OnClose;
+import br.com.rafaelbiasi.kvm.config.OnMinimize;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.core.ControlState;
 import br.com.rafaelbiasi.kvm.core.Controller;
 import br.com.rafaelbiasi.kvm.core.Monitor;
 import br.com.rafaelbiasi.kvm.core.RemoteInfo;
 import br.com.rafaelbiasi.kvm.core.RemotePointer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
+import br.com.rafaelbiasi.kvm.local.Application;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.util.UIScale;
 import java.awt.BorderLayout;
@@ -69,7 +72,8 @@ public final class MainWindow {
     private final Timer timer;
 
     private final JComboBox<String> port = new JComboBox<>();
-    private final JComboBox<Integer> baud = new JComboBox<>(Settings.BAUDS.toArray(Integer[]::new));
+    private final JComboBox<Integer> baud =
+            new JComboBox<>(SettingDefs.BAUDS.toArray(Integer[]::new));
     private final JTextField address = new JTextField(4);
     private final JButton connect = new JButton(Texts.get("mainWindow.connect"));
     private final JButton disconnect = new JButton(Texts.get("mainWindow.disconnect"));
@@ -117,7 +121,7 @@ public final class MainWindow {
         frame.pack();
         frame.setMinimumSize(new Dimension(Math.min(760, frame.getWidth()), 560));
         frame.setLocationRelativeTo(null);
-        if (!app.settings.get(Settings.START_MINIMIZED) || tray == null) {
+        if (!app.settings.get(SettingDefs.START_MINIMIZED) || tray == null) {
             frame.setVisible(true);
         }
     }
@@ -311,7 +315,7 @@ public final class MainWindow {
                     @Override
                     public void windowClosing(WindowEvent e) {
                         if (tray != null
-                                && app.settings.get(Settings.ON_CLOSE) == Settings.OnClose.TRAY) {
+                                && app.settings.get(SettingDefs.ON_CLOSE) == OnClose.TRAY) {
                             frame.setVisible(false);
                         } else {
                             frame.setVisible(false);
@@ -322,8 +326,7 @@ public final class MainWindow {
                     @Override
                     public void windowIconified(WindowEvent e) {
                         if (tray != null
-                                && app.settings.get(Settings.ON_MINIMIZE)
-                                        == Settings.OnMinimize.TRAY) {
+                                && app.settings.get(SettingDefs.ON_MINIMIZE) == OnMinimize.TRAY) {
                             frame.setVisible(false);
                         }
                     }
@@ -355,9 +358,9 @@ public final class MainWindow {
             Object speed = baud.getEditor().getItem();
             action.accept(
                     new Parameters(
-                            Settings.PORT.parse(String.valueOf(port.getSelectedItem())),
-                            Settings.BAUD.parse(String.valueOf(speed)),
-                            Settings.ADDRESS.parse(address.getText())));
+                            SettingDefs.PORT.parse(String.valueOf(port.getSelectedItem())),
+                            SettingDefs.BAUD.parse(String.valueOf(speed)),
+                            SettingDefs.ADDRESS.parse(address.getText())));
         } catch (IllegalArgumentException e) {
             JOptionPane.showMessageDialog(
                     frame, e.getMessage(), Main.title(), JOptionPane.WARNING_MESSAGE);
@@ -408,7 +411,7 @@ public final class MainWindow {
                                             Texts.get("mainWindow.adapterBaud"),
                                             JOptionPane.QUESTION_MESSAGE,
                                             null,
-                                            Settings.BAUDS.toArray(),
+                                            SettingDefs.BAUDS.toArray(),
                                             current);
                             if (chosen instanceof Integer b
                                     && !b.equals(current)
@@ -432,11 +435,9 @@ public final class MainWindow {
     }
 
     private void notifyUser(EventLog.Level level, String text) {
-        Settings.Notify wanted = app.settings.get(Settings.NOTIFICATIONS);
+        Notify wanted = app.settings.get(SettingDefs.NOTIFICATIONS);
         boolean failure = level == EventLog.Level.FAILURE;
-        if (tray != null
-                && (wanted == Settings.Notify.ALL
-                        || wanted == Settings.Notify.FAILURES && failure)) {
+        if (tray != null && (wanted == Notify.ALL || wanted == Notify.FAILURES && failure)) {
             SwingUtilities.invokeLater(() -> tray.notify(text, failure));
         }
     }
@@ -453,7 +454,7 @@ public final class MainWindow {
     }
 
     private void refresh() {
-        timer.setDelay(1000 / app.settings.get(Settings.REFRESH_RATE));
+        timer.setDelay(1000 / app.settings.get(SettingDefs.REFRESH_RATE));
         if (tray != null) {
             tray.update(app);
         }
@@ -482,7 +483,7 @@ public final class MainWindow {
         emergency.setText(
                 Texts.get(
                         "mainWindow.emergency",
-                        app.settings.get(Settings.HOTKEY_EMERGENCY).label()));
+                        app.settings.get(SettingDefs.HOTKEY_EMERGENCY).label()));
         arm.setText(Texts.get(controller.armed() ? "mainWindow.disarm" : "mainWindow.arm"));
         arm.setEnabled(healthy);
 
@@ -586,7 +587,7 @@ public final class MainWindow {
 
     /** Situação do canal com o programa do computador remoto (RF-115). */
     private String channelText() {
-        if (!app.settings.get(Settings.CHANNEL_ENABLED)) {
+        if (!app.settings.get(SettingDefs.CHANNEL_ENABLED)) {
             return Texts.get("mainWindow.programOff");
         }
         LocalChannel c = app.channel();

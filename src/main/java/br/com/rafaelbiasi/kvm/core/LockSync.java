@@ -1,5 +1,6 @@
 package br.com.rafaelbiasi.kvm.core;
 
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +32,7 @@ final class LockSync {
     /** Toques que deixam as travas do computador remoto iguais às do computador local. */
     List<Report> match(@Nullable RemoteSink sink) {
         seen = sink == null ? 0 : sink.leds();
-        if (sink == null || !settings.get(Settings.SYNC_LOCKS)) {
+        if (sink == null || !settings.get(SettingDefs.SYNC_LOCKS)) {
             return List.of();
         }
         long now = desktop.nanoTime();
@@ -64,7 +65,7 @@ final class LockSync {
         int now = sink.leds();
         int changed = now ^ seen;
         seen = now;
-        if (changed != 0 && settings.get(Settings.SYNC_LOCKS)) {
+        if (changed != 0 && settings.get(SettingDefs.SYNC_LOCKS)) {
             int different = changed & (now ^ desktop.locks());
             if (different != 0) {
                 desktop.toggleLocks(different);

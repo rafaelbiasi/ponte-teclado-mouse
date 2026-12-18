@@ -3,6 +3,7 @@ package br.com.rafaelbiasi.kvm.ui;
 import br.com.rafaelbiasi.kvm.Main;
 import br.com.rafaelbiasi.kvm.channel.Throughput;
 import br.com.rafaelbiasi.kvm.clipboard.ClipboardSync;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.files.FileTransfer;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
@@ -142,14 +143,14 @@ final class TransfersPanel {
         JPanel p = Appearance.clear(new FlowLayout(FlowLayout.LEFT, 6, 0));
         p.add(Appearance.muted(Texts.get("transfers.folder")));
         FolderField folder = new FolderField();
-        folder.text(own.get(Settings.FILES_FOLDER));
+        folder.text(own.get(SettingDefs.FILES_FOLDER));
         folder.onChosen(() -> {
             try {
-                own.set(Settings.FILES_FOLDER, Settings.FILES_FOLDER.parse(folder.text()));
+                own.set(SettingDefs.FILES_FOLDER, SettingDefs.FILES_FOLDER.parse(folder.text()));
             } catch (IllegalArgumentException | IOException e) {
                 JOptionPane.showMessageDialog(
                         owner, e.getMessage(), Main.title(), JOptionPane.WARNING_MESSAGE);
-                folder.text(own.get(Settings.FILES_FOLDER));
+                folder.text(own.get(SettingDefs.FILES_FOLDER));
             }
         });
         p.add(folder);

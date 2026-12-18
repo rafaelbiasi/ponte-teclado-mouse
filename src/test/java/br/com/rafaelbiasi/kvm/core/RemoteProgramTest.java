@@ -3,7 +3,9 @@ package br.com.rafaelbiasi.kvm.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import br.com.rafaelbiasi.kvm.base.EventLog;
+import br.com.rafaelbiasi.kvm.config.Reach;
 import br.com.rafaelbiasi.kvm.config.Setting;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.io.IOException;
@@ -52,9 +54,9 @@ class RemoteProgramTest {
     void withoutTheProgramTheConfiguredScreensAreUsed() { // RF-124
         assertFalse(program.present());
         assertNull(program.info());
-        assertEquals(settings.get(Settings.SCREENS), program.layout());
+        assertEquals(settings.get(SettingDefs.SCREENS), program.layout());
         assertFalse(program.absoluteReachesAll());
-        set(Settings.ABSOLUTE_REACH, Settings.Reach.ALL);
+        set(SettingDefs.ABSOLUTE_REACH, Reach.ALL);
         assertTrue(program.absoluteReachesAll());
         assertFalse(program.positionsAvailable());
     }
@@ -64,7 +66,7 @@ class RemoteProgramTest {
         RemoteInfo informed =
                 new RemoteInfo(
                         SINGLE, List.of(), "Windows 11", 10, false, false, false, false, true);
-        set(Settings.ABSOLUTE_REACH, Settings.Reach.ALL);
+        set(SettingDefs.ABSOLUTE_REACH, Reach.ALL);
         assertTrue(program.changed(ch, informed, now, false));
         assertTrue(program.present());
         assertSame(informed, program.info());
@@ -77,7 +79,7 @@ class RemoteProgramTest {
     void invalidScreensAreWarnedOnceAndTheConfiguredOnesAreUsed() { // RF-124
         program.changed(ch, info(null, true, false), now, false);
         assertTrue(log.last().endsWith(Texts.get("program.invalidScreens")));
-        assertEquals(settings.get(Settings.SCREENS), program.layout());
+        assertEquals(settings.get(SettingDefs.SCREENS), program.layout());
         assertFalse(program.positionsAvailable(), "sem telas válidas, a posição real não serve");
         int lines = log.text().split("\n").length;
         program.changed(ch, info(null, false, false), now, false);

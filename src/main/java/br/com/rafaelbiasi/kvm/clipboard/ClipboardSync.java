@@ -4,6 +4,7 @@ import br.com.rafaelbiasi.kvm.base.EventLog;
 import br.com.rafaelbiasi.kvm.channel.Endpoint;
 import br.com.rafaelbiasi.kvm.channel.Message;
 import br.com.rafaelbiasi.kvm.channel.Throughput;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.nio.charset.StandardCharsets;
@@ -112,9 +113,9 @@ public final class ClipboardSync {
     private Message.ClipboardRules mode() {
         if (!followsLocal) {
             return new Message.ClipboardRules(
-                    settings.get(Settings.CLIPBOARD_TO_REMOTE),
-                    settings.get(Settings.CLIPBOARD_FROM_REMOTE),
-                    sharedLimit ? settings.get(Settings.TRANSFER_CONFIRM) : 0);
+                    settings.get(SettingDefs.CLIPBOARD_TO_REMOTE),
+                    settings.get(SettingDefs.CLIPBOARD_FROM_REMOTE),
+                    sharedLimit ? settings.get(SettingDefs.TRANSFER_CONFIRM) : 0);
         }
         Message.ClipboardRules r = peerRules;
         return r == null ? OFF : new Message.ClipboardRules(r.receives(), r.sends());
@@ -130,7 +131,7 @@ public final class ClipboardSync {
         int kb =
                 followsLocal && r != null && r.confirmKb() > 0
                         ? r.confirmKb()
-                        : settings.get(Settings.TRANSFER_CONFIRM);
+                        : settings.get(SettingDefs.TRANSFER_CONFIRM);
         return kb * 1024L;
     }
 

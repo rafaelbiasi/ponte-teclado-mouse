@@ -2,7 +2,9 @@ package br.com.rafaelbiasi.kvm.core;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import br.com.rafaelbiasi.kvm.config.JiggleTiming;
 import br.com.rafaelbiasi.kvm.config.Setting;
+import br.com.rafaelbiasi.kvm.config.SettingDefs;
 import br.com.rafaelbiasi.kvm.config.Settings;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -51,7 +53,7 @@ class JigglerTest {
         assertEquals(1, jiggler.secondsLeft(59 * SECOND));
         assertEquals(
                 JigglePattern.SQUARE.steps(
-                        settings.get(Settings.JIGGLE_CUSTOM), Side.LEFT, new Random(0)),
+                        settings.get(SettingDefs.JIGGLE_CUSTOM), Side.LEFT, new Random(0)),
                 movementAt(60 * SECOND));
         assertNull(jiggler.next(119 * SECOND), "o intervalo conta do começo do movimento");
         assertEquals(4, movementAt(120 * SECOND).size());
@@ -59,9 +61,9 @@ class JigglerTest {
 
     @Test
     void aRandomIntervalStaysBetweenTheMinimumAndTheMaximum() {
-        set(Settings.JIGGLE_TIMING, Settings.JiggleTiming.RANDOM);
-        set(Settings.JIGGLE_MIN, 10);
-        set(Settings.JIGGLE_MAX, 20);
+        set(SettingDefs.JIGGLE_TIMING, JiggleTiming.RANDOM);
+        set(SettingDefs.JIGGLE_MIN, 10);
+        set(SettingDefs.JIGGLE_MAX, 20);
         boolean differ = false;
         long previous = -1;
         for (int i = 0; i < 200; i++) {
@@ -71,7 +73,7 @@ class JigglerTest {
             previous = interval;
         }
         assertTrue(differ, "cada intervalo é sorteado");
-        set(Settings.JIGGLE_MAX, 10);
+        set(SettingDefs.JIGGLE_MAX, 10);
         assertEquals(10 * SECOND, jiggler.interval(), "mínimo igual ao máximo");
     }
 
@@ -98,7 +100,7 @@ class JigglerTest {
     @Test
     void aNewIntervalCountsFromTheChange() {
         jiggler.start(0);
-        set(Settings.JIGGLE_INTERVAL, 5);
+        set(SettingDefs.JIGGLE_INTERVAL, 5);
         jiggler.settingsChanged(30 * SECOND);
         assertNull(jiggler.next(34 * SECOND));
         assertNotNull(jiggler.next(35 * SECOND));
@@ -106,8 +108,8 @@ class JigglerTest {
 
     @Test
     void longStepsAreMadeLittleByLittleWithTheSameSum() { // RF-167
-        set(Settings.JIGGLE_PATTERN, JigglePattern.CUSTOM);
-        set(Settings.JIGGLE_CUSTOM, JigglePath.parse("125,-30"));
+        set(SettingDefs.JIGGLE_PATTERN, JigglePattern.CUSTOM);
+        set(SettingDefs.JIGGLE_CUSTOM, JigglePath.parse("125,-30"));
         jiggler.start(0);
         List<Point> steps = movementAt(60 * SECOND);
         int x = 0;
@@ -123,8 +125,8 @@ class JigglerTest {
 
     @Test
     void whatTheEdgeOfTheScreensCutIsMadeUpAtTheEnd() { // RF-167
-        set(Settings.JIGGLE_PATTERN, JigglePattern.CUSTOM);
-        set(Settings.JIGGLE_CUSTOM, JigglePath.parse("0,-30"));
+        set(SettingDefs.JIGGLE_PATTERN, JigglePattern.CUSTOM);
+        set(SettingDefs.JIGGLE_CUSTOM, JigglePath.parse("0,-30"));
         jiggler.start(0);
         Point up = jiggler.next(60 * SECOND);
         assertEquals(new Point(0, -30), up);
