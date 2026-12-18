@@ -146,13 +146,13 @@ class SettingsTest {
                         60);
         assertEquals(
                 List.of(Settings.JIGGLE_MIN, Settings.JIGGLE_MAX),
-                Settings.conflicting(random, List.of()).settings());
+                SettingsConflicts.conflicting(random, List.of()).settings());
         Map<Setting<?>, Object> fixed = new java.util.HashMap<>(random);
         fixed.put(Settings.JIGGLE_TIMING, JiggleTiming.FIXED);
-        assertNull(Settings.conflict(fixed, List.of()), "com o intervalo fixo, não valem");
+        assertNull(SettingsConflicts.conflict(fixed, List.of()), "com o intervalo fixo, não valem");
         Map<Setting<?>, Object> equal = new java.util.HashMap<>(random);
         equal.put(Settings.JIGGLE_MAX, 90);
-        assertNull(Settings.conflict(equal, List.of()));
+        assertNull(SettingsConflicts.conflict(equal, List.of()));
     }
 
     @Test
@@ -202,27 +202,27 @@ class SettingsTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> Settings.HOTKEY_LOCK.parse("Ctrl+Alt+Delete"));
-        assertNotNull(Settings.conflict(Map.of(Settings.RETURN_INSET, 32), List.of()));
+        assertNotNull(SettingsConflicts.conflict(Map.of(Settings.RETURN_INSET, 32), List.of()));
         assertNotNull(
-                Settings.conflict(
+                SettingsConflicts.conflict(
                         Map.of(Settings.HOTKEY_LOCK, Settings.HOTKEY_CAD.defaultValue), List.of()));
-        assertNull(Settings.conflict(Map.of(), List.of()));
+        assertNull(SettingsConflicts.conflict(Map.of(), List.of()));
     }
 
     @Test
     void aConflictNamesTheSettingToShowFirst() { // RF-164
         assertEquals(
                 Settings.RETURN_INSET,
-                Settings.conflicting(Map.of(Settings.RETURN_INSET, 32), List.of())
+                SettingsConflicts.conflicting(Map.of(Settings.RETURN_INSET, 32), List.of())
                         .settings()
                         .getFirst());
         assertTrue(
-                Settings.conflicting(
+                SettingsConflicts.conflicting(
                                 Map.of(Settings.HOTKEY_LOCK, Settings.HOTKEY_CAD.defaultValue),
                                 List.of())
                         .settings()
                         .contains(Settings.HOTKEY_LOCK));
-        assertNull(Settings.conflicting(Map.of(), List.of()));
+        assertNull(SettingsConflicts.conflicting(Map.of(), List.of()));
     }
 
     @Test

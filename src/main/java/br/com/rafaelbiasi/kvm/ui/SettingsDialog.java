@@ -7,6 +7,7 @@ import br.com.rafaelbiasi.kvm.config.Reach;
 import br.com.rafaelbiasi.kvm.config.Role;
 import br.com.rafaelbiasi.kvm.config.Setting;
 import br.com.rafaelbiasi.kvm.config.Settings;
+import br.com.rafaelbiasi.kvm.config.SettingsConflicts;
 import br.com.rafaelbiasi.kvm.config.Theme;
 import br.com.rafaelbiasi.kvm.core.ButtonMode;
 import br.com.rafaelbiasi.kvm.core.Hotkey;
@@ -1000,7 +1001,8 @@ final class SettingsDialog {
                 return;
             }
         }
-        Settings.Conflict conflict = Settings.conflicting(values, app.controller.monitors());
+        SettingsConflicts.Conflict conflict =
+                SettingsConflicts.conflicting(values, app.controller.monitors());
         if (conflict != null) {
             reveal(conflict.settings().getFirst());
             warn(conflict.message());

@@ -57,7 +57,7 @@ Código em `src/main/java/br/com/rafaelbiasi/kvm`, testes em `src/test/java`, no
 | `remote` | Papel de computador remoto: `RemoteAgent` e `RemoteApplication`, sem dependência do Windows |
 | `clipboard` | `ClipboardSync`: copiar e colar pelo canal, igual nos dois papéis e sem dependência do Windows |
 | `files` | `FileTransfer` (envio e recebimento, com a retomada) e `FileNames` (nomes recebidos): arquivos pelo canal, iguais nos dois papéis e sem dependência do Windows |
-| `config` | `Settings`: todas as configurações, com padrão, limites e conflitos; `Theme` (temas que podem ser escolhidos) |
+| `config` | `Settings`: todas as configurações, com padrão e limites; `SettingsConflicts` (valores incompatíveis entre si) e `SettingsMigration` (arquivos de versões antigas); as opções de enum (`OnClose`, `Role`, `Reach` etc.); `Theme` (temas que podem ser escolhidos) |
 | `ui` | Janelas e bandeja; `Palette` (cores de cada tema) e `Appearance` (aplica o tema e reúne cartões, títulos e botões de destaque) |
 | `i18n` | `Language` (idiomas e o do sistema) e `Texts` (textos de `textos_<idioma>.properties`, em `src/main/resources`); `Labeled` (opção com texto) |
 
