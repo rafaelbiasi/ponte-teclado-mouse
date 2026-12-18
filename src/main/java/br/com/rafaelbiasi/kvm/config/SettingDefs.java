@@ -6,7 +6,10 @@ import br.com.rafaelbiasi.kvm.i18n.Texts;
 import java.util.*;
 import java.util.stream.Stream;
 
-/** Catálogo das configurações da seção 5: padrão, limites e conversão de cada uma. */
+/**
+ * Catálogo das configurações da seção 5: padrão, limites e conversão de cada uma. Uma configuração
+ * nova é uma constante na seção da aba dela e uma linha em {@link #ALL}.
+ */
 public final class SettingDefs {
     public static final List<Integer> BAUDS =
             List.of(1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200);
@@ -18,6 +21,8 @@ public final class SettingDefs {
     private static final String APP = "app";
     private static final String ADVANCED = "advanced";
     private static final String CHANNEL = "channel";
+
+    // Aba Conexão.
 
     public static final Setting<String> PORT =
             new Setting<>(
@@ -85,6 +90,15 @@ public final class SettingDefs {
             Setting.toggle("reconectar", CONNECTION, true);
     public static final Setting<Integer> RECONNECT_SECONDS =
             Setting.integer("reconectar.intervalo", CONNECTION, "s", 5, 1, 300).advanced();
+
+    /**
+     * Um adaptador já respondeu neste computador (RF-109). Gravado pela aplicação, não aparece na
+     * janela.
+     */
+    public static final Setting<Boolean> ADAPTER_SEEN =
+            Setting.toggle("adaptador.conhecido", CONNECTION, false);
+
+    // Aba Portais.
 
     public static final Setting<ScreenLayout> SCREENS =
             new Setting<>(
@@ -173,6 +187,8 @@ public final class SettingDefs {
             Setting.integer("portal.brilho.distancia", PORTALS, "px", 64, 8, Glow.MAX_REACH)
                     .advanced();
 
+    // Aba Entrada.
+
     public static final Setting<Double> SENSITIVITY =
             Setting.decimal("mouse.sensibilidade", INPUT, "", 1, 0.1, 10);
     public static final Setting<Integer> WHEEL_STEPS =
@@ -196,6 +212,8 @@ public final class SettingDefs {
     public static final Setting<Hotkey> HOTKEY_CAD = hotkey("atalho.ctrlaltdel", 0x79, false);
     public static final Setting<Hotkey> HOTKEY_RECENTER =
             hotkey("atalho.reposicionar", 0x78, false);
+
+    // Aba Movimento automático.
 
     /** Movimento automático do ponteiro do computador remoto (RF-167 a RF-169). */
     public static final Setting<Boolean> JIGGLE_ON_START =
@@ -233,6 +251,8 @@ public final class SettingDefs {
     public static final Setting<Integer> JIGGLE_MAX =
             Setting.integer("movimento.intervalo.maximo", JIGGLER, "s", 120, 5, 3600);
 
+    // Aba Aplicação.
+
     public static final Setting<Boolean> START_WITH_WINDOWS =
             Setting.toggle("app.iniciar.windows", APP, false);
     public static final Setting<Boolean> START_MINIMIZED =
@@ -263,6 +283,15 @@ public final class SettingDefs {
     public static final Setting<Theme> THEME = Setting.choice("app.tema", APP, Theme.SYSTEM);
 
     public static final Setting<Role> ROLE = Setting.choice("app.papel", APP, Role.LOCAL);
+
+    /**
+     * As opções avançadas à vista na janela de configurações (RF-164). Gravado pela própria janela,
+     * mesmo ao cancelar, e não aparece como item dela.
+     */
+    public static final Setting<Boolean> SHOW_ADVANCED =
+            Setting.toggle("janela.avancadas", APP, false);
+
+    // Aba Canal.
 
     public static final Setting<Boolean> CHANNEL_ENABLED =
             Setting.toggle("canal.usar", CHANNEL, true);
@@ -309,6 +338,8 @@ public final class SettingDefs {
      */
     public static final Setting<String> FILES_FOLDER = Setting.folder("arquivos.pasta", CHANNEL);
 
+    // Aba Avançado.
+
     public static final Setting<Integer> CONNECT_TIMEOUT =
             Setting.integer("avancado.conexao", ADVANCED, "s", 5, 1, 30).advanced();
     public static final Setting<Integer> REPLY_TIMEOUT =
@@ -328,6 +359,8 @@ public final class SettingDefs {
     public static final Setting<ButtonMode> BUTTON_MODE =
             Setting.choice("avancado.botoes", ADVANCED, ButtonMode.AUTO).advanced();
 
+    // Em ordem de aba. Fora desta lista, só as que a janela não mostra (ADAPTER_SEEN e
+    // SHOW_ADVANCED), que ainda assim são gravadas (STORED).
     public static final List<Setting<?>> ALL =
             List.of(
                     PORT,
@@ -409,20 +442,6 @@ public final class SettingDefs {
                     EXIT_TIMEOUT,
                     MAX_RELATIVE,
                     BUTTON_MODE);
-
-    /**
-     * Um adaptador já respondeu neste computador (RF-109). Gravado pela aplicação, não aparece na
-     * janela.
-     */
-    public static final Setting<Boolean> ADAPTER_SEEN =
-            Setting.toggle("adaptador.conhecido", CONNECTION, false);
-
-    /**
-     * As opções avançadas à vista na janela de configurações (RF-164). Gravado pela própria janela,
-     * mesmo ao cancelar, e não aparece como item dela.
-     */
-    public static final Setting<Boolean> SHOW_ADVANCED =
-            Setting.toggle("janela.avancadas", APP, false);
 
     static final List<Setting<?>> STORED =
             Stream.concat(ALL.stream(), Stream.of(ADAPTER_SEEN, SHOW_ADVANCED)).toList();
